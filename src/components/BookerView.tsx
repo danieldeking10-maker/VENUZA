@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Star,
-  Upload,
   Users,
   X,
 } from 'lucide-react';
@@ -21,7 +20,6 @@ import type {
   AuthUser,
   Booking,
   CurrencyCode,
-  PaymentMethod,
   Venue,
   VerifiedReview,
 } from '../types/venuza';
@@ -38,16 +36,10 @@ interface BookerViewProps {
   activeSubTab: 'explore' | 'bookings';
   onCreateBooking: (payload: {
     venueId: string;
-    bookerId: string;
-    bookerName: string;
     bookerContact: string;
     eventDate: string;
     eventType: string;
     guestCount: number;
-    paymentMethod: PaymentMethod;
-    paymentReference: string;
-    proofImage: string;
-    proofFileName: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSubmitReview: (payload: {
     venueId: string;
@@ -106,10 +98,6 @@ export const BookerView: React.FC<BookerViewProps> = ({
   const [eventType, setEventType] = useState<string>('Conferences');
   const [guestCount, setGuestCount] = useState<number>(250);
   const [bookerContact, setBookerContact] = useState<string>(user.identifier || '+233 24 555 0199');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mtn_momo');
-  const [paymentRef, setPaymentRef] = useState<string>('');
-  const [proofImage, setProofImage] = useState<string>('');
-  const [proofFileName, setProofFileName] = useState<string>('');
   const [bookingFeedback, setBookingFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [submittingBooking, setSubmittingBooking] = useState<boolean>(false);
 
@@ -158,7 +146,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
           (b) =>
             b.venueId === v.id &&
             b.eventDate === availableDateFilter &&
-            b.status === 'payment_uploaded',
+            (b.status === 'payment_uploaded' || b.status === 'payment_pending'),
         );
         if (pendingConflict) return false;
       }
@@ -203,38 +191,6 @@ export const BookerView: React.FC<BookerViewProps> = ({
   );
   const firstDayWeekday = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1).getDay();
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProofImage(reader.result);
-        setProofFileName(file.name);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const attachSampleReceipt = () => {
-    const svg = `data:image/svg+xml;utf8,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220">
-        <rect width="420" height="220" rx="14" fill="#0d102a"/>
-        <rect x="14" y="14" width="392" height="192" rx="10" fill="#171b40" stroke="#f5c04a" stroke-opacity="0.45"/>
-        <text x="30" y="48" fill="#f5c04a" font-family="sans-serif" font-size="13" font-weight="700">${paymentMethod.toUpperCase()} PAYMENT PROOF</text>
-        <text x="30" y="82" fill="#ffffff" font-family="monospace" font-size="13">REF: ${paymentRef || 'VZ-TXN-884120'}</text>
-        <text x="30" y="110" fill="#c5cae3" font-family="sans-serif" font-size="12">Centre: ${selectedVenue?.name || 'Event Centre'}</text>
-        <text x="30" y="138" fill="#c5cae3" font-family="sans-serif" font-size="12">Event Date: ${chosenDate || 'Upcoming'}</text>
-        <text x="30" y="170" fill="#22c55e" font-family="sans-serif" font-size="12" font-weight="600">Transfer Confirmed by Sender</text>
-      </svg>`,
-    )}`;
-    setProofImage(svg);
-    setProofFileName(`${paymentMethod}-receipt.png`);
-    if (!paymentRef) {
-      setPaymentRef(`VZ-${Math.floor(100000 + Math.random() * 899999)}`);
-    }
-  };
-
   const submitCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedVenue) return;
@@ -242,29 +198,14 @@ export const BookerView: React.FC<BookerViewProps> = ({
       setBookingFeedback({ type: 'error', text: 'Select an available date on the calendar first.' });
       return;
     }
-    if (!paymentRef.trim()) {
-      setBookingFeedback({ type: 'error', text: 'Enter your MoMo or bank transaction reference ID.' });
-      return;
-    }
-    if (!proofImage) {
-      setBookingFeedback({ type: 'error', text: 'Upload a screenshot or photo of your payment receipt.' });
-      return;
-    }
-
     setSubmittingBooking(true);
     setBookingFeedback(null);
     const res = await onCreateBooking({
       venueId: selectedVenue.id,
-      bookerId: user.id,
-      bookerName: user.name,
       bookerContact,
       eventDate: chosenDate,
       eventType,
       guestCount,
-      paymentMethod,
-      paymentReference: paymentRef.trim(),
-      proofImage,
-      proofFileName: proofFileName || 'payment-proof.png',
     });
     setSubmittingBooking(false);
 
@@ -273,11 +214,8 @@ export const BookerView: React.FC<BookerViewProps> = ({
     } else {
       setBookingFeedback({
         type: 'success',
-        text: 'Proof uploaded. The venue owner has been notified to confirm receipt and lock your date.',
+        text: 'Opening Paystack secure checkout…',
       });
-      setPaymentRef('');
-      setProofImage('');
-      setProofFileName('');
     }
   };
 
@@ -340,11 +278,13 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     >
                       {b.status === 'confirmed'
                         ? 'Confirmed & Locked'
-                        : b.status === 'payment_uploaded'
-                          ? 'Awaiting Owner Check'
-                          : b.status === 'disputed'
-                            ? 'Under Admin Review'
-                            : 'Rejected'}
+                        : b.status === 'payment_pending'
+                          ? 'Payment in progress'
+                          : b.status === 'payment_uploaded'
+                            ? 'Awaiting Owner Check'
+                            : b.status === 'disputed'
+                              ? 'Under Admin Review'
+                              : 'Rejected'}
                     </span>
                   </div>
 
@@ -364,7 +304,9 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     <div>
                       <span className="text-[#848ab0] block">Payment Method</span>
                       <span className="text-white mt-0.5 block">
-                        {b.paymentMethod === 'mtn_momo'
+                        {b.paymentMethod === 'paystack'
+                          ? 'Paystack'
+                          : b.paymentMethod === 'mtn_momo'
                           ? 'MTN MoMo'
                           : b.paymentMethod === 'telecel_cash'
                             ? 'Telecel Cash'
@@ -412,7 +354,11 @@ export const BookerView: React.FC<BookerViewProps> = ({
     );
     const pendingDates = new Set(
       bookings
-        .filter((b) => b.venueId === selectedVenue.id && b.status === 'payment_uploaded')
+        .filter(
+          (b) =>
+            b.venueId === selectedVenue.id &&
+            (b.status === 'payment_uploaded' || b.status === 'payment_pending'),
+        )
         .map((b) => b.eventDate),
     );
     const eligibleBookingForReview = bookings.find(
@@ -788,85 +734,12 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Payment Method Selector */}
-                  <div>
-                    <label className="text-[11px] text-[#848ab0] block mb-1.5">
-                      Pay Venue Directly via
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(
-                        [
-                          { id: 'mtn_momo', label: 'MTN MoMo' },
-                          { id: 'telecel_cash', label: 'Telecel Cash' },
-                          { id: 'bank_transfer', label: 'Bank' },
-                        ] as const
-                      ).map((pm) => (
-                        <button
-                          key={pm.id}
-                          type="button"
-                          onClick={() => setPaymentMethod(pm.id)}
-                          className={`min-h-[40px] rounded-xl text-xs font-medium border transition-colors ${
-                            paymentMethod === pm.id
-                              ? 'border-[#f5c04a] bg-[#f5c04a]/15 text-[#f5c04a]'
-                              : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3]'
-                          }`}
-                        >
-                          {pm.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-2 rounded-xl border border-[#7c5cff]/30 bg-[#7c5cff]/10 p-3 text-xs text-[#c5cae3]">
-                      {paymentMethod === 'bank_transfer' ? (
-                        <span>
-                          Transfer <strong className="text-white">{formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}</strong> to{' '}
-                          <strong className="text-white">{selectedVenue.planningContact.bankAccount}</strong>
-                        </span>
-                      ) : (
-                        <span>
-                          Send <strong className="text-white">{formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}</strong> to{' '}
-                          <strong className="text-white">{selectedVenue.planningContact.momoNumber}</strong>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] text-[#848ab0] block mb-1">
-                      Transaction / Receipt Reference ID
-                    </label>
-                    <input
-                      type="text"
-                      value={paymentRef}
-                      onChange={(e) => setPaymentRef(e.target.value)}
-                      placeholder="e.g. MM-2026-441920"
-                      className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2.5 text-xs text-white font-mono-num"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] text-[#848ab0]">Proof of Payment Screenshot</label>
-                      <button
-                        type="button"
-                        onClick={attachSampleReceipt}
-                        className="text-[11px] font-medium text-[#f5c04a] hover:underline"
-                      >
-                        Attach sample receipt
-                      </button>
-                    </div>
-                    <label className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 bg-[#0a0b1e] px-4 py-3 text-xs text-[#c5cae3] hover:border-[#f5c04a]">
-                      <Upload className="h-4 w-4 text-[#f5c04a]" />
-                      <span className="truncate">{proofFileName || 'Upload receipt photo or screenshot'}</span>
-                      <input type="file" accept="image/*" onChange={handleFileUpload} className="sr-only" />
-                    </label>
-                    {proofImage && (
-                      <img
-                        src={proofImage}
-                        alt="Uploaded payment proof preview"
-                        referrerPolicy="no-referrer"
-                        className="mt-2 h-24 w-full rounded-xl object-cover border border-white/10"
-                      />
-                    )}
+                  <div className="rounded-xl border border-[#7c5cff]/30 bg-[#7c5cff]/10 p-4 text-xs text-[#c5cae3]">
+                    <p className="font-semibold text-white">Secure checkout with Paystack</p>
+                    <p className="mt-1">
+                      Pay {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)} using a supported payment method.
+                      Your date is reserved while payment is pending and confirmed only after Paystack verifies it.
+                    </p>
                   </div>
 
                   {bookingFeedback && (
@@ -887,7 +760,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     disabled={submittingBooking}
                     className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] disabled:opacity-60 transition-colors"
                   >
-                    {submittingBooking ? 'Uploading Proof...' : 'Submit Booking & Proof'}
+                    {submittingBooking ? 'Preparing secure checkout...' : 'Continue to secure payment'}
                   </button>
                 </form>
               )}

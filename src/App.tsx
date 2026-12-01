@@ -6,6 +6,7 @@ import {
   Compass,
   CreditCard,
   FileCheck,
+  LogOut,
   PlusCircle,
   ShieldAlert,
   ShieldCheck,
@@ -22,6 +23,8 @@ import type {
   VenueImages,
   VenuzaDatabase,
 } from './types/venuza';
+import { apiFetch } from './utils/api';
+import { supabase } from './lib/supabase';
 import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
@@ -32,6 +35,7 @@ export default function App() {
   const [showWelcome3D, setShowWelcome3D] = useState<boolean>(true);
   const [db, setDb] = useState<VenuzaDatabase | null>(null);
   const [loadingDb, setLoadingDb] = useState<boolean>(true);
+  const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string>('');
 
   // Role sub-navigation states
@@ -42,7 +46,7 @@ export default function App() {
 
   const fetchDatabase = useCallback(async () => {
     try {
-      const res = await fetch('/api/bootstrap');
+      const res = await apiFetch('/api/bootstrap');
       if (!res.ok) throw new Error('Failed to load Venuza database.');
       const data = (await res.json()) as VenuzaDatabase;
       setDb(data);
@@ -55,8 +59,76 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchDatabase();
-  }, [fetchDatabase]);
+    let active = true;
+    if (!supabase) {
+      setLoadingAuth(false);
+      setLoadingDb(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    void (async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+          const response = await fetch('/api/auth/me', {
+            headers: { Authorization: `Bearer ${data.session.access_token}` },
+          });
+          const profile = await response.json();
+          if (!response.ok) throw new Error(profile.error || 'Could not restore your sign-in session.');
+          if (active) {
+            const name = profile.fullName || profile.email;
+            setUser({
+              id: profile.id,
+              name,
+              identifier: profile.email,
+              role: profile.role,
+              roles: profile.roles,
+              avatarInitials: name
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part: string) => part[0].toUpperCase())
+                .join('') || 'VZ',
+              phone: profile.phone || '',
+            });
+            setShowWelcome3D(false);
+          }
+        }
+      } catch (error) {
+        if (active) {
+          setApiError(error instanceof Error ? error.message : 'Could not restore your sign-in session.');
+          await supabase.auth.signOut();
+        }
+      } finally {
+        if (active) setLoadingAuth(false);
+      }
+    })();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' && active) {
+        setUser(null);
+        setDb(null);
+        setShowWelcome3D(true);
+        setLoadingDb(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      fetchDatabase();
+    } else if (!loadingAuth) {
+      setLoadingDb(false);
+    }
+  }, [user, loadingAuth, fetchDatabase]);
 
   const handleEnterWorkspace = (enteredUser: AuthUser) => {
     setUser(enteredUser);
@@ -65,48 +137,46 @@ export default function App() {
   };
 
   const switchRole = (role: UserRole) => {
-    setUser((prev) =>
-      prev
-        ? {
-            ...prev,
-            id: role === 'owner' ? 'owner-demo' : role === 'admin' ? 'admin-demo' : 'booker-demo',
-            role,
-          }
-        : {
-            id: role === 'owner' ? 'owner-demo' : role === 'admin' ? 'admin-demo' : 'booker-demo',
-            name: 'Efua Darko',
-            identifier: 'efua.darko@venuza.app',
-            role,
-            avatarInitials: 'ED',
-          },
-    );
+    if (!user?.roles?.includes(role)) return;
+    setUser((prev) => (prev ? { ...prev, role } : null));
     setNotifOpen(false);
   };
 
+  const handleBecomeOwner = async () => {
+    try {
+      const res = await apiFetch('/api/auth/become-owner', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not activate the owner workspace.');
+      setUser((prev) => prev ? { ...prev, role: data.role, roles: data.roles } : prev);
+      setOwnerTab('register');
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not activate the owner workspace.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setApiError(error.message);
+  };
   // ============================================================================
   // DATABASE MUTATION HANDLERS
   // ============================================================================
   const handleCreateBooking = async (payload: {
     venueId: string;
-    bookerId: string;
-    bookerName: string;
     bookerContact: string;
     eventDate: string;
     eventType: string;
     guestCount: number;
-    paymentMethod: PaymentMethod;
-    paymentReference: string;
-    proofImage: string;
-    proofFileName: string;
   }) => {
-    const res = await fetch('/api/bookings', {
+    const res = await apiFetch('/api/payments/initialize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || 'Booking failed.' };
-    await fetchDatabase();
+    window.location.assign(data.authorizationUrl);
     return { ok: true };
   };
 
@@ -117,7 +187,7 @@ export default function App() {
     rating: number;
     comment: string;
   }) => {
-    const res = await fetch('/api/reviews', {
+    const res = await apiFetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -129,7 +199,7 @@ export default function App() {
   };
 
   const handleCreateVenue = async (payload: Record<string, unknown>) => {
-    const res = await fetch('/api/venues', {
+    const res = await apiFetch('/api/venues', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -149,7 +219,7 @@ export default function App() {
       images?: VenueImages;
     },
   ) => {
-    const res = await fetch(`/api/venues/${venueId}`, {
+    const res = await apiFetch(`/api/venues/${venueId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -161,7 +231,7 @@ export default function App() {
   };
 
   const handleConfirmBooking = async (bookingId: string) => {
-    const res = await fetch(`/api/bookings/${bookingId}/confirm`, { method: 'POST' });
+    const res = await apiFetch(`/api/bookings/${bookingId}/confirm`, { method: 'POST' });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || 'Confirmation failed.' };
     await fetchDatabase();
@@ -169,7 +239,7 @@ export default function App() {
   };
 
   const handleDisputeBooking = async (bookingId: string, reason: string) => {
-    const res = await fetch(`/api/bookings/${bookingId}/dispute`, {
+    const res = await apiFetch(`/api/bookings/${bookingId}/dispute`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
@@ -185,7 +255,7 @@ export default function App() {
     decision: 'approved' | 'changes_requested' | 'rejected',
     note: string,
   ) => {
-    await fetch(`/api/admin/venues/${venueId}/review`, {
+    await apiFetch(`/api/admin/venues/${venueId}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ decision, note }),
@@ -198,7 +268,7 @@ export default function App() {
     resolution: 'confirmed' | 'rejected',
     note: string,
   ) => {
-    await fetch(`/api/admin/disputes/${bookingId}/resolve`, {
+    await apiFetch(`/api/admin/disputes/${bookingId}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ resolution, note }),
@@ -207,17 +277,17 @@ export default function App() {
   };
 
   const handleUpdateSubscription = async (plan: SubscriptionPlan) => {
-    await fetch('/api/owner/subscription', {
+    await apiFetch('/api/owner/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: user?.id || 'owner-demo', plan }),
+      body: JSON.stringify({ plan }),
     });
     await fetchDatabase();
   };
 
   const markNotificationsRead = async () => {
     if (!user) return;
-    await fetch('/api/notifications/read', {
+    await apiFetch('/api/notifications/read', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: user.role }),

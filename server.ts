@@ -1,8 +1,31 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { loadDatabase, runVerificationBot, saveDatabase } from './server/db';
+import { randomUUID } from 'crypto';
+import {
+  completePaystackBooking,
+  createBookingProofSignedUrl,
+  deleteBookingProof,
+  loadDatabase,
+  reservePaystackBooking,
+  runVerificationBot,
+  saveDatabase,
+  uploadBookingProof,
+} from './server/db';
+import {
+  activateOwnerRole,
+  getAuthenticatedUserProfile,
+  requireAuth,
+  requireRole,
+} from './server/auth';
+import { dispatchExternalNotification } from './server/notifications';
+import {
+  initializePaystackTransaction,
+  isValidPaystackSignature,
+  verifyPaystackTransaction,
+} from './server/paystack';
 import type {
   Booking,
   SubscriptionPlan,
@@ -13,22 +36,189 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+interface RequestWithRawBody extends express.Request {
+  rawBody?: Buffer;
+}
+
+function scopeDatabaseForUser(
+  db: Awaited<ReturnType<typeof loadDatabase>>,
+  user: NonNullable<express.Request['authUser']>,
+) {
+  if (user.roles.includes('admin')) return db;
+
+  const ownedVenues = new Set(
+    db.venues
+      .filter((venue) => venue.ownerUserId === user.id || venue.ownerId === user.id)
+      .map((venue) => venue.id),
+  );
+  const visibleVenues = db.venues.filter(
+    (venue) => venue.status === 'approved' || ownedVenues.has(venue.id),
+  );
+  const visibleVenueIds = new Set(visibleVenues.map((venue) => venue.id));
+  const bookings = db.bookings.filter(
+    (booking) =>
+      booking.bookerUserId === user.id ||
+      booking.bookerId === user.id ||
+      booking.ownerUserId === user.id ||
+      ownedVenues.has(booking.venueId),
+  );
+
+  return {
+    venues: visibleVenues,
+    bookings,
+    reviews: db.reviews.filter((review) => visibleVenueIds.has(review.venueId)),
+    notifications: db.notifications.filter(
+      (notification) =>
+        notification.recipientUserId === user.id || notification.targetRole === 'all',
+    ),
+    auditLogs: [],
+    subscriptions: db.subscriptions.filter(
+      (subscription) => subscription.ownerId === user.id,
+    ),
+  };
+}
+
+function dispatchNotification(input: Parameters<typeof dispatchExternalNotification>[0]): void {
+  void dispatchExternalNotification(input).catch((error) => {
+    console.error('External notification delivery failed:', error);
+  });
+}
+
+async function applyVerifiedPaystackPayment(transaction: Awaited<ReturnType<typeof verifyPaystackTransaction>>) {
+  const result = await completePaystackBooking({
+    reference: transaction.reference,
+    success: transaction.status === 'success',
+    providerTransactionId: String(transaction.id),
+    amountMinor: transaction.amount,
+    currency: transaction.currency,
+    gatewayResponse: transaction,
+  });
+
+  const booking = result.booking as Record<string, unknown> | undefined;
+  if (result.completed && booking?.status === 'confirmed') {
+    const bookerId = String(booking.booker_user_id || '');
+    const ownerId = String(booking.owner_user_id || '');
+    const venueName = String(booking.venue_name || 'venue');
+    const eventDate = String(booking.event_date || '');
+    const booker = bookerId ? await getAuthenticatedUserProfile(bookerId) : null;
+    const owner = ownerId ? await getAuthenticatedUserProfile(ownerId) : null;
+    const message = `Payment confirmed for ${venueName} on ${eventDate}.`;
+    if (booker) {
+      dispatchNotification({
+        email: booker.email,
+        phone: booker.phone,
+        subject: 'Your Venuza booking is confirmed',
+        message,
+        idempotencyKey: `paystack-${transaction.reference}-booker`,
+      });
+    }
+    if (owner) {
+      dispatchNotification({
+        email: owner.email,
+        phone: owner.phone,
+        subject: 'A venue booking payment is confirmed',
+        message,
+        idempotencyKey: `paystack-${transaction.reference}-owner`,
+      });
+    }
+  }
+  return result;
+}
+
+function asyncRoute(
+  handler: (req: express.Request, res: express.Response) => Promise<void>,
+): express.RequestHandler {
+  return (req, res, next) => {
+    void handler(req, res).catch(next);
+  };
+}
+
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
   // Support uploaded base64 screenshots/photos safely up to 25mb
-  app.use(express.json({ limit: '25mb' }));
+  app.use(express.json({
+    limit: '25mb',
+    verify: (req, _res, buffer) => {
+      (req as RequestWithRawBody).rawBody = Buffer.from(buffer);
+    },
+  }));
+
+  app.post('/api/webhooks/paystack', asyncRoute(async (req, res) => {
+    const rawBody = (req as RequestWithRawBody).rawBody;
+    const signature = req.header('x-paystack-signature') || '';
+    if (!rawBody || !isValidPaystackSignature(rawBody, signature)) {
+      res.status(401).json({ error: 'Invalid payment webhook signature.' });
+      return;
+    }
+
+    if (req.body?.event !== 'charge.success') {
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    const reference = String(req.body.data?.reference || '');
+    if (!reference) {
+      res.status(400).json({ error: 'Payment reference is missing.' });
+      return;
+    }
+
+    const transaction = await verifyPaystackTransaction(reference);
+    await applyVerifiedPaystackPayment(transaction);
+    res.status(200).json({ received: true });
+  }));
+
+  app.get('/api/payments/callback', asyncRoute(async (req, res) => {
+    const reference = typeof req.query.reference === 'string' ? req.query.reference : '';
+    if (!reference) {
+      res.redirect('/?payment=failed');
+      return;
+    }
+
+    const transaction = await verifyPaystackTransaction(reference);
+    const result = await applyVerifiedPaystackPayment(transaction);
+    const booking = result.booking as Record<string, unknown> | undefined;
+    const paymentState = result.refund_required
+      ? 'refund-pending'
+      : booking?.status === 'confirmed'
+        ? 'success'
+        : 'failed';
+    res.redirect(`/?payment=${paymentState}`);
+  }));
+
+  app.use('/api', requireAuth);
+
+  app.get('/api/auth/me', asyncRoute(async (req, res) => {
+    res.json(req.authUser);
+  }));
+
+  app.post('/api/auth/become-owner', requireRole('booker', 'owner'), asyncRoute(async (req, res) => {
+    const user = await activateOwnerRole(req.authUser!.id);
+    res.json(user);
+  }));
 
   // Bootstrap all dynamic data
-  app.get('/api/bootstrap', (_req, res) => {
-    const db = loadDatabase();
-    res.json(db);
-  });
+  app.get('/api/bootstrap', asyncRoute(async (_req, res) => {
+    const db = await loadDatabase();
+    const scopedDb = scopeDatabaseForUser(db, _req.authUser!);
+    await Promise.all(
+      scopedDb.bookings.map(async (booking) => {
+        if (
+          booking.proofImage &&
+          !booking.proofImage.startsWith('data:') &&
+          !/^https?:\/\//i.test(booking.proofImage)
+        ) {
+          booking.proofImage = await createBookingProofSignedUrl(booking.proofImage);
+        }
+      }),
+    );
+    res.json(scopedDb);
+  }));
 
   // Create new venue (Owner registration -> Verification Bot -> pending_approval)
-  app.post('/api/venues', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/venues', requireRole('owner'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const body = req.body;
 
     if (!body?.name || !body?.country || !body?.region || !body?.city || !body?.address) {
@@ -94,8 +284,9 @@ async function startServer() {
       botReport,
       rating: 0,
       reviewCount: 0,
-      ownerId: String(body.ownerId || 'owner-demo'),
-      ownerName: String(body.ownerName || 'Centre Owner'),
+      ownerId: req.authUser!.id,
+      ownerUserId: req.authUser!.id,
+      ownerName: req.authUser!.fullName,
       createdAt: new Date().toISOString(),
     };
 
@@ -118,16 +309,20 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.status(201).json(newVenue);
-  });
+  }));
 
   // Owner updates pricing or bookedDates
-  app.patch('/api/venues/:id', (req, res) => {
-    const db = loadDatabase();
+  app.patch('/api/venues/:id', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const venue = db.venues.find((v) => v.id === req.params.id);
     if (!venue) {
       res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+    if (!req.authUser!.roles.includes('admin') && venue.ownerUserId !== req.authUser!.id) {
+      res.status(403).json({ error: 'You can only update venues you own.' });
       return;
     }
 
@@ -139,13 +334,17 @@ async function startServer() {
     }
     if (Array.isArray(req.body.bookedDates)) {
       // Double-booking guard: cannot free a date that has a confirmed booking
-      const confirmedDates = new Set(
+      const lockedDates = new Set(
         db.bookings
-          .filter((b) => b.venueId === venue.id && b.status === 'confirmed')
+          .filter(
+            (b) =>
+              b.venueId === venue.id &&
+              ['payment_pending', 'payment_uploaded', 'confirmed'].includes(b.status),
+          )
           .map((b) => b.eventDate),
       );
       const nextSet = new Set<string>(req.body.bookedDates);
-      for (const locked of confirmedDates) {
+      for (const locked of lockedDates) {
         nextSet.add(locked);
       }
       venue.bookedDates = Array.from(nextSet).sort();
@@ -162,13 +361,13 @@ async function startServer() {
       };
     }
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json(venue);
-  });
+  }));
 
   // Booker creates a booking with Proof of Payment (Double-booking check)
-  app.post('/api/bookings', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/bookings', requireRole('booker'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const body = req.body;
     const venue = db.venues.find((v) => v.id === body.venueId);
     if (!venue) {
@@ -198,15 +397,17 @@ async function startServer() {
       return;
     }
 
+    const proofPath = await uploadBookingProof(req.authUser!.id, String(body.proofImage));
     const newBooking: Booking = {
       id: `bkg-${Date.now()}`,
       venueId: venue.id,
       venueName: venue.name,
       venueCity: venue.city,
       ownerId: venue.ownerId,
-      bookerId: String(body.bookerId || 'booker-demo'),
-      bookerName: String(body.bookerName || 'Event Booker'),
-      bookerContact: String(body.bookerContact || ''),
+      bookerId: req.authUser!.id,
+      bookerUserId: req.authUser!.id,
+      bookerName: req.authUser!.fullName || req.authUser!.email,
+      bookerContact: req.authUser!.phone,
       eventDate: String(body.eventDate),
       eventType: String(body.eventType || 'Conference'),
       guestCount: Number(body.guestCount || 100),
@@ -214,7 +415,7 @@ async function startServer() {
       currency: venue.currency,
       paymentMethod: body.paymentMethod || 'mtn_momo',
       paymentReference: String(body.paymentReference).trim(),
-      proofImage: String(body.proofImage),
+      proofImage: proofPath,
       proofFileName: String(body.proofFileName || 'payment-proof.png'),
       status: 'payment_uploaded',
       createdAt: new Date().toISOString(),
@@ -231,13 +432,22 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    try {
+      await saveDatabase(db);
+    } catch (error) {
+      try {
+        await deleteBookingProof(proofPath);
+      } catch (cleanupError) {
+        console.error('Could not clean up an orphaned receipt upload:', cleanupError);
+      }
+      throw error;
+    }
     res.status(201).json(newBooking);
-  });
+  }));
 
   // Owner confirms payment receipt -> locks date on venue calendar
-  app.post('/api/bookings/:id/confirm', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/bookings/:id/confirm', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const booking = db.bookings.find((b) => b.id === req.params.id);
     if (!booking) {
       res.status(404).json({ error: 'Booking not found.' });
@@ -246,6 +456,10 @@ async function startServer() {
     const venue = db.venues.find((v) => v.id === booking.venueId);
     if (!venue) {
       res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+    if (!req.authUser!.roles.includes('admin') && venue.ownerUserId !== req.authUser!.id) {
+      res.status(403).json({ error: 'You can only confirm bookings for your own venues.' });
       return;
     }
 
@@ -265,16 +479,24 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json({ booking, venue });
-  });
+  }));
 
   // Owner or Booker flags a dispute on payment evidence
-  app.post('/api/bookings/:id/dispute', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/bookings/:id/dispute', requireRole('booker', 'owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const booking = db.bookings.find((b) => b.id === req.params.id);
     if (!booking) {
       res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    if (
+      !req.authUser!.roles.includes('admin') &&
+      booking.bookerUserId !== req.authUser!.id &&
+      booking.ownerUserId !== req.authUser!.id
+    ) {
+      res.status(403).json({ error: 'You are not a participant in this booking.' });
       return;
     }
 
@@ -291,13 +513,13 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json(booking);
-  });
+  }));
 
   // Admin reviews a pending venue
-  app.post('/api/admin/venues/:id/review', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/admin/venues/:id/review', requireRole('admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const venue = db.venues.find((v) => v.id === req.params.id);
     if (!venue) {
       res.status(404).json({ error: 'Venue not found.' });
@@ -337,13 +559,13 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json(venue);
-  });
+  }));
 
   // Admin resolves a payment dispute
-  app.post('/api/admin/disputes/:id/resolve', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/admin/disputes/:id/resolve', requireRole('admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const booking = db.bookings.find((b) => b.id === req.params.id);
     if (!booking) {
       res.status(404).json({ error: 'Booking not found.' });
@@ -370,17 +592,21 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json({ booking, venue });
-  });
+  }));
 
   // Verified Booker submits a review (only permitted if a confirmed booking exists)
-  app.post('/api/reviews', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/reviews', requireRole('booker'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const { venueId, bookingId, bookerName, rating, comment } = req.body;
     const booking = db.bookings.find((b) => b.id === bookingId && b.venueId === venueId && b.status === 'confirmed');
     if (!booking) {
       res.status(403).json({ error: 'Only verified bookers with a confirmed booking may submit a review.' });
+      return;
+    }
+    if (booking.bookerUserId !== req.authUser!.id) {
+      res.status(403).json({ error: 'You may only review your own confirmed booking.' });
       return;
     }
     const venue = db.venues.find((v) => v.id === venueId);
@@ -407,14 +633,14 @@ async function startServer() {
       (venueReviews.reduce((acc, r) => acc + r.rating, 0) / venueReviews.length).toFixed(2),
     );
 
-    saveDatabase(db);
+    await saveDatabase(db);
     res.status(201).json({ review, venue });
-  });
+  }));
 
   // Owner updates subscription tier
-  app.post('/api/owner/subscription', (req, res) => {
-    const db = loadDatabase();
-    const ownerId = String(req.body.ownerId || 'owner-demo');
+  app.post('/api/owner/subscription', requireRole('owner'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const ownerId = req.authUser!.id;
     const plan = req.body.plan as SubscriptionPlan;
     let sub = db.subscriptions.find((s) => s.ownerId === ownerId);
     if (!sub) {
@@ -431,21 +657,94 @@ async function startServer() {
       sub.status = plan === 'standard_trial' ? 'trialing' : 'active';
       sub.trialDaysRemaining = plan === 'standard_trial' ? 14 : 0;
     }
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json(sub);
-  });
+  }));
 
   // Mark notifications read
-  app.post('/api/notifications/read', (req, res) => {
-    const db = loadDatabase();
+  app.post('/api/notifications/read', asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
     const role = req.body.role;
     db.notifications.forEach((n) => {
-      if (!role || n.targetRole === role || n.targetRole === 'all') {
+      if (n.recipientUserId === req.authUser!.id && (!role || n.targetRole === role || n.targetRole === 'all')) {
         n.read = true;
       }
     });
-    saveDatabase(db);
+    await saveDatabase(db);
     res.json({ ok: true });
+  }));
+
+  app.post('/api/payments/initialize', requireRole('booker'), asyncRoute(async (req, res) => {
+    const body = req.body;
+    if (!body?.venueId || !body?.eventDate) {
+      res.status(400).json({ error: 'Venue and event date are required.' });
+      return;
+    }
+    if (!req.authUser!.email) {
+      res.status(400).json({ error: 'Your account needs an email address before payment.' });
+      return;
+    }
+
+    const bookingId = `bkg-${randomUUID()}`;
+    const reference = `VZ-${randomUUID()}`;
+    const reservation = await reservePaystackBooking(
+      {
+        id: bookingId,
+        venueId: String(body.venueId),
+        bookerId: req.authUser!.id,
+        bookerName: req.authUser!.fullName || req.authUser!.email,
+        bookerContact: req.authUser!.phone,
+        eventDate: String(body.eventDate),
+        eventType: String(body.eventType || 'Conference'),
+        guestCount: Math.max(1, Number(body.guestCount || 100)),
+      },
+      reference,
+    );
+
+    try {
+      const callbackUrl = process.env.APP_URL?.startsWith('http')
+        ? new URL('/api/payments/callback', process.env.APP_URL).toString()
+        : `${req.protocol}://${req.get('host')}/api/payments/callback`;
+      const transaction = await initializePaystackTransaction({
+        email: req.authUser!.email,
+        reference,
+        amountMinor: reservation.amount_minor,
+        currency: reservation.currency,
+        callbackUrl,
+        metadata: { bookingId, venueId: String(body.venueId) },
+      });
+      res.status(201).json({
+        bookingId,
+        reference: transaction.reference,
+        authorizationUrl: transaction.authorization_url,
+      });
+    } catch (error) {
+      await completePaystackBooking({
+        reference,
+        success: false,
+        providerTransactionId: null,
+        amountMinor: reservation.amount_minor,
+        currency: reservation.currency,
+        gatewayResponse: { message: error instanceof Error ? error.message : 'Initialization failed.' },
+      });
+      throw error;
+    }
+  }));
+
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Venuza request failed:', err);
+    const isUniqueConflict =
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      err.code === '23505';
+    res
+      .status(isUniqueConflict ? 409 : 500)
+      .json({
+        error: isUniqueConflict
+          ? 'A record with the same unique key already exists.'
+          : 'Request failed while accessing Venuza data.',
+      });
   });
 
   // Vite dev middleware or static dist

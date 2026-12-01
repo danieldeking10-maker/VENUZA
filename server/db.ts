@@ -1,14 +1,47 @@
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  AppNotification,
+  AuditLogEntry,
+  Booking,
+  OwnerSubscription,
   Venue,
   VenuzaDatabase,
   VerificationBotCheck,
   VerificationBotReport,
+  VerifiedReview,
 } from '../src/types/venuza';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'venuza-db.json');
+const SUPABASE_TABLE = 'venuza_app_state';
+const PROOF_BUCKET = 'booking-proofs';
+
+function getSupabaseClient(): SupabaseClient | null {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url && !key) return null;
+  if (!url || !key) {
+    throw new Error('Both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.');
+  }
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function assertSupabaseSuccess(
+  operation: string,
+  result: { error: { message: string; code?: string } | null },
+): void {
+  if (result.error) {
+    const failure = new Error(`Supabase ${operation} failed: ${result.error.message}`);
+    failure.name = 'SupabasePersistenceError';
+    Object.assign(failure, { code: result.error.code });
+    throw failure;
+  }
+}
 
 export function runVerificationBot(
   input: {
@@ -717,7 +750,7 @@ function createSeedDatabase(): VenuzaDatabase {
   };
 }
 
-export function loadDatabase(): VenuzaDatabase {
+function loadLocalDatabase(): VenuzaDatabase {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -726,17 +759,427 @@ export function loadDatabase(): VenuzaDatabase {
     fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
     return seed;
   }
-  try {
-    const raw = fs.readFileSync(DB_PATH, 'utf-8');
-    return JSON.parse(raw) as VenuzaDatabase;
-  } catch {
-    const seed = createSeedDatabase();
-    fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
-    return seed;
+  const raw = fs.readFileSync(DB_PATH, 'utf-8');
+  return JSON.parse(raw) as VenuzaDatabase;
+}
+
+async function saveSupabaseDatabase(
+  supabase: SupabaseClient,
+  db: VenuzaDatabase,
+): Promise<void> {
+  const venueRows = db.venues.map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    description: venue.description,
+    country: venue.country,
+    region: venue.region,
+    city: venue.city,
+    address: venue.address,
+    latitude: venue.coordinates.lat,
+    longitude: venue.coordinates.lng,
+    map_x: venue.coordinates.mapX,
+    map_y: venue.coordinates.mapY,
+    capacity: venue.capacity,
+    event_types: venue.eventTypes,
+    facilities: venue.facilities,
+    booking_charge: venue.bookingCharge,
+    currency: venue.currency,
+    planning_contact: venue.planningContact,
+    visual_theme: venue.visualTheme,
+    images: venue.images,
+    status: venue.status,
+    admin_note: venue.adminNote ?? null,
+    bot_report: venue.botReport,
+    rating: venue.rating,
+    review_count: venue.reviewCount,
+    owner_id: venue.ownerId,
+    owner_user_id: venue.ownerUserId ?? null,
+    owner_name: venue.ownerName,
+    created_at: venue.createdAt,
+  }));
+  if (venueRows.length > 0) {
+    const result = await supabase.from('venues').upsert(venueRows, { onConflict: 'id' });
+    assertSupabaseSuccess('venue save', result);
+  }
+
+  const bookedDateRows = db.venues.flatMap((venue) =>
+    venue.bookedDates.map((eventDate) => {
+      const booking = db.bookings.find(
+        (candidate) =>
+          candidate.venueId === venue.id &&
+          candidate.eventDate === eventDate &&
+          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
+      );
+      return {
+        venue_id: venue.id,
+        event_date: eventDate,
+        source_booking_id: booking?.id ?? null,
+      };
+    }),
+  );
+  if (bookedDateRows.length > 0) {
+    const result = await supabase
+      .from('venue_booked_dates')
+      .upsert(bookedDateRows, { onConflict: 'venue_id,event_date' });
+    assertSupabaseSuccess('booked-date save', result);
+  }
+  for (const venue of db.venues) {
+    const cleanupResult = venue.bookedDates.length > 0
+      ? await supabase
+          .from('venue_booked_dates')
+          .delete()
+          .eq('venue_id', venue.id)
+          .not('event_date', 'in', `(${venue.bookedDates.join(',')})`)
+      : await supabase.from('venue_booked_dates').delete().eq('venue_id', venue.id);
+    assertSupabaseSuccess('booked-date cleanup', cleanupResult);
+  }
+
+  const bookingRows = db.bookings.map((booking) => ({
+    id: booking.id,
+    venue_id: booking.venueId,
+    venue_name: booking.venueName,
+    venue_city: booking.venueCity,
+    owner_id: booking.ownerId,
+    owner_user_id: booking.ownerUserId ?? null,
+    booker_id: booking.bookerId,
+    booker_user_id: booking.bookerUserId ?? null,
+    booker_name: booking.bookerName,
+    booker_contact: booking.bookerContact,
+    event_date: booking.eventDate,
+    event_type: booking.eventType,
+    guest_count: booking.guestCount,
+    amount: booking.amount,
+    currency: booking.currency,
+    payment_method: booking.paymentMethod,
+    payment_reference: booking.paymentReference,
+    proof_image: booking.proofImage,
+    proof_file_name: booking.proofFileName,
+    status: booking.status,
+    dispute_reason: booking.disputeReason ?? null,
+    resolution_note: booking.resolutionNote ?? null,
+    created_at: booking.createdAt,
+  }));
+  if (bookingRows.length > 0) {
+    const result = await supabase.from('bookings').upsert(bookingRows, { onConflict: 'id' });
+    assertSupabaseSuccess('booking save', result);
+  }
+
+  const reviewRows = db.reviews.map((review) => ({
+    id: review.id,
+    venue_id: review.venueId,
+    booking_id: review.bookingId,
+    booker_name: review.bookerName,
+    rating: review.rating,
+    comment: review.comment,
+    event_type: review.eventType,
+    created_at: review.createdAt,
+  }));
+  if (reviewRows.length > 0) {
+    const result = await supabase
+      .from('verified_reviews')
+      .upsert(reviewRows, { onConflict: 'id' });
+    assertSupabaseSuccess('review save', result);
+  }
+
+  const notificationRows = db.notifications.map((notification) => ({
+    id: notification.id,
+    target_role: notification.targetRole,
+    recipient_user_id: notification.recipientUserId ?? null,
+    title: notification.title,
+    message: notification.message,
+    channel: notification.channel,
+    is_read: notification.read,
+    created_at: notification.createdAt,
+  }));
+  if (notificationRows.length > 0) {
+    const result = await supabase
+      .from('app_notifications')
+      .upsert(notificationRows, { onConflict: 'id' });
+    assertSupabaseSuccess('notification save', result);
+  }
+
+  const auditRows = db.auditLogs.map((entry) => ({
+    id: entry.id,
+    actor: entry.actor,
+    action: entry.action,
+    target: entry.target,
+    detail: entry.detail,
+    created_at: entry.createdAt,
+  }));
+  if (auditRows.length > 0) {
+    const result = await supabase.from('audit_logs').upsert(auditRows, { onConflict: 'id' });
+    assertSupabaseSuccess('audit-log save', result);
+  }
+
+  const subscriptionRows = db.subscriptions.map((subscription) => ({
+    owner_id: subscription.ownerId,
+    plan: subscription.plan,
+    trial_days_remaining: subscription.trialDaysRemaining,
+    status: subscription.status,
+    next_billing_date: subscription.nextBillingDate,
+  }));
+  if (subscriptionRows.length > 0) {
+    const result = await supabase
+      .from('owner_subscriptions')
+      .upsert(subscriptionRows, { onConflict: 'owner_id' });
+    assertSupabaseSuccess('subscription save', result);
   }
 }
 
-export function saveDatabase(db: VenuzaDatabase): void {
+async function loadSupabaseDatabase(supabase: SupabaseClient): Promise<VenuzaDatabase> {
+  const [
+    venuesResult,
+    bookedDatesResult,
+    bookingsResult,
+    reviewsResult,
+    notificationsResult,
+    auditLogsResult,
+    subscriptionsResult,
+  ] = await Promise.all([
+    supabase.from('venues').select('*').order('created_at', { ascending: false }),
+    supabase.from('venue_booked_dates').select('*'),
+    supabase.from('bookings').select('*').order('created_at', { ascending: false }),
+    supabase.from('verified_reviews').select('*').order('created_at', { ascending: false }),
+    supabase.from('app_notifications').select('*').order('created_at', { ascending: false }),
+    supabase.from('audit_logs').select('*').order('created_at', { ascending: false }),
+    supabase.from('owner_subscriptions').select('*'),
+  ]);
+  assertSupabaseSuccess('venue load', venuesResult);
+  assertSupabaseSuccess('booked-date load', bookedDatesResult);
+  assertSupabaseSuccess('booking load', bookingsResult);
+  assertSupabaseSuccess('review load', reviewsResult);
+  assertSupabaseSuccess('notification load', notificationsResult);
+  assertSupabaseSuccess('audit-log load', auditLogsResult);
+  assertSupabaseSuccess('subscription load', subscriptionsResult);
+
+  const venueRows = venuesResult.data ?? [];
+  const bookedDatesByVenue = new Map<string, string[]>();
+  for (const row of bookedDatesResult.data ?? []) {
+    const dates = bookedDatesByVenue.get(row.venue_id) ?? [];
+    dates.push(String(row.event_date));
+    bookedDatesByVenue.set(row.venue_id, dates);
+  }
+
+  const db: VenuzaDatabase = {
+    venues: venueRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      country: row.country,
+      region: row.region,
+      city: row.city,
+      address: row.address,
+      coordinates: {
+        lat: Number(row.latitude),
+        lng: Number(row.longitude),
+        mapX: Number(row.map_x),
+        mapY: Number(row.map_y),
+      },
+      capacity: row.capacity,
+      eventTypes: row.event_types,
+      facilities: row.facilities,
+      bookingCharge: Number(row.booking_charge),
+      currency: row.currency,
+      planningContact: row.planning_contact,
+      visualTheme: row.visual_theme,
+      images: row.images,
+      bookedDates: (bookedDatesByVenue.get(row.id) ?? []).sort(),
+      status: row.status,
+      ...(row.admin_note ? { adminNote: row.admin_note } : {}),
+      botReport: row.bot_report,
+      rating: Number(row.rating),
+      reviewCount: row.review_count,
+      ownerId: row.owner_id,
+      ...(row.owner_user_id ? { ownerUserId: row.owner_user_id } : {}),
+      ownerName: row.owner_name,
+      createdAt: row.created_at,
+    })),
+    bookings: (bookingsResult.data ?? []).map((row): Booking => ({
+      id: row.id,
+      venueId: row.venue_id,
+      venueName: row.venue_name,
+      venueCity: row.venue_city,
+      ownerId: row.owner_id,
+      ...(row.owner_user_id ? { ownerUserId: row.owner_user_id } : {}),
+      bookerId: row.booker_id,
+      ...(row.booker_user_id ? { bookerUserId: row.booker_user_id } : {}),
+      bookerName: row.booker_name,
+      bookerContact: row.booker_contact,
+      eventDate: String(row.event_date),
+      eventType: row.event_type,
+      guestCount: row.guest_count,
+      amount: Number(row.amount),
+      currency: row.currency,
+      paymentMethod: row.payment_method,
+      paymentReference: row.payment_reference,
+      proofImage: row.proof_image,
+      proofFileName: row.proof_file_name,
+      status: row.status,
+      ...(row.dispute_reason ? { disputeReason: row.dispute_reason } : {}),
+      ...(row.resolution_note ? { resolutionNote: row.resolution_note } : {}),
+      createdAt: row.created_at,
+    })),
+    reviews: (reviewsResult.data ?? []).map((row): VerifiedReview => ({
+      id: row.id,
+      venueId: row.venue_id,
+      bookingId: row.booking_id,
+      bookerName: row.booker_name,
+      rating: row.rating,
+      comment: row.comment,
+      eventType: row.event_type,
+      createdAt: row.created_at,
+    })),
+    notifications: (notificationsResult.data ?? []).map((row): AppNotification => ({
+      id: row.id,
+      targetRole: row.target_role,
+      ...(row.recipient_user_id ? { recipientUserId: row.recipient_user_id } : {}),
+      title: row.title,
+      message: row.message,
+      channel: row.channel,
+      read: row.is_read,
+      createdAt: row.created_at,
+    })),
+    auditLogs: (auditLogsResult.data ?? []).map((row): AuditLogEntry => ({
+      id: row.id,
+      actor: row.actor,
+      action: row.action,
+      target: row.target,
+      detail: row.detail,
+      createdAt: row.created_at,
+    })),
+    subscriptions: (subscriptionsResult.data ?? []).map((row): OwnerSubscription => ({
+      ownerId: row.owner_id,
+      plan: row.plan,
+      trialDaysRemaining: row.trial_days_remaining,
+      status: row.status,
+      nextBillingDate: String(row.next_billing_date),
+    })),
+  };
+
+  const hasRelationalData = Object.values(db).some((rows) => rows.length > 0);
+  if (!hasRelationalData) {
+    const { data: legacyState, error } = await supabase
+      .from(SUPABASE_TABLE)
+      .select('data')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (error && error.code !== '42P01' && error.code !== 'PGRST205') {
+      throw new Error(`Supabase legacy-state load failed: ${error.message}`);
+    }
+
+    const initialData = legacyState?.data
+      ? (legacyState.data as VenuzaDatabase)
+      : loadLocalDatabase();
+    await saveSupabaseDatabase(supabase, initialData);
+    return initialData;
+  }
+
+  return db;
+}
+
+export async function reservePaystackBooking(
+  booking: {
+    id: string;
+    venueId: string;
+    bookerId: string;
+    bookerName: string;
+    bookerContact: string;
+    eventDate: string;
+    eventType: string;
+    guestCount: number;
+  },
+  reference: string,
+): Promise<{ booking: Record<string, unknown>; amount_minor: number; currency: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase must be configured before reserving a paid booking.');
+  const { data, error } = await supabase.rpc('create_paystack_booking', {
+    p_booking: booking,
+    p_reference: reference,
+  });
+  if (error) {
+    const failure = new Error(`Supabase booking reservation failed: ${error.message}`);
+    Object.assign(failure, { code: error.code });
+    throw failure;
+  }
+  return data as { booking: Record<string, unknown>; amount_minor: number; currency: string };
+}
+
+export async function completePaystackBooking(input: {
+  reference: string;
+  success: boolean;
+  providerTransactionId: string | null;
+  amountMinor: number;
+  currency: string;
+  gatewayResponse: unknown;
+}): Promise<Record<string, unknown>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase must be configured to complete a paid booking.');
+  const { data, error } = await supabase.rpc('complete_paystack_payment', {
+    p_reference: input.reference,
+    p_success: input.success,
+    p_provider_transaction_id: input.providerTransactionId,
+    p_amount_minor: input.amountMinor,
+    p_currency: input.currency,
+    p_gateway_response: input.gatewayResponse,
+  });
+  if (error) {
+    const failure = new Error(`Supabase payment update failed: ${error.message}`);
+    Object.assign(failure, { code: error.code });
+    throw failure;
+  }
+  return data as Record<string, unknown>;
+}
+
+export async function uploadBookingProof(userId: string, dataUrl: string): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase must be configured before uploading booking receipts.');
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!match) throw new Error('Receipt must be a JPEG, PNG, or WebP image.');
+
+  const contentType = match[1];
+  const file = Buffer.from(match[2], 'base64');
+  if (file.length === 0 || file.length > 5 * 1024 * 1024) {
+    throw new Error('Receipt image must be smaller than 5 MB.');
+  }
+
+  const extension = contentType === 'image/jpeg' ? 'jpg' : contentType.split('/')[1];
+  const objectPath = `${userId}/${randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from(PROOF_BUCKET)
+    .upload(objectPath, file, { contentType, upsert: false });
+  if (error) throw new Error(`Receipt upload failed: ${error.message}`);
+  return objectPath;
+}
+
+export async function createBookingProofSignedUrl(objectPath: string): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase must be configured to access booking receipts.');
+  const { data, error } = await supabase.storage
+    .from(PROOF_BUCKET)
+    .createSignedUrl(objectPath, 60 * 15);
+  if (error) throw new Error(`Could not create receipt access link: ${error.message}`);
+  return data.signedUrl;
+}
+
+export async function deleteBookingProof(objectPath: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase must be configured to remove booking receipts.');
+  const { error } = await supabase.storage.from(PROOF_BUCKET).remove([objectPath]);
+  if (error) throw new Error(`Could not remove receipt upload: ${error.message}`);
+}
+
+export async function loadDatabase(): Promise<VenuzaDatabase> {
+  const supabase = getSupabaseClient();
+  return supabase ? loadSupabaseDatabase(supabase) : loadLocalDatabase();
+}
+
+export async function saveDatabase(db: VenuzaDatabase): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    await saveSupabaseDatabase(supabase, db);
+    return;
+  }
+
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }

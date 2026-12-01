@@ -9,16 +9,14 @@ import {
   CheckCircle2,
   ChevronDown,
   DoorOpen,
-  Eye,
-  EyeOff,
   MapPin,
   ShieldCheck,
-  Sparkles as SparklesIcon,
   Star,
   X,
 } from 'lucide-react';
-import type { AuthUser, UserRole } from '../types/venuza';
+import type { AuthUser } from '../types/venuza';
 import { EventCenterEntranceScene, type SceneControlState } from './EventCenterScene';
+import { supabase } from '../lib/supabase';
 
 // ============================================================================
 // EDITABLE CONFIGURATION (Brand Copy, Colors, Particles, Motion)
@@ -43,7 +41,7 @@ export const WELCOME_CONFIG = {
 };
 
 type AuthMode = 'signin' | 'signup';
-type GateStage = 'hero' | 'auth' | 'role' | 'ready';
+type GateStage = 'hero' | 'auth' | 'verify' | 'ready';
 
 interface Welcome3DExperienceProps {
   onEnterWorkspace: (user: AuthUser) => void;
@@ -116,19 +114,20 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
   // Auth form state
   const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
   const [fullName, setFullName] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [formErrors, setFormErrors] = useState<{
     identifier?: string;
-    password?: string;
     fullName?: string;
   }>({});
   const [signedUser, setSignedUser] = useState<{ name: string; identifier: string }>({
-    name: 'Efua Darko',
-    identifier: 'efua.darko@venuza.app',
+    name: '',
+    identifier: '',
   });
-  const [selectedRole, setSelectedRole] = useState<UserRole>('booker');
+  const [selectedRole, setSelectedRole] = useState<'booker' | 'owner'>('booker');
+  const [verifiedUser, setVerifiedUser] = useState<AuthUser | null>(null);
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   const controlRef = useRef<SceneControlState>({
     pointerX: 0,
@@ -171,24 +170,24 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     };
   }, []);
 
-  const openSignInGate = (mode: AuthMode = 'signin') => {
+  const openSignInGate = (mode: AuthMode = 'signin', role: 'booker' | 'owner' = 'booker') => {
     setAuthMode(mode);
+    setSelectedRole(role);
     setFormErrors({});
+    setAuthError('');
     setDoorsPreviewOpen(true);
     setGateStage('auth');
   };
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs: { identifier?: string; password?: string; fullName?: string } = {};
+    const errs: { identifier?: string; fullName?: string } = {};
     const cleanId = identifier.trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
-    const isPhone = /^\+?[0-9\s\-()]{7,18}$/.test(cleanId);
 
-    if (!cleanId) errs.identifier = 'Enter your email address or phone number.';
-    else if (!isEmail && !isPhone) errs.identifier = 'Provide a valid email or phone number.';
+    if (!cleanId) errs.identifier = 'Enter your email address.';
+    else if (!isEmail) errs.identifier = 'Provide a valid email address.';
 
-    if (password.trim().length < 6) errs.password = 'Password must be at least 6 characters.';
     if (authMode === 'signup' && fullName.trim().length < 2) errs.fullName = 'Enter your full name.';
 
     if (Object.keys(errs).length > 0) {
@@ -199,35 +198,92 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     const derivedName =
       authMode === 'signup' && fullName.trim()
         ? fullName.trim()
-        : cleanId.includes('@')
-          ? cleanId.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-          : 'Valued Guest';
+        : cleanId.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-    setSignedUser({ name: derivedName, identifier: cleanId });
-    setGateStage('role');
+    if (!supabase) {
+      setAuthError('Supabase browser configuration is missing. Add the publishable key to VITE_SUPABASE_PUBLISHABLE_KEY.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanId,
+        options: {
+          shouldCreateUser: authMode === 'signup',
+          ...(authMode === 'signup'
+            ? { data: { full_name: fullName.trim(), requested_role: selectedRole } }
+            : {}),
+        },
+      });
+      if (error) throw error;
+      setSignedUser({ name: derivedName, identifier: cleanId });
+      setGateStage('verify');
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Could not send the sign-in code.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
-  const handleGoogleSignIn = () => {
-    setFormErrors({});
-    setSignedUser({ name: 'Efua Darko', identifier: 'efua.darko@venuza.app' });
-    setGateStage('role');
+  const verifyEmailOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setAuthError('Enter the six-digit code from your email.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: signedUser.identifier,
+        token: otp.trim(),
+        type: 'email',
+      });
+      if (error) throw error;
+
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error('Email verified, but no authenticated session was created.');
+
+      const profileResponse = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const profile = await profileResponse.json();
+      if (!profileResponse.ok) {
+        throw new Error(profile.error || 'Could not load your account profile.');
+      }
+
+      const name = profile.fullName || signedUser.name;
+      const initials = name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part: string) => part[0].toUpperCase())
+        .join('');
+      setVerifiedUser({
+        id: profile.id,
+        name,
+        identifier: profile.email,
+        role: profile.role,
+        roles: profile.roles,
+        avatarInitials: initials || 'VZ',
+        phone: profile.phone || '',
+      });
+      setGateStage('ready');
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Could not verify the email code.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
-  const enterDashboard = (role: UserRole) => {
-    setSelectedRole(role);
-    const initials = signedUser.name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((s) => s[0].toUpperCase())
-      .join('');
-    onEnterWorkspace({
-      id: role === 'owner' ? 'owner-demo' : role === 'admin' ? 'admin-demo' : 'booker-demo',
-      name: signedUser.name,
-      identifier: signedUser.identifier,
-      role,
-      avatarInitials: initials || 'VZ',
-    });
+  const enterDashboard = () => {
+    if (verifiedUser) onEnterWorkspace(verifiedUser);
   };
 
   const glassSurface = isSoftwareGl
@@ -424,7 +480,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => enterDashboard('booker')}
+                  onClick={() => openSignInGate('signin', 'booker')}
                   className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#111827]/85 px-6 py-3 text-sm sm:text-base font-medium text-white hover:border-[#F59E0B] transition-all whitespace-nowrap shrink-0"
                 >
                   <span>{WELCOME_CONFIG.guestCta}</span>
@@ -465,7 +521,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => enterDashboard('booker')}
+                  onClick={() => openSignInGate('signin', 'booker')}
                   className="mt-5 min-h-[44px] rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24]"
                 >
                   Open Booker Feed
@@ -494,7 +550,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => enterDashboard('owner')}
+                  onClick={() => openSignInGate('signup', 'owner')}
                   className="mt-5 min-h-[44px] rounded-xl border border-[#7C5CFF] bg-[#7C5CFF]/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7C5CFF]/35"
                 >
                   Open Owner Dashboard
@@ -647,9 +703,10 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 <div className="relative">
                   <input
                     id="vz-id"
-                    type="text"
+                    type="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
+                    disabled={authBusy}
                     placeholder=" "
                     className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
                   />
@@ -657,164 +714,98 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     htmlFor="vz-id"
                     className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
                   >
-                    Email or phone number
+                    Email address
                   </label>
                   {formErrors.identifier && (
                     <p className="mt-1 text-xs text-red-400">{formErrors.identifier}</p>
                   )}
                 </div>
 
-                <div className="relative">
-                  <input
-                    id="vz-pw"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder=" "
-                    className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 pr-12 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
-                  />
-                  <label
-                    htmlFor="vz-pw"
-                    className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
-                  >
-                    Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center text-slate-400 hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                  {formErrors.password && (
-                    <p className="mt-1 text-xs text-red-400">{formErrors.password}</p>
-                  )}
-                </div>
+                {authMode === 'signup' && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-slate-400">Choose your starting workspace</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['booker', 'owner'] as const).map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          disabled={authBusy}
+                          onClick={() => setSelectedRole(role)}
+                          className={`min-h-[40px] rounded-xl border text-xs font-semibold ${
+                            selectedRole === role
+                              ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#FBBF24]'
+                              : 'border-white/10 bg-white/5 text-slate-300'
+                          }`}
+                        >
+                          {role === 'booker' ? 'Booker' : 'Venue owner'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {authError && <p role="alert" className="text-xs text-red-300">{authError}</p>}
 
                 <button
                   type="submit"
+                  disabled={authBusy}
                   className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] transition-colors"
                 >
-                  {authMode === 'signin' ? 'Sign In & Choose Role' : 'Create Account'}
+                  {authBusy ? 'Sending code…' : 'Email me a sign-in code'}
                 </button>
               </form>
-
-              <div className="my-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/10" />
-                <span className="text-xs text-slate-400">or</span>
-                <div className="h-px flex-1 bg-white/10" />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="w-full min-h-[46px] flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-white hover:bg-white/10 transition-colors"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-                  <path
-                    fill="#EA4335"
-                    d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-                  />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
             </motion.div>
           </motion.main>
         )}
 
-        {gateStage === 'role' && (
+        {gateStage === 'verify' && (
           <motion.main
-            key="role-modal"
+            key="verify-modal"
             initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="relative z-20 flex min-h-screen items-center justify-center px-4 pt-20 pb-12"
           >
-            <motion.div
-              initial={reducedMotion ? false : { y: 24, scale: 0.96, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 250, damping: 24 }}
-              className={`w-full max-w-3xl rounded-2xl p-6 sm:p-10 ${glassSurface}`}
-            >
-              <div className="text-center mb-8">
+            <div className={`w-full max-w-md rounded-2xl p-8 ${glassSurface}`}>
+              <div className="text-center">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                  Signed in as {signedUser.name}
+                  Verify your email
                 </p>
-                <h2 className="font-display text-2xl sm:text-4xl font-bold text-white mt-1">
-                  Are you a Booker or a Centre Owner?
+                <h2 className="mt-2 font-display text-2xl font-bold text-white">
+                  Enter your six-digit code
                 </h2>
                 <p className="mt-2 text-sm text-slate-300">
-                  Select your destination inside Venuza. You can switch roles anytime.
+                  We sent a sign-in code to {signedUser.identifier}.
                 </p>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <motion.button
-                  type="button"
-                  whileHover={reducedMotion ? undefined : { y: -4 }}
-                  whileTap={reducedMotion ? undefined : { scale: 0.99 }}
-                  onClick={() => {
-                    setSelectedRole('booker');
-                    setGateStage('ready');
-                  }}
-                  className="group text-left rounded-2xl border border-white/15 bg-[#111827]/90 p-6 hover:border-[#F59E0B] transition-colors"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] mb-4">
-                    <SparklesIcon className="h-6 w-6" />
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-white group-hover:text-[#F59E0B]">
-                    I'm a Booker
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-300">
-                    Find and book event centres by country, region, event type, and live availability.
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#F59E0B]">
-                    <span>Explore venues</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </motion.button>
-
-                <motion.button
-                  type="button"
-                  whileHover={reducedMotion ? undefined : { y: -4 }}
-                  whileTap={reducedMotion ? undefined : { scale: 0.99 }}
-                  onClick={() => {
-                    setSelectedRole('owner');
-                    setGateStage('ready');
-                  }}
-                  className="group text-left rounded-2xl border border-white/15 bg-[#111827]/90 p-6 hover:border-[#7C5CFF] transition-colors"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#7C5CFF]/20 text-[#A78BFA] mb-4">
-                    <Building2 className="h-6 w-6" />
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-white group-hover:text-[#A78BFA]">
-                    I'm a Centre Owner
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-300">
-                    Register your venue, verify payment proofs, update rates, and manage booked dates.
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#A78BFA]">
-                    <span>Manage venue</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </motion.button>
-              </div>
-
-              <div className="mt-6 flex justify-center border-t border-white/10 pt-5">
+              <form onSubmit={verifyEmailOtp} className="mt-6 space-y-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedRole('admin');
-                    setGateStage('ready');
-                  }}
-                  className="min-h-[40px] inline-flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-white"
+                  onClick={() => setGateStage('auth')}
+                  className="text-xs text-slate-400 hover:text-white"
                 >
-                  <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
-                  <span>Open Website Admin Console</span>
+                  Change email or resend code
                 </button>
-              </div>
-            </motion.div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                  aria-label="Six-digit email code"
+                  className="w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 py-3 text-center font-mono-num text-xl tracking-[0.5em] text-white focus:border-[#F59E0B] focus:outline-none"
+                />
+                {authError && <p role="alert" className="text-xs text-red-300">{authError}</p>}
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] disabled:opacity-60"
+                >
+                  {authBusy ? 'Verifying…' : 'Verify and continue'}
+                </button>
+              </form>
+            </div>
           </motion.main>
         )}
 
@@ -830,9 +821,9 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h2 className="font-display text-2xl font-bold text-white">
-                {selectedRole === 'booker'
+                {verifiedUser?.role === 'booker'
                   ? 'Continue to Booker dashboard'
-                  : selectedRole === 'owner'
+                  : verifiedUser?.role === 'owner'
                     ? 'Continue to Owner dashboard'
                     : 'Continue to Admin console'}
               </h2>
@@ -842,18 +833,11 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
               <div className="mt-6 flex flex-col gap-3">
                 <button
                   type="button"
-                  onClick={() => enterDashboard(selectedRole)}
+                  onClick={enterDashboard}
                   className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-6 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24]"
                 >
                   <span>Enter Workspace</span>
                   <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGateStage('role')}
-                  className="min-h-[40px] text-xs font-medium text-slate-400 hover:text-white"
-                >
-                  Switch Role
                 </button>
               </div>
             </div>
