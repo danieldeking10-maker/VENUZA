@@ -14,7 +14,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import type { AuthUser } from '../types/venuza';
+import type { AuthUser, UserRole } from '../types/venuza';
 import { EventCenterEntranceScene, type SceneControlState } from './EventCenterScene';
 import { supabase } from '../lib/supabase';
 
@@ -26,7 +26,7 @@ export const WELCOME_CONFIG = {
   headline: 'Step Inside Extraordinary Venues',
   tagline: 'Find the perfect venue for every moment — conferences, shows, weddings, and grand galas.',
   primaryCta: 'Sign In / Get Started',
-  guestCta: 'Explore Venues',
+  guestCta: 'Preview the Demo',
   colors: {
     obsidian: '#0B0F19',
     gold: '#F59E0B',
@@ -45,6 +45,7 @@ type GateStage = 'hero' | 'auth' | 'verify' | 'ready';
 
 interface Welcome3DExperienceProps {
   onEnterWorkspace: (user: AuthUser) => void;
+  onEnterDemo: (role: UserRole) => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -96,6 +97,7 @@ class CanvasErrorBoundary extends Component<
 // ============================================================================
 export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   onEnterWorkspace,
+  onEnterDemo,
 }) => {
   const [webglOk, setWebglOk] = useState<boolean>(() => hasWebGL());
   const [isSoftwareGl] = useState<boolean>(() => detectSoftwareWebGL());
@@ -480,7 +482,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => openSignInGate('signin', 'booker')}
+                  onClick={() => onEnterDemo('booker')}
                   className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#111827]/85 px-6 py-3 text-sm sm:text-base font-medium text-white hover:border-[#F59E0B] transition-all whitespace-nowrap shrink-0"
                 >
                   <span>{WELCOME_CONFIG.guestCta}</span>
@@ -521,7 +523,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => openSignInGate('signin', 'booker')}
+                  onClick={() => onEnterDemo('booker')}
                   className="mt-5 min-h-[44px] rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24]"
                 >
                   Open Booker Feed
@@ -550,7 +552,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => openSignInGate('signup', 'owner')}
+                  onClick={() => onEnterDemo('owner')}
                   className="mt-5 min-h-[44px] rounded-xl border border-[#7C5CFF] bg-[#7C5CFF]/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7C5CFF]/35"
                 >
                   Open Owner Dashboard

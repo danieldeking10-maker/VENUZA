@@ -153,18 +153,26 @@ function getUpcomingDate(daysAhead: number): string {
 }
 
 function createSeedDatabase(): VenuzaDatabase {
-  const sampleReceiptSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240" viewBox="0 0 420 240">
+  const buildReceiptSvg = (
+    header: string,
+    txnId: string,
+    recipient: string,
+    amountLabel: string,
+    statusLabel: string,
+    statusColor: string,
+  ) =>
+    `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240" viewBox="0 0 420 240">
       <rect width="420" height="240" rx="16" fill="#0f1229"/>
       <rect x="16" y="16" width="388" height="208" rx="12" fill="#171b3a" stroke="#f5c04a" stroke-opacity="0.4"/>
-      <text x="36" y="54" fill="#f5c04a" font-family="sans-serif" font-size="14" font-weight="700">MTN MOMO TRANSFER RECEIPT</text>
-      <text x="36" y="88" fill="#ffffff" font-family="monospace" font-size="13">TXN ID: MM-2026-994182</text>
-      <text x="36" y="116" fill="#c5cae3" font-family="sans-serif" font-size="13">Recipient: Kempes Gold Convention</text>
-      <text x="36" y="144" fill="#c5cae3" font-family="sans-serif" font-size="13">Amount Paid: GHS 18,500.00</text>
-      <text x="36" y="172" fill="#22c55e" font-family="sans-serif" font-size="13" font-weight="600">Status: Transfer Successful</text>
+      <text x="36" y="54" fill="#f5c04a" font-family="sans-serif" font-size="14" font-weight="700">${header}</text>
+      <text x="36" y="88" fill="#ffffff" font-family="monospace" font-size="13">TXN ID: ${txnId}</text>
+      <text x="36" y="116" fill="#c5cae3" font-family="sans-serif" font-size="13">Recipient: ${recipient}</text>
+      <text x="36" y="144" fill="#c5cae3" font-family="sans-serif" font-size="13">Amount Paid: ${amountLabel}</text>
+      <text x="36" y="172" fill="${statusColor}" font-family="sans-serif" font-size="13" font-weight="600">Status: ${statusLabel}</text>
       <text x="36" y="202" fill="#848ab0" font-family="monospace" font-size="11">Verified Electronic Payment Slip</text>
     </svg>`,
-  )}`;
+    )}`;
 
   const venues: Venue[] = [
     {
@@ -199,31 +207,31 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'grand_ballroom',
       images: {
-        interior: 'preset:grand_ballroom:interior',
-        exterior: 'preset:grand_ballroom:exterior',
-        surroundings: 'preset:grand_ballroom:surroundings',
+        interior: '/src/assets/images/aurum-interior.jpg',
+        exterior: '/src/assets/images/aurum-exterior.jpg',
+        surroundings: '/src/assets/images/aurum-surroundings.jpg',
         gallery: [
           {
             id: 'aurum-1',
-            url: 'preset:grand_ballroom:interior',
+            url: '/src/assets/images/aurum-interior.jpg',
             angle: 'interior',
             caption: 'Grand Acoustic Dome & Main Gala Floor',
           },
           {
             id: 'aurum-2',
-            url: 'preset:grand_ballroom:exterior',
+            url: '/src/assets/images/aurum-exterior.jpg',
             angle: 'exterior',
             caption: 'Cantilevered Arrival Facade & Reflecting Plaza',
           },
           {
             id: 'aurum-3',
-            url: 'preset:grand_ballroom:surroundings',
+            url: '/src/assets/images/aurum-surroundings.jpg',
             angle: 'surroundings',
             caption: 'East Legon Botanical Promenade & Valet Loop',
           },
           {
             id: 'aurum-4',
-            url: 'preset:auditorium_stage:interior',
+            url: '/src/assets/images/aurum-stage.jpg',
             angle: 'interior',
             caption: 'Keynote & Concert Stage Production Configuration',
           },
@@ -280,25 +288,25 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'glass_pavilion',
       images: {
-        interior: 'preset:glass_pavilion:interior',
-        exterior: 'preset:glass_pavilion:exterior',
-        surroundings: 'preset:glass_pavilion:surroundings',
+        interior: '/src/assets/images/osu-interior.jpg',
+        exterior: '/src/assets/images/osu-exterior.jpg',
+        surroundings: '/src/assets/images/osu-surroundings.jpg',
         gallery: [
           {
             id: 'osu-1',
-            url: 'preset:glass_pavilion:interior',
+            url: '/src/assets/images/osu-interior.jpg',
             angle: 'interior',
             caption: 'Floor-to-Ceiling Glass Reception Atrium',
           },
           {
             id: 'osu-2',
-            url: 'preset:glass_pavilion:exterior',
+            url: '/src/assets/images/osu-exterior.jpg',
             angle: 'exterior',
             caption: 'Twilight Cantonments Glass Pavilion Elevation',
           },
           {
             id: 'osu-3',
-            url: 'preset:glass_pavilion:surroundings',
+            url: '/src/assets/images/osu-surroundings.jpg',
             angle: 'surroundings',
             caption: 'Reflecting Water Court & Terrace Gardens',
           },
@@ -355,27 +363,27 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'auditorium_stage',
       images: {
-        interior: 'preset:auditorium_stage:interior',
-        exterior: 'preset:auditorium_stage:exterior',
-        surroundings: 'preset:auditorium_stage:surroundings',
+        interior: '/src/assets/images/kumasi-interior.jpg',
+        exterior: '/src/assets/images/kumasi-exterior.jpg',
+        surroundings: '/src/assets/images/kumasi-surroundings.jpg',
         gallery: [
           {
-            id: 'kumasi-1',
-            url: 'preset:auditorium_stage:interior',
-            angle: 'interior',
-            caption: 'Tiered Oak Acoustic Amphitheatre & Stage Rig',
-          },
-          {
             id: 'kumasi-2',
-            url: 'preset:auditorium_stage:exterior',
+            url: '/src/assets/images/kumasi-exterior.jpg',
             angle: 'exterior',
             caption: 'Royal Ridge Colonnade & Main Entrance',
           },
           {
             id: 'kumasi-3',
-            url: 'preset:auditorium_stage:surroundings',
+            url: '/src/assets/images/kumasi-surroundings.jpg',
             angle: 'surroundings',
             caption: 'Manicured Outdoor Marquee Lawn & Grounds',
+          },
+          {
+            id: 'kumasi-1',
+            url: '/src/assets/images/kumasi-interior.jpg',
+            angle: 'interior',
+            caption: 'Ashanti-inspired sculptural detail in the heritage foyer',
           },
         ],
       },
@@ -430,25 +438,25 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'rooftop_terrace',
       images: {
-        interior: 'preset:rooftop_terrace:interior',
-        exterior: 'preset:rooftop_terrace:exterior',
-        surroundings: 'preset:rooftop_terrace:surroundings',
+        interior: '/src/assets/images/lagos-interior.jpg',
+        exterior: '/src/assets/images/lagos-exterior.jpg',
+        surroundings: '/src/assets/images/lagos-surroundings.jpg',
         gallery: [
           {
             id: 'lagos-1',
-            url: 'preset:rooftop_terrace:interior',
+            url: '/src/assets/images/lagos-interior.jpg',
             angle: 'interior',
             caption: 'Glass Lounge & Retractable Acoustic Canopy',
           },
           {
             id: 'lagos-2',
-            url: 'preset:rooftop_terrace:exterior',
+            url: '/src/assets/images/lagos-exterior.jpg',
             angle: 'exterior',
             caption: 'Victoria Island Skyline Terrace Pavilion',
           },
           {
             id: 'lagos-3',
-            url: 'preset:rooftop_terrace:surroundings',
+            url: '/src/assets/images/lagos-surroundings.jpg',
             angle: 'surroundings',
             caption: 'Atlantic Horizon Deck & Valet Approach',
           },
@@ -505,25 +513,25 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'courtyard_garden',
       images: {
-        interior: 'preset:courtyard_garden:interior',
-        exterior: 'preset:courtyard_garden:exterior',
-        surroundings: 'preset:courtyard_garden:surroundings',
+        interior: '/src/assets/images/london-interior.jpg',
+        exterior: '/src/assets/images/london-exterior.jpg',
+        surroundings: '/src/assets/images/london-surroundings.jpg',
         gallery: [
           {
             id: 'london-1',
-            url: 'preset:courtyard_garden:interior',
+            url: '/src/assets/images/london-interior.jpg',
             angle: 'interior',
             caption: 'Botanical Glass Conservatory Banquet Hall',
           },
           {
             id: 'london-2',
-            url: 'preset:courtyard_garden:exterior',
+            url: '/src/assets/images/london-exterior.jpg',
             angle: 'exterior',
             caption: 'Kensington Limestone Portico & Facade',
           },
           {
             id: 'london-3',
-            url: 'preset:courtyard_garden:surroundings',
+            url: '/src/assets/images/london-surroundings.jpg',
             angle: 'surroundings',
             caption: 'Illuminated Limestone Courtyard Garden',
           },
@@ -574,9 +582,29 @@ function createSeedDatabase(): VenuzaDatabase {
       },
       visualTheme: 'glass_pavilion',
       images: {
-        interior: 'preset:glass_pavilion:interior',
-        exterior: 'preset:glass_pavilion:exterior',
-        surroundings: 'preset:glass_pavilion:surroundings',
+        interior: '/src/assets/images/takoradi-interior.jpg',
+        exterior: '/src/assets/images/takoradi-exterior.jpg',
+        surroundings: '/src/assets/images/takoradi-surroundings.jpg',
+        gallery: [
+          {
+            id: 'takoradi-2',
+            url: '/src/assets/images/takoradi-exterior.jpg',
+            angle: 'exterior',
+            caption: 'Waterfront Convention Centre Facade',
+          },
+          {
+            id: 'takoradi-3',
+            url: '/src/assets/images/takoradi-surroundings.jpg',
+            angle: 'surroundings',
+            caption: 'Sekondi Harbour Promenade & Sunset Deck',
+          },
+          {
+            id: 'takoradi-1',
+            url: '/src/assets/images/takoradi-interior.jpg',
+            angle: 'surroundings',
+            caption: 'Palm-lined garden approach to the waterfront hall',
+          },
+        ],
       },
       bookedDates: [],
       status: 'pending_approval',
@@ -587,7 +615,7 @@ function createSeedDatabase(): VenuzaDatabase {
         checks: [
           { label: 'Profile & Contact Completeness', passed: true, detail: 'All fields and Ghana MoMo details valid.' },
           { label: 'Geolocation & Map Pin Verification', passed: true, detail: 'Takoradi, Western Region matched.' },
-          { label: 'Interior & Exterior Media Integrity', passed: true, detail: 'Interior & exterior assets verified.' },
+          { label: 'Interior & Exterior Media Integrity', passed: true, detail: 'Waterfront exterior and landscaped approach photos are available.' },
           { label: 'Duplicate Listing Scan', passed: true, detail: 'No duplicate centre found in Takoradi.' },
         ],
         checkedAt: new Date().toISOString(),
@@ -617,7 +645,14 @@ function createSeedDatabase(): VenuzaDatabase {
       currency: 'GHS' as const,
       paymentMethod: 'mtn_momo' as const,
       paymentReference: 'MM-2026-994182',
-      proofImage: sampleReceiptSvg,
+      proofImage: buildReceiptSvg(
+        'MTN MOMO TRANSFER RECEIPT',
+        'MM-2026-994182',
+        'Aurum Grand Dome (AURUM)',
+        'GHS 18,500.00',
+        'Transfer Successful',
+        '#22c55e',
+      ),
       proofFileName: 'momo-receipt-aurum.png',
       status: 'confirmed' as const,
       createdAt: '2026-11-12T10:15:00Z',
@@ -638,10 +673,101 @@ function createSeedDatabase(): VenuzaDatabase {
       currency: 'GHS' as const,
       paymentMethod: 'mtn_momo' as const,
       paymentReference: 'MM-2026-884012',
-      proofImage: sampleReceiptSvg,
+      proofImage: buildReceiptSvg(
+        'MTN MOMO TRANSFER RECEIPT',
+        'MM-2026-884012',
+        'Aurum Grand Dome (AURUM)',
+        'GHS 18,500.00',
+        'Awaiting Owner Verification',
+        '#f5c04a',
+      ),
       proofFileName: 'afrotech-deposit-slip.png',
       status: 'payment_uploaded' as const,
       createdAt: new Date().toISOString(),
+    },
+    {
+      id: 'bkg-103',
+      venueId: 'ven-accra-osu-pavilion',
+      venueName: 'Osu Glass Pavilion',
+      venueCity: 'Accra',
+      ownerId: 'owner-2',
+      bookerId: 'booker-demo',
+      bookerName: 'Kofi Annan-Forson',
+      bookerContact: '+233 20 812 4401',
+      eventDate: getUpcomingDate(2),
+      eventType: 'Product Launch',
+      guestCount: 320,
+      amount: 12000,
+      currency: 'GHS' as const,
+      paymentMethod: 'telecel_cash' as const,
+      paymentReference: 'TC-2026-441095',
+      proofImage: buildReceiptSvg(
+        'TELECEL CASH MERCHANT SLIP',
+        'TC-2026-441095',
+        'Osu Glass Pavilion',
+        'GHS 12,000.00',
+        'Transfer Successful',
+        '#22c55e',
+      ),
+      proofFileName: 'telecel-osu-launch.png',
+      status: 'confirmed' as const,
+      createdAt: '2026-11-16T09:40:00Z',
+    },
+    {
+      id: 'bkg-104',
+      venueId: 'ven-lagos-eko-sky',
+      venueName: 'Victoria Island Skyline Terrace',
+      venueCity: 'Victoria Island',
+      ownerId: 'owner-4',
+      bookerId: 'booker-demo-3',
+      bookerName: 'Folake Adeola',
+      bookerContact: 'folake@lagosfounders.ng',
+      eventDate: getUpcomingDate(10),
+      eventType: 'Shows',
+      guestCount: 420,
+      amount: 3800000,
+      currency: 'NGN' as const,
+      paymentMethod: 'bank_transfer' as const,
+      paymentReference: 'GTB-2026-773104',
+      proofImage: buildReceiptSvg(
+        'GTBANK NIGERIA NIP RECEIPT',
+        'GTB-2026-773104',
+        'VI Skyline Terrace Ltd',
+        'NGN 3,800,000.00',
+        'Transfer Successful',
+        '#22c55e',
+      ),
+      proofFileName: 'gtbank-vi-skyline-nip.png',
+      status: 'confirmed' as const,
+      createdAt: '2026-11-18T15:25:00Z',
+    },
+    {
+      id: 'bkg-105',
+      venueId: 'ven-london-meridian',
+      venueName: 'The Meridian Conservatory',
+      venueCity: 'London',
+      ownerId: 'owner-5',
+      bookerId: 'booker-demo-4',
+      bookerName: 'Dr. Helena Wright',
+      bookerContact: 'h.wright@atlanticpolicy.org.uk',
+      eventDate: getUpcomingDate(6),
+      eventType: 'Conferences',
+      guestCount: 380,
+      amount: 6400,
+      currency: 'GBP' as const,
+      paymentMethod: 'bank_transfer' as const,
+      paymentReference: 'BAR-2026-519820',
+      proofImage: buildReceiptSvg(
+        'BARCLAYS UK FASTER PAYMENT',
+        'BAR-2026-519820',
+        'Meridian Conservatory SW7',
+        'GBP 6,400.00',
+        'Settled & Verified',
+        '#22c55e',
+      ),
+      proofFileName: 'barclays-meridian-remittance.png',
+      status: 'confirmed' as const,
+      createdAt: '2026-11-10T11:05:00Z',
     },
   ];
 
@@ -659,25 +785,102 @@ function createSeedDatabase(): VenuzaDatabase {
     },
     {
       id: 'rev-2',
+      venueId: 'ven-accra-aurum',
+      bookingId: 'bkg-past-1',
+      bookerName: 'Nii Armah Ashitey',
+      rating: 5,
+      comment:
+        'Hosted 950 guests for our royal evening reception. Valet flow off Ambassadorial Enclave was effortless and the 14-metre dome lighting transformed the room.',
+      eventType: 'Weddings',
+      createdAt: '2026-10-30T21:10:00Z',
+    },
+    {
+      id: 'rev-3',
       venueId: 'ven-accra-osu-pavilion',
-      bookingId: 'bkg-past-2',
+      bookingId: 'bkg-103',
       bookerName: 'Kofi Annan-Forson',
       rating: 5,
       comment:
-        'The twilight glass facade and reflecting terrace made our product launch unforgettable.',
+        'The twilight glass facade and reflecting terrace made our product launch unforgettable. Guests loved the seamless indoor-outdoor flow.',
       eventType: 'Product Launch',
       createdAt: '2026-11-02T18:00:00Z',
     },
     {
-      id: 'rev-3',
+      id: 'rev-4',
+      venueId: 'ven-accra-osu-pavilion',
+      bookingId: 'bkg-past-2',
+      bookerName: 'Akosua Mensah',
+      rating: 4.8,
+      comment:
+        'Climate control held steady even with 400 guests at midday, and the dedicated fiber uplink handled our global livestream without a single drop.',
+      eventType: 'Conferences',
+      createdAt: '2026-10-21T16:45:00Z',
+    },
+    {
+      id: 'rev-5',
+      venueId: 'ven-kumasi-royal',
+      bookingId: 'bkg-past-4',
+      bookerName: 'Osei-Tutu Agyeman',
+      rating: 4.8,
+      comment:
+        'Warm oak acoustics gave our live orchestral showcase remarkable clarity. The outdoor marquee lawn handled VIP dining for 500 guests with ease.',
+      eventType: 'Shows',
+      createdAt: '2026-11-05T20:15:00Z',
+    },
+    {
+      id: 'rev-6',
+      venueId: 'ven-kumasi-royal',
+      bookingId: 'bkg-past-5',
+      bookerName: 'Maame Serwaa Boateng',
+      rating: 4.7,
+      comment:
+        'Nana Yaw and the operations crew coordinated security, stage rigging, and broadcast booths like clockwork.',
+      eventType: 'Conferences',
+      createdAt: '2026-10-19T13:30:00Z',
+    },
+    {
+      id: 'rev-7',
+      venueId: 'ven-lagos-eko-sky',
+      bookingId: 'bkg-104',
+      bookerName: 'Folake Adeola',
+      rating: 5,
+      comment:
+        'Unbeatable Atlantic sunset views from the Victoria Island deck. The retractable acoustic roof saved us when a coastal breeze picked up mid-show.',
+      eventType: 'Shows',
+      createdAt: '2026-11-19T22:00:00Z',
+    },
+    {
+      id: 'rev-8',
+      venueId: 'ven-lagos-eko-sky',
+      bookingId: 'bkg-past-6',
+      bookerName: 'Chidi Nwosu',
+      rating: 4.9,
+      comment:
+        'VIP lounge pods and in-house sound engineer made our album listening showcase feel like a world-class production.',
+      eventType: 'Parties',
+      createdAt: '2026-11-01T23:15:00Z',
+    },
+    {
+      id: 'rev-9',
       venueId: 'ven-london-meridian',
-      bookingId: 'bkg-past-3',
+      bookingId: 'bkg-105',
       bookerName: 'Dr. Helena Wright',
       rating: 5,
       comment:
         'Seamless translation booths and breathtaking natural light in the conservatory courtyard.',
-      eventType: 'Conference',
+      eventType: 'Conferences',
       createdAt: '2026-10-29T12:00:00Z',
+    },
+    {
+      id: 'rev-10',
+      venueId: 'ven-london-meridian',
+      bookingId: 'bkg-past-7',
+      bookerName: 'Oliver Pemberton',
+      rating: 4.9,
+      comment:
+        'From the Kensington limestone portico to the candlelit botanical dining hall, every detail felt timeless.',
+      eventType: 'Weddings',
+      createdAt: '2026-10-14T19:40:00Z',
     },
   ];
 
@@ -709,6 +912,15 @@ function createSeedDatabase(): VenuzaDatabase {
       read: false,
       createdAt: '2026-11-12T11:00:00Z',
     },
+    {
+      id: 'notif-4',
+      targetRole: 'owner' as const,
+      title: 'Verified 5-star review published',
+      message: 'Folake Adeola left a 5.0 review for Victoria Island Skyline Terrace.',
+      channel: 'Email' as const,
+      read: false,
+      createdAt: '2026-11-19T22:05:00Z',
+    },
   ];
 
   const auditLogs = [
@@ -727,6 +939,14 @@ function createSeedDatabase(): VenuzaDatabase {
       target: 'Aurum Grand Dome',
       detail: 'Approved listing in Accra, Greater Accra, Ghana.',
       createdAt: '2026-10-12T10:05:00Z',
+    },
+    {
+      id: 'aud-3',
+      actor: 'Admin Console',
+      action: 'LISTING_APPROVED',
+      target: 'Victoria Island Skyline Terrace',
+      detail: 'Approved listing in Victoria Island, Lagos, Nigeria.',
+      createdAt: '2026-10-24T11:00:00Z',
     },
   ];
 

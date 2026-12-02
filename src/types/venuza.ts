@@ -25,6 +25,7 @@ export interface AuthUser {
   roles?: UserRole[];
   avatarInitials: string;
   phone?: string;
+  isDemo?: boolean;
 }
 
 export interface VerificationBotCheck {

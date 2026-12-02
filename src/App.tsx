@@ -23,12 +23,15 @@ import type {
   VenueImages,
   VenuzaDatabase,
 } from './types/venuza';
+import demoDatabase from '../data/venuza-db.json';
 import { apiFetch } from './utils/api';
 import { supabase } from './lib/supabase';
 import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
 import { AdminView, type AdminSubTab } from './components/AdminView';
+
+const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make changes.';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -37,6 +40,13 @@ export default function App() {
   const [loadingDb, setLoadingDb] = useState<boolean>(true);
   const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string>('');
+  const [demoActionMessage, setDemoActionMessage] = useState<string>('');
+
+  const blockDemoMutation = () => {
+    if (!user?.isDemo) return false;
+    setDemoActionMessage(DEMO_READ_ONLY_MESSAGE);
+    return true;
+  };
 
   // Role sub-navigation states
   const [bookerTab, setBookerTab] = useState<'explore' | 'bookings'>('explore');
@@ -45,6 +55,13 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
 
   const fetchDatabase = useCallback(async () => {
+    if (user?.isDemo) {
+      setDb(demoDatabase as VenuzaDatabase);
+      setApiError('');
+      setLoadingDb(false);
+      return;
+    }
+
     try {
       const res = await apiFetch('/api/bootstrap');
       if (!res.ok) throw new Error('Failed to load Venuza database.');
@@ -56,7 +73,7 @@ export default function App() {
     } finally {
       setLoadingDb(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     let active = true;
@@ -136,6 +153,21 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
+  const handleEnterDemo = (role: UserRole) => {
+    setApiError('');
+    setDemoActionMessage('');
+    if (role === 'owner') setOwnerTab('centres');
+    handleEnterWorkspace({
+      id: 'owner-demo',
+      name: 'Venuza Demo',
+      identifier: 'demo@venuza.example',
+      role,
+      roles: ['booker', 'owner', 'admin'],
+      avatarInitials: 'VD',
+      isDemo: true,
+    });
+  };
+
   const switchRole = (role: UserRole) => {
     if (!user?.roles?.includes(role)) return;
     setUser((prev) => (prev ? { ...prev, role } : null));
@@ -169,6 +201,9 @@ export default function App() {
     eventType: string;
     guestCount: number;
   }) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch('/api/payments/initialize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -187,6 +222,9 @@ export default function App() {
     rating: number;
     comment: string;
   }) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -199,6 +237,9 @@ export default function App() {
   };
 
   const handleCreateVenue = async (payload: Record<string, unknown>) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch('/api/venues', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -219,6 +260,9 @@ export default function App() {
       images?: VenueImages;
     },
   ) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch(`/api/venues/${venueId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -231,6 +275,9 @@ export default function App() {
   };
 
   const handleConfirmBooking = async (bookingId: string) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch(`/api/bookings/${bookingId}/confirm`, { method: 'POST' });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || 'Confirmation failed.' };
@@ -239,6 +286,9 @@ export default function App() {
   };
 
   const handleDisputeBooking = async (bookingId: string, reason: string) => {
+    if (blockDemoMutation()) {
+      return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    }
     const res = await apiFetch(`/api/bookings/${bookingId}/dispute`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -255,6 +305,7 @@ export default function App() {
     decision: 'approved' | 'changes_requested' | 'rejected',
     note: string,
   ) => {
+    if (blockDemoMutation()) return;
     await apiFetch(`/api/admin/venues/${venueId}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -268,6 +319,7 @@ export default function App() {
     resolution: 'confirmed' | 'rejected',
     note: string,
   ) => {
+    if (blockDemoMutation()) return;
     await apiFetch(`/api/admin/disputes/${bookingId}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -277,6 +329,7 @@ export default function App() {
   };
 
   const handleUpdateSubscription = async (plan: SubscriptionPlan) => {
+    if (blockDemoMutation()) return;
     await apiFetch('/api/owner/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -287,6 +340,7 @@ export default function App() {
 
   const markNotificationsRead = async () => {
     if (!user) return;
+    if (blockDemoMutation()) return;
     await apiFetch('/api/notifications/read', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -309,7 +363,12 @@ export default function App() {
   // WELCOME 3D EXPERIENCE
   // ============================================================================
   if (showWelcome3D || !user) {
-    return <Welcome3DExperience onEnterWorkspace={handleEnterWorkspace} />;
+    return (
+      <Welcome3DExperience
+        onEnterWorkspace={handleEnterWorkspace}
+        onEnterDemo={handleEnterDemo}
+      />
+    );
   }
 
   // ============================================================================
@@ -528,6 +587,11 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3">
+            {user.isDemo && (
+              <span className="hidden sm:inline rounded-lg border border-[#f5c04a]/30 bg-[#f5c04a]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#f5c04a]">
+                Demo · Read only
+              </span>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -601,6 +665,24 @@ export default function App() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {user.isDemo && (
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-3">
+          <div className="rounded-xl border border-[#f5c04a]/20 bg-[#f5c04a]/5 px-4 py-3 text-xs text-[#e7d8ac]">
+            Sample venues, reviews, and bookings with illustrative photography. Changes are not saved.
+          </div>
+        </div>
+      )}
+      {user.isDemo && demoActionMessage && (
+        <div role="alert" className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-3">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-red-400/25 bg-red-400/10 px-4 py-3 text-xs text-red-200">
+            <span>{demoActionMessage}</span>
+            <button type="button" onClick={() => setDemoActionMessage('')} aria-label="Dismiss message">
+              <X className="h-4 w-4" />
+            </button>
           </div>
         </div>
       )}
