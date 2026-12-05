@@ -13,7 +13,7 @@ export async function dispatchExternalNotification(
 
   if (notification.email) {
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.RESEND_FROM_EMAIL;
+    const from = process.env.RESEND_FROM_EMAIL || 'Venuza <onboarding@resend.dev>';
     if (!apiKey || !from) {
       console.warn('Email notification skipped: Resend credentials are not configured.');
     } else {
@@ -34,7 +34,8 @@ export async function dispatchExternalNotification(
             }),
           });
           if (!response.ok) {
-            throw new Error(`Resend returned HTTP ${response.status}.`);
+            const detail = await response.text();
+            throw new Error(`Resend returned HTTP ${response.status}: ${detail || 'Unknown error'}`);
           }
         })(),
       );
@@ -49,11 +50,21 @@ export async function dispatchExternalNotification(
     } else {
       tasks.push(
         (async () => {
+          let phone = notification.phone!.trim().replace(/[^\d+]/g, '');
+          if (phone.startsWith('0')) phone = `+233${phone.slice(1)}`;
+          if (!phone.startsWith('+')) phone = `+${phone}`;
+          if (!/^\+\d{8,15}$/.test(phone)) {
+            throw new Error(`Africa's Talking rejected an invalid phone number: ${notification.phone}`);
+          }
+
           const body = new URLSearchParams({
             username,
-            to: notification.phone!,
+            to: phone,
             message: notification.message,
           });
+          const senderId = process.env.AFRICASTALKING_SENDER_ID?.trim();
+          if (senderId) body.set('from', senderId);
+
           const response = await fetch('https://api.africastalking.com/version1/messaging', {
             method: 'POST',
             headers: {
@@ -63,8 +74,28 @@ export async function dispatchExternalNotification(
             },
             body,
           });
+          const detail = await response.text();
           if (!response.ok) {
-            throw new Error(`Africa's Talking returned HTTP ${response.status}.`);
+            throw new Error(`Africa's Talking returned HTTP ${response.status}: ${detail || 'Unknown error'}`);
+          }
+          if (detail) {
+            try {
+              const payload = JSON.parse(detail) as {
+                SMSMessageData?: { Recipients?: Array<{ status?: string; statusCode?: number }> };
+              };
+              const failed = payload.SMSMessageData?.Recipients?.filter(
+                (recipient) => recipient.status !== 'Success',
+              );
+              if (failed?.length) {
+                throw new Error(`Africa's Talking SMS delivery failed: ${JSON.stringify(failed)}`);
+              }
+            } catch (error) {
+              if (error instanceof SyntaxError) {
+                // Some valid gateway responses may be plain text.
+              } else {
+                throw error;
+              }
+            }
           }
         })(),
       );

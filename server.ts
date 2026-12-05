@@ -442,6 +442,14 @@ async function startServer() {
       }
       throw error;
     }
+    const owner = await getAuthenticatedUserProfile(String(venue.ownerUserId || venue.ownerId));
+    dispatchNotification({
+      email: owner.email,
+      phone: owner.phone,
+      subject: 'New payment proof awaiting confirmation',
+      message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
+      idempotencyKey: `booking-proof-${newBooking.id}`,
+    });
     res.status(201).json(newBooking);
   }));
 
@@ -480,6 +488,25 @@ async function startServer() {
     });
 
     await saveDatabase(db);
+    const [booker, owner] = await Promise.all([
+      getAuthenticatedUserProfile(String(booking.bookerUserId || booking.bookerId)),
+      getAuthenticatedUserProfile(String(booking.ownerUserId || booking.ownerId)),
+    ]);
+    const confirmationMessage = `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}.`;
+    dispatchNotification({
+      email: booker.email,
+      phone: booker.phone,
+      subject: 'Your Venuza booking is confirmed',
+      message: confirmationMessage,
+      idempotencyKey: `booking-confirmed-${booking.id}-booker`,
+    });
+    dispatchNotification({
+      email: owner.email,
+      phone: owner.phone,
+      subject: 'Booking payment confirmed',
+      message: confirmationMessage,
+      idempotencyKey: `booking-confirmed-${booking.id}-owner`,
+    });
     res.json({ booking, venue });
   }));
 
@@ -560,6 +587,20 @@ async function startServer() {
     });
 
     await saveDatabase(db);
+    const owner = await getAuthenticatedUserProfile(String(venue.ownerUserId || venue.ownerId));
+    const subject =
+      decision === 'approved'
+        ? 'Your Venuza venue listing was approved'
+        : decision === 'changes_requested'
+          ? 'Changes requested for your Venuza listing'
+          : 'Your Venuza venue listing was rejected';
+    dispatchNotification({
+      email: owner.email,
+      phone: owner.phone,
+      subject,
+      message: `${venue.name}: ${note || `Decision recorded as ${decision.replace('_', ' ')}.`}`,
+      idempotencyKey: `venue-review-${venue.id}-${decision}`,
+    });
     res.json(venue);
   }));
 
