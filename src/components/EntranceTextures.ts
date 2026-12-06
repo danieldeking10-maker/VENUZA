@@ -32,7 +32,6 @@ function configureTexture(
   return tex;
 }
 
-// Deterministic pseudo-random helper for repeatable architectural textures
 function seededNoise(seed: number): () => number {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -43,7 +42,7 @@ function seededNoise(seed: number): () => number {
 }
 
 /**
- * Real-life Ashlar Slate / Granite Plaza Pavers with Mortar Seams & Damp Rain Sheen Patches
+ * Midnight Slate & Dark Basalt Architectural Plaza Pavers
  */
 export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
   const size = 512;
@@ -53,12 +52,11 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
   const [roughC, roughCtx] = makeCanvas(size);
   const [bumpC, bumpCtx] = makeCanvas(size);
 
-  // Base slate stone
-  colorCtx.fillStyle = '#181e2c';
+  colorCtx.fillStyle = '#12152e';
   colorCtx.fillRect(0, 0, size, size);
-  roughCtx.fillStyle = '#8c8c8c'; // ~0.55 base roughness
+  roughCtx.fillStyle = '#5e5e5e';
   roughCtx.fillRect(0, 0, size, size);
-  bumpCtx.fillStyle = '#b0b0b0';
+  bumpCtx.fillStyle = '#909090';
   bumpCtx.fillRect(0, 0, size, size);
 
   const rows = 4;
@@ -71,69 +69,44 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
     for (let c = -1; c <= cols; c++) {
       const x = c * colW + rowOffset;
       const y = r * rowH;
-      const toneShift = Math.floor((rand() - 0.5) * 14);
-      const baseR = 24 + toneShift;
-      const baseG = 30 + toneShift;
-      const baseB = 44 + Math.floor(toneShift * 1.15);
+      const toneShift = Math.floor((rand() - 0.5) * 12);
+      const baseR = 20 + toneShift;
+      const baseG = 23 + toneShift;
+      const baseB = 50 + Math.floor(toneShift * 1.1);
 
       colorCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
       colorCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      const slabRough = 115 + Math.floor(rand() * 55);
+      const slabRough = 75 + Math.floor(rand() * 45);
       roughCtx.fillStyle = `rgb(${slabRough},${slabRough},${slabRough})`;
       roughCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      const slabBump = 175 + Math.floor(rand() * 35);
+      const slabBump = 140 + Math.floor(rand() * 32);
       bumpCtx.fillStyle = `rgb(${slabBump},${slabBump},${slabBump})`;
       bumpCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      // Mortar joints
-      colorCtx.strokeStyle = '#0c1018';
-      colorCtx.lineWidth = 4;
+      colorCtx.strokeStyle = '#090b1d';
+      colorCtx.lineWidth = 3;
       colorCtx.strokeRect(x, y, colW, rowH);
 
-      roughCtx.strokeStyle = '#e0e0e0';
-      roughCtx.lineWidth = 4;
+      roughCtx.strokeStyle = '#c8c8c8';
+      roughCtx.lineWidth = 3;
       roughCtx.strokeRect(x, y, colW, rowH);
 
       bumpCtx.strokeStyle = '#383838';
-      bumpCtx.lineWidth = 4;
+      bumpCtx.lineWidth = 3;
       bumpCtx.strokeRect(x, y, colW, rowH);
     }
   }
 
-  // Fine stone grain speckles
-  for (let i = 0; i < 4500; i++) {
+  for (let i = 0; i < 3600; i++) {
     const gx = rand() * size;
     const gy = rand() * size;
     const bright = rand() > 0.5;
-    colorCtx.fillStyle = bright ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
-    colorCtx.fillRect(gx, gy, 2, 2);
+    colorCtx.fillStyle = bright ? 'rgba(245, 192, 74, 0.05)' : 'rgba(6, 7, 20, 0.14)';
+    colorCtx.fillRect(gx, gy, 3, 1.5);
     bumpCtx.fillStyle = bright ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
-    bumpCtx.fillRect(gx, gy, 2, 2);
-  }
-
-  // Realistic evening rainwater sheen / damp patches (lower roughness, slightly darker stone)
-  for (let p = 0; p < 5; p++) {
-    const px = rand() * size;
-    const py = rand() * size;
-    const pr = 55 + rand() * 85;
-    const rGrad = roughCtx.createRadialGradient(px, py, 6, px, py, pr);
-    rGrad.addColorStop(0, 'rgba(20, 20, 20, 0.85)'); // Glossy damp puddle
-    rGrad.addColorStop(0.65, 'rgba(45, 45, 45, 0.45)');
-    rGrad.addColorStop(1, 'rgba(140, 140, 140, 0)');
-    roughCtx.fillStyle = rGrad;
-    roughCtx.beginPath();
-    roughCtx.arc(px, py, pr, 0, Math.PI * 2);
-    roughCtx.fill();
-
-    const cGrad = colorCtx.createRadialGradient(px, py, 6, px, py, pr);
-    cGrad.addColorStop(0, 'rgba(6, 9, 15, 0.42)');
-    cGrad.addColorStop(1, 'rgba(6, 9, 15, 0)');
-    colorCtx.fillStyle = cGrad;
-    colorCtx.beginPath();
-    colorCtx.arc(px, py, pr, 0, Math.PI * 2);
-    colorCtx.fill();
+    bumpCtx.fillRect(gx, gy, 3, 1.5);
   }
 
   const map = configureTexture(colorC, true, repeat, repeat);
@@ -153,11 +126,11 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
 }
 
 /**
- * Veined Dark Architectural Marble for Foyer Floor, Columns & Stone Facade
+ * Midnight Obsidian & Gold-Veined Architectural Marble
  */
 export function createMarbleTextures(
-  baseHex = '#141926',
-  veinRgba = 'rgba(235, 195, 118, 0.24)',
+  baseHex = '#121432',
+  veinRgba = 'rgba(245, 192, 74, 0.24)',
   repeatX = 2,
   repeatY = 2,
 ): PbrTextureSet {
@@ -170,24 +143,22 @@ export function createMarbleTextures(
 
   colorCtx.fillStyle = baseHex;
   colorCtx.fillRect(0, 0, size, size);
-  roughCtx.fillStyle = '#363636'; // Polished stone (~0.21 roughness)
+  roughCtx.fillStyle = '#383838';
   roughCtx.fillRect(0, 0, size, size);
-  bumpCtx.fillStyle = '#888888';
+  bumpCtx.fillStyle = '#8e8e8e';
   bumpCtx.fillRect(0, 0, size, size);
 
-  // Clouded mineral depth
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 16; i++) {
     const cx = rand() * size;
     const cy = rand() * size;
-    const r = 60 + rand() * 110;
+    const r = 65 + rand() * 115;
     const g = colorCtx.createRadialGradient(cx, cy, 4, cx, cy, r);
-    g.addColorStop(0, rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.16)');
+    g.addColorStop(0, rand() > 0.5 ? 'rgba(124,92,255,0.12)' : 'rgba(245,192,74,0.08)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     colorCtx.fillStyle = g;
     colorCtx.fillRect(0, 0, size, size);
   }
 
-  // Organic calcite/gold veins
   for (let v = 0; v < 14; v++) {
     let x = rand() * size;
     let y = rand() * size;
@@ -209,7 +180,7 @@ export function createMarbleTextures(
       bumpCtx.lineTo(x, y);
     }
 
-    const w = 0.8 + rand() * 2.1;
+    const w = 0.8 + rand() * 2.0;
     colorCtx.strokeStyle = veinRgba;
     colorCtx.lineWidth = w;
     colorCtx.stroke();
@@ -218,7 +189,7 @@ export function createMarbleTextures(
     roughCtx.lineWidth = w;
     roughCtx.stroke();
 
-    bumpCtx.strokeStyle = 'rgba(110,110,110,0.4)';
+    bumpCtx.strokeStyle = 'rgba(120,120,120,0.35)';
     bumpCtx.lineWidth = w;
     bumpCtx.stroke();
   }
@@ -240,7 +211,7 @@ export function createMarbleTextures(
 }
 
 /**
- * Woven Ceremonial Carpet Texture with Gold Border Trim
+ * Woven Royal Crimson & Gold-Trimmed Gala Carpet Runner
  */
 export function createCarpetTextures(repeatY = 3): PbrTextureSet {
   const size = 256;
@@ -250,28 +221,26 @@ export function createCarpetTextures(repeatY = 3): PbrTextureSet {
   const [roughC, roughCtx] = makeCanvas(size);
   const [bumpC, bumpCtx] = makeCanvas(size);
 
-  colorCtx.fillStyle = '#581227';
+  colorCtx.fillStyle = '#5b1328';
   colorCtx.fillRect(0, 0, size, size);
 
-  // Subtle double gold woven borders along left & right edges
-  colorCtx.fillStyle = '#d49a33';
-  colorCtx.fillRect(8, 0, 5, size);
-  colorCtx.fillRect(17, 0, 2, size);
-  colorCtx.fillRect(size - 13, 0, 5, size);
-  colorCtx.fillRect(size - 19, 0, 2, size);
+  colorCtx.fillStyle = '#f5c04a';
+  colorCtx.fillRect(8, 0, 6, size);
+  colorCtx.fillRect(18, 0, 2, size);
+  colorCtx.fillRect(size - 14, 0, 6, size);
+  colorCtx.fillRect(size - 20, 0, 2, size);
 
-  roughCtx.fillStyle = '#d8d8d8'; // Soft velvet/wool diffuse roughness
+  roughCtx.fillStyle = '#dadada';
   roughCtx.fillRect(0, 0, size, size);
-  bumpCtx.fillStyle = '#808080';
+  bumpCtx.fillStyle = '#888888';
   bumpCtx.fillRect(0, 0, size, size);
 
-  // Fine fabric weave micro-fibers
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 3600; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    colorCtx.fillStyle = rand() > 0.5 ? 'rgba(255,220,230,0.04)' : 'rgba(20,0,8,0.12)';
+    colorCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(20,4,12,0.22)';
     colorCtx.fillRect(x, y, 2, 1);
-    bumpCtx.fillStyle = rand() > 0.5 ? 'rgba(220,220,220,0.22)' : 'rgba(50,50,50,0.22)';
+    bumpCtx.fillStyle = rand() > 0.5 ? 'rgba(220,220,220,0.2)' : 'rgba(65,65,65,0.2)';
     bumpCtx.fillRect(x, y, 2, 1);
   }
 
@@ -292,7 +261,7 @@ export function createCarpetTextures(repeatY = 3): PbrTextureSet {
 }
 
 /**
- * Realistic Warm Architectural Curtain-Wall Glass Interior Reflection/Depth Texture
+ * Illuminated Evening Glass Curtain-Wall Texture with Warm Gold Atrium Reflections
  */
 export function createCurtainWallTexture(): THREE.CanvasTexture {
   const w = 256;
@@ -302,39 +271,28 @@ export function createCurtainWallTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep interior ambient base
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#0e1628');
-  bg.addColorStop(0.35, '#2b2114');
-  bg.addColorStop(0.75, '#473013');
-  bg.addColorStop(1, '#121521');
+  bg.addColorStop(0, '#0c1029');
+  bg.addColorStop(0.42, '#171d45');
+  bg.addColorStop(0.8, '#20183a');
+  bg.addColorStop(1, '#090b1d');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Warm interior mezzanine ceiling cove glow
-  const glow = ctx.createRadialGradient(w * 0.5, h * 0.28, 12, w * 0.5, h * 0.36, 170);
-  glow.addColorStop(0, 'rgba(255, 224, 150, 0.72)');
-  glow.addColorStop(0.45, 'rgba(245, 158, 11, 0.35)');
-  glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.34, 14, w * 0.5, h * 0.4, 180);
+  glow.addColorStop(0, 'rgba(245, 192, 74, 0.58)');
+  glow.addColorStop(0.55, 'rgba(124, 92, 255, 0.25)');
+  glow.addColorStop(1, 'rgba(10, 11, 30, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  // Interior mezzanine floor slab & railing silhouette
-  ctx.fillStyle = 'rgba(10, 14, 24, 0.85)';
-  ctx.fillRect(0, h * 0.48, w, 18);
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.32)';
-  ctx.fillRect(0, h * 0.45, w, 3);
+  ctx.fillStyle = 'rgba(245, 192, 74, 0.42)';
+  ctx.fillRect(0, h * 0.48, w, 4);
 
-  // Interior vertical structural fins
-  ctx.fillStyle = 'rgba(10, 13, 22, 0.65)';
-  ctx.fillRect(w * 0.22, 0, 10, h);
-  ctx.fillRect(w * 0.74, 0, 10, h);
-
-  // Subtle exterior sky reflection sheen across glass
   const refl = ctx.createLinearGradient(0, 0, w, h);
-  refl.addColorStop(0, 'rgba(148, 179, 255, 0.14)');
+  refl.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
   refl.addColorStop(0.5, 'rgba(255, 255, 255, 0.02)');
-  refl.addColorStop(1, 'rgba(124, 92, 255, 0.08)');
+  refl.addColorStop(1, 'rgba(124, 92, 255, 0.18)');
   ctx.fillStyle = refl;
   ctx.fillRect(0, 0, w, h);
 
@@ -346,7 +304,7 @@ export function createCurtainWallTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Architectural "VENUZA" Illuminated Channel-Letter Marquee Sign Texture
+ * Illuminated Gold & White Marquee Fascia Sign Texture
  */
 export function createMarqueeSignTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -358,25 +316,15 @@ export function createMarqueeSignTexture(): THREE.CanvasTexture {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Subtle warm halo behind letters
-  const halo = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 420);
-  halo.addColorStop(0, 'rgba(245, 158, 11, 0.24)');
-  halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, w, h);
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 112px "Outfit", system-ui, sans-serif';
-  ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
-  ctx.shadowBlur = 22;
-  ctx.fillStyle = '#FEF3C7';
-  ctx.fillText('V E N U Z A', w / 2, h / 2 - 8);
+  ctx.font = '700 108px "Playfair Display", Georgia, serif';
+  ctx.fillStyle = '#f5c04a';
+  ctx.fillText('V E N U Z A', w / 2, h / 2 - 12);
 
-  ctx.shadowBlur = 8;
-  ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillText('GRAND EVENT PAVILION', w / 2, h / 2 + 68);
+  ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = '#c5cae3';
+  ctx.fillText('PREMIER EVENT & CONFERENCE CENTRE', w / 2, h / 2 + 64);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -386,7 +334,7 @@ export function createMarqueeSignTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Distant Night City Skyline Silhouette Texture with Warm Office/Hotel Windows
+ * Distant Midnight City Skyline Silhouette Texture
  */
 export function createCitySkylineTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -401,29 +349,15 @@ export function createCitySkylineTexture(): THREE.CanvasTexture {
 
   let x = 0;
   while (x < w) {
-    const bw = 28 + Math.floor(rand() * 48);
-    const bh = 65 + Math.floor(rand() * 175);
+    const bw = 30 + Math.floor(rand() * 52);
+    const bh = 60 + Math.floor(rand() * 160);
     const by = h - bh;
 
-    ctx.fillStyle = '#090d18';
-    ctx.fillRect(x, by, bw - 2, bh);
+    ctx.fillStyle = 'rgba(18, 22, 54, 0.86)';
+    ctx.fillRect(x, by, bw - 3, bh);
 
-    // Subtle rooftop accent beacon or crown
-    if (bh > 175 && rand() > 0.45) {
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.75)';
-      ctx.fillRect(x + bw * 0.5 - 2, by - 5, 4, 4);
-    }
-
-    // Lit architectural windows
-    for (let wy = by + 10; wy < h - 14; wy += 12) {
-      for (let wx = x + 6; wx < x + bw - 9; wx += 9) {
-        if (rand() > 0.62) {
-          ctx.fillStyle =
-            rand() > 0.25 ? 'rgba(253, 224, 155, 0.55)' : 'rgba(165, 180, 252, 0.35)';
-          ctx.fillRect(wx, wy, 4, 5);
-        }
-      }
-    }
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(245, 192, 74, 0.25)' : 'rgba(124, 92, 255, 0.22)';
+    ctx.fillRect(x + 4, by + 6, 4, bh - 12);
     x += bw;
   }
 
@@ -435,9 +369,6 @@ export function createCitySkylineTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Realistic Soft Radial Contact Shadow / Light Pool Texture
- */
 export function createRadialGlowTexture(innerRgba: string, outerRgba: string): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');

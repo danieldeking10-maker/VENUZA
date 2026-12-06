@@ -58,7 +58,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
             Escrow & Payment Evidence
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -67,9 +67,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
 
         {disputedBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+          <div className="vz-card rounded-2xl p-10 text-center">
             <ShieldCheck className="mx-auto h-10 w-10 text-emerald-400 mb-3" />
-            <h2 className="font-display text-xl font-semibold text-white">Zero active disputes</h2>
+            <h2 className="font-display text-xl font-semibold text-white">
+              Zero active disputes
+            </h2>
             <p className="mt-2 text-sm text-[#c5cae3]">
               All uploaded Mobile Money and bank payment proofs are currently reconciled.
             </p>
@@ -79,19 +81,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {disputedBookings.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-red-500/30 bg-[#121432] p-5 space-y-4"
+                className="vz-card rounded-2xl border-red-500/35 p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
                     <p className="text-xs text-[#c5cae3]">
-                      Booker: {b.bookerName} · Date: <span className="font-mono-num">{b.eventDate}</span>
+                      Booker: {b.bookerName} · Date:{' '}
+                      <span className="font-mono-num">{b.eventDate}</span>
                     </p>
                   </div>
                   <span className="text-xs font-semibold text-red-400">Disputed</span>
                 </div>
 
-                <p className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-200">
+                <p className="rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-xs text-red-200">
                   Reason: {b.disputeReason || 'Payment proof requires verification.'}
                 </p>
 
@@ -111,7 +114,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setDisputeNotes((prev) => ({ ...prev, [b.id]: e.target.value }))
                   }
                   placeholder="Resolution note for audit log..."
-                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-xs text-white"
+                  className="vz-input w-full min-h-[42px] px-3 text-xs"
                 />
 
                 <div className="flex flex-wrap gap-2.5">
@@ -124,7 +127,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         disputeNotes[b.id] || 'Payment verified against evidence; date locked.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-white hover:bg-emerald-400"
+                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-emerald-400"
                   >
                     Approve Payment & Lock Date
                   </button>
@@ -137,7 +140,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         disputeNotes[b.id] || 'Invalid payment evidence; date released.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl border border-red-500/40 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/15"
+                    className="flex-1 min-h-[42px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20"
                   >
                     Reject & Release Date
                   </button>
@@ -154,7 +157,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
             Platform Directory
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -162,16 +165,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </h1>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#121432]">
+        <div className="vz-card overflow-x-auto rounded-2xl">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[#848ab0]">
+            <thead className="border-b border-white/10 bg-[#0d0f27] text-[#848ab0]">
               <tr>
-                <th className="px-4 py-3.5 font-medium">Event Centre</th>
-                <th className="px-4 py-3.5 font-medium">Location</th>
-                <th className="px-4 py-3.5 font-medium">Owner</th>
-                <th className="px-4 py-3.5 font-medium text-right">Booking Fee</th>
-                <th className="px-4 py-3.5 font-medium">Status</th>
-                <th className="px-4 py-3.5 font-medium">Subscription</th>
+                <th className="px-4 py-3.5 font-semibold">Event Centre</th>
+                <th className="px-4 py-3.5 font-semibold">Location</th>
+                <th className="px-4 py-3.5 font-semibold">Owner</th>
+                <th className="px-4 py-3.5 font-semibold text-right">Booking Fee</th>
+                <th className="px-4 py-3.5 font-semibold">Status</th>
+                <th className="px-4 py-3.5 font-semibold">Subscription</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10 text-white">
@@ -187,7 +190,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <td className="px-4 py-3.5 text-right font-mono-num text-[#f5c04a]">
                       {formatMoney(v.bookingCharge, v.currency)}
                     </td>
-                    <td className="px-4 py-3.5 capitalize">
+                    <td className="px-4 py-3.5 capitalize font-semibold">
                       <span
                         className={
                           v.status === 'approved'
@@ -217,7 +220,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#7c5cff]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a78bfa]">
             Security & Compliance
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -225,14 +228,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </h1>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#121432] divide-y divide-white/10">
+        <div className="vz-card rounded-2xl divide-y divide-white/10">
           {auditLogs.map((entry) => (
-            <div key={entry.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div
+              key={entry.id}
+              className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-mono-num font-semibold text-[#f5c04a]">{entry.action}</span>
                   <span className="text-[#848ab0]">·</span>
-                  <span className="font-medium text-white">{entry.target}</span>
+                  <span className="font-semibold text-white">{entry.target}</span>
                   <span className="text-[#848ab0]">by {entry.actor}</span>
                 </div>
                 <p className="mt-1 text-xs text-[#c5cae3]">{entry.detail}</p>
@@ -254,7 +260,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
             Administration & Bot Moderation
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -267,7 +273,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </div>
 
       {pendingVenues.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+        <div className="vz-card rounded-2xl p-10 text-center">
           <FileCheck className="mx-auto h-10 w-10 text-emerald-400 mb-3" />
           <h2 className="font-display text-xl font-semibold text-white">Approval queue clear</h2>
           <p className="mt-2 text-sm text-[#c5cae3]">
@@ -279,7 +285,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           {pendingVenues.map((venue) => (
             <div
               key={venue.id}
-              className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
+              className="vz-card rounded-2xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
               <div className="lg:col-span-4 space-y-3">
                 <VenueSlideshow
@@ -287,7 +293,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   theme={venue.visualTheme}
                   venueName={venue.name}
                   variant="card"
-                  className="h-44 w-full rounded-xl"
+                  className="h-44 w-full rounded-xl border border-white/10"
                 />
                 <div className="text-xs text-[#c5cae3] space-y-1">
                   <p className="font-semibold text-white">{venue.address}</p>
@@ -325,8 +331,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <p className="text-sm text-[#c5cae3]">{venue.description}</p>
 
                 {/* Verification Bot 4-Check Breakdown */}
-                <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-4 space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#7c5cff]">
+                <div className="vz-well rounded-xl p-4 space-y-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#a78bfa]">
                     Automated Verification Bot Pre-Check
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -355,7 +361,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setAdminNotes((prev) => ({ ...prev, [venue.id]: e.target.value }))
                     }
                     placeholder="Optional note to centre owner (required when requesting changes or rejecting)..."
-                    className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-xs text-white"
+                    className="vz-input w-full min-h-[42px] px-3.5 text-xs"
                   />
                   <div className="flex flex-wrap gap-2.5">
                     <button
@@ -367,7 +373,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           adminNotes[venue.id] || 'All verification requirements satisfied.',
                         )
                       }
-                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#f5c04a] px-5 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166]"
+                      className="vz-btn-primary min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-5 text-xs"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Approve Listing</span>
@@ -381,7 +387,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           adminNotes[venue.id] || 'Please upload clearer exterior photography.',
                         )
                       }
-                      className="min-h-[44px] rounded-xl border border-amber-400/40 px-4 text-xs font-semibold text-amber-300 hover:bg-amber-400/10"
+                      className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
                     >
                       Request Changes
                     </button>
@@ -394,7 +400,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           adminNotes[venue.id] || 'Listing did not meet verification criteria.',
                         )
                       }
-                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/10"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20"
                     >
                       <XCircle className="h-4 w-4" />
                       <span>Reject</span>

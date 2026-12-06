@@ -38,6 +38,7 @@ import {
   normalizeVenuePhotos,
   readAndCompressImageFile,
 } from '../utils/venuePhotos';
+import { AI_DEMO_IMAGES } from '../utils/demoVenueMedia';
 import { VenueMap } from './VenueMap';
 import { VenueVisual } from './VenueVisual';
 
@@ -206,19 +207,19 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     setRegPhotos([
       {
         id: `sample-${Date.now()}-1`,
-        url: `preset:${regTheme}:interior`,
+        url: AI_DEMO_IMAGES.aurumInterior,
         angle: 'interior',
         caption: `${baseName} — Main Event Hall`,
       },
       {
         id: `sample-${Date.now()}-2`,
-        url: `preset:${regTheme}:exterior`,
+        url: AI_DEMO_IMAGES.aurumExterior,
         angle: 'exterior',
         caption: `${baseName} — Architectural Entrance`,
       },
       {
         id: `sample-${Date.now()}-3`,
-        url: `preset:${regTheme}:surroundings`,
+        url: AI_DEMO_IMAGES.courtyardGrounds,
         angle: 'surroundings',
         caption: `${baseName} — Courtyard & Grounds`,
       },
@@ -296,10 +297,10 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     if (submittedBotVenue) {
       return (
         <section className="mx-auto max-w-3xl px-4 sm:px-8 py-8 pb-24">
-          <div className="rounded-2xl border border-[#7c5cff]/40 bg-[#121432] p-6 sm:p-8 space-y-6">
+          <div className="vz-card rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
                   VENUZA Verification Bot
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -327,8 +328,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     className={`rounded-xl border p-4 flex items-start gap-3 ${
                       completed
                         ? chk.passed
-                          ? 'border-emerald-500/40 bg-emerald-500/10'
-                          : 'border-amber-500/40 bg-amber-500/10'
+                          ? 'border-emerald-500/35 bg-emerald-500/10'
+                          : 'border-amber-500/35 bg-amber-500/10'
                         : 'border-white/10 bg-[#0a0b1e]'
                     }`}
                   >
@@ -358,7 +359,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="rounded-xl border border-[#f5c04a]/40 bg-[#f5c04a]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-xl border border-[#f5c04a]/35 bg-[#f5c04a]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div>
                   <p className="text-sm font-semibold text-[#f5c04a]">
@@ -376,7 +377,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       setRegStep(1);
                       onChangeSubTab('centres');
                     }}
-                    className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166]"
+                    className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs"
                   >
                     View My Centres
                   </button>
@@ -386,7 +387,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       setSubmittedBotVenue(null);
                       setRegStep(1);
                     }}
-                    className="min-h-[42px] rounded-xl border border-white/15 px-4 text-xs font-medium text-white"
+                    className="vz-btn-secondary min-h-[42px] rounded-xl px-4 text-xs"
                   >
                     Register Another
                   </button>
@@ -405,18 +406,64 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       { id: 4 as const, label: '04. Photos' },
     ];
 
+    const prefillSampleVenue = () => {
+      setRegName('Osu Velvet Glass Pavilion');
+      setRegDesc(
+        'Architectural obsidian & glass pavilion featuring full concert acoustics, backup generator, VIP suites, and courtyard reception grounds.',
+      );
+      setRegCountry('Ghana');
+      setRegRegion('Greater Accra');
+      setRegCity('Accra');
+      setRegAddress('18 Oxford Street Promenade, Osu, Accra');
+      setRegCapacity(650);
+      setRegCharge(16500);
+      setRegCurrency('GHS');
+      setRegTheme('glass_pavilion');
+      setRegPhotos([
+        {
+          id: `demo-p1-${Date.now()}`,
+          url: AI_DEMO_IMAGES.osuPavilion,
+          angle: 'interior',
+          caption: 'Osu Velvet Glass Pavilion — Main Event Hall',
+        },
+        {
+          id: `demo-p2-${Date.now()}`,
+          url: AI_DEMO_IMAGES.aurumExterior,
+          angle: 'exterior',
+          caption: 'Osu Velvet Glass Pavilion — Grand Entrance',
+        },
+        {
+          id: `demo-p3-${Date.now()}`,
+          url: AI_DEMO_IMAGES.courtyardGrounds,
+          angle: 'surroundings',
+          caption: 'Osu Velvet Glass Pavilion — Botanical Terrace',
+        },
+      ]);
+      setRegResult(null);
+      setRegStep(4);
+    };
+
     return (
       <section className="mx-auto max-w-4xl px-4 sm:px-8 py-6 pb-24">
-        <div className="mb-6">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#7c5cff]">
-            Centre Owner Onboarding
-          </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-            Register an Event Centre
-          </h1>
-          <p className="text-sm text-[#c5cae3] mt-1">
-            Complete the 4 steps below. The VENUZA Verification Bot validates your data before Admin approval.
-          </p>
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7c5cff]">
+              Centre Owner Onboarding
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
+              Register an Event Centre
+            </h1>
+            <p className="text-sm text-[#c5cae3] mt-1">
+              Complete the 4 steps below. The VENUZA Verification Bot validates your data before Admin approval.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={prefillSampleVenue}
+            className="vz-btn-secondary min-h-[40px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0"
+          >
+            Prefill Sample Venue
+          </button>
         </div>
 
         {/* Interactive Step Switcher */}
@@ -428,9 +475,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               onClick={() => setRegStep(s.id)}
               className={`min-h-[42px] rounded-xl px-3 text-xs font-semibold border transition-colors ${
                 regStep === s.id
-                  ? 'border-[#f5c04a] bg-[#f5c04a]/15 text-[#f5c04a]'
+                  ? 'border-[#f5c04a] bg-[#f5c04a] text-[#0a0b1e]'
                   : regStep > s.id
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
                     : 'border-white/10 bg-[#121432] text-[#848ab0]'
               }`}
             >
@@ -448,7 +495,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="vz-card rounded-2xl p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   1. Centre Name, Capacity & Description
@@ -463,15 +510,17 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
                       placeholder="e.g. Labone Velvet Auditorium"
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Architectural Style</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Architectural Style
+                    </label>
                     <select
                       value={regTheme}
                       onChange={(e) => setRegTheme(e.target.value as VenueVisualTheme)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     >
                       <option value="grand_ballroom">Grand Ballroom</option>
                       <option value="glass_pavilion">Glass Pavilion</option>
@@ -492,19 +541,21 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     value={regDesc}
                     onChange={(e) => setRegDesc(e.target.value)}
                     placeholder="Describe stage setup, acoustics, power backup, parking, and catering suites..."
-                    className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] p-3.5 text-sm text-white"
+                    className="vz-input w-full p-3.5 text-sm"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Max Guest Capacity</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Max Guest Capacity
+                    </label>
                     <input
                       type="number"
                       min={20}
                       value={regCapacity}
                       onChange={(e) => setRegCapacity(Number(e.target.value))}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white font-mono-num"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm font-mono-num"
                     />
                   </div>
                   <div>
@@ -521,10 +572,10 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 active ? prev.filter((x) => x !== et) : [...prev, et],
                               )
                             }
-                            className={`min-h-[36px] rounded-lg px-2.5 text-xs font-medium border transition-colors ${
+                            className={`min-h-[36px] rounded-lg px-2.5 text-xs font-semibold border transition-colors ${
                               active
                                 ? 'border-[#7c5cff] bg-[#7c5cff]/25 text-white'
-                                : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3]'
+                                : 'border-white/10 bg-[#0a0b1e] text-[#848ab0]'
                             }`}
                           >
                             {et}
@@ -544,7 +595,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="vz-card rounded-2xl p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   2. Exact Location & Map Pin
@@ -556,16 +607,18 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       type="text"
                       value={regCountry}
                       onChange={(e) => setRegCountry(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Region / State</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Region / State
+                    </label>
                     <input
                       type="text"
                       value={regRegion}
                       onChange={(e) => setRegRegion(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
@@ -574,19 +627,21 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       type="text"
                       value={regCity}
                       onChange={(e) => setRegCity(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-[#c5cae3] block mb-1">Street Address</label>
+                  <label className="text-xs text-[#c5cae3] block mb-1">
+                    Street Address
+                  </label>
                   <input
                     type="text"
                     required
                     value={regAddress}
                     onChange={(e) => setRegAddress(e.target.value)}
                     placeholder="e.g. 24 Liberation Road, Airport Residential, Accra"
-                    className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                    className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                   />
                 </div>
                 <VenueMap
@@ -612,28 +667,32 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="vz-card rounded-2xl p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   3. Booking Charge, Contact & Payment Receiving Account
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Booking Charge / Day</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Booking Charge / Day
+                    </label>
                     <input
                       type="number"
                       min={100}
                       value={regCharge}
                       onChange={(e) => setRegCharge(Number(e.target.value))}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white font-mono-num"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm font-mono-num"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Receiving Currency</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Receiving Currency
+                    </label>
                     <select
                       value={regCurrency}
                       onChange={(e) => setRegCurrency(e.target.value as CurrencyCode)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     >
                       {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((c) => (
                         <option key={c} value={c}>
@@ -646,62 +705,74 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Planning Contact Name</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Planning Contact Name
+                    </label>
                     <input
                       type="text"
                       value={regContactName}
                       onChange={(e) => setRegContactName(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Planning Phone</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Planning Phone
+                    </label>
                     <input
                       type="text"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Planning Email</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Planning Email
+                    </label>
                     <input
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Mobile Money Network</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Mobile Money Network
+                    </label>
                     <select
                       value={regMomoNet}
                       onChange={(e) => setRegMomoNet(e.target.value as 'MTN MoMo' | 'Telecel Cash')}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     >
                       <option value="MTN MoMo">MTN MoMo</option>
                       <option value="Telecel Cash">Telecel Cash</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">MoMo Wallet / Merchant</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      MoMo Wallet / Merchant
+                    </label>
                     <input
                       type="text"
                       value={regMomo}
                       onChange={(e) => setRegMomo(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[#c5cae3] block mb-1">Bank Account</label>
+                    <label className="text-xs text-[#c5cae3] block mb-1">
+                      Bank Account
+                    </label>
                     <input
                       type="text"
                       value={regBank}
                       onChange={(e) => setRegBank(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3.5 text-sm text-white"
+                      className="vz-input w-full min-h-[44px] px-3.5 text-sm"
                     />
                   </div>
                 </div>
@@ -715,7 +786,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-5"
+                className="vz-card rounded-2xl p-5 sm:p-6 space-y-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -729,9 +800,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <button
                     type="button"
                     onClick={loadArchitecturalSamples}
-                    className="min-h-[36px] rounded-xl border border-[#7c5cff]/50 bg-[#7c5cff]/15 px-3 text-xs font-medium text-[#c4b5fd] hover:bg-[#7c5cff]/25 transition-colors"
+                    className="min-h-[36px] rounded-xl border border-[#7c5cff]/50 bg-[#7c5cff]/15 px-3 text-xs font-semibold text-[#c4b5fd] hover:bg-[#7c5cff]/25 transition-colors"
                   >
-                    Load 3 Architectural Samples
+                    Load 3 AI Demo Photos
                   </button>
                 </div>
 
@@ -751,7 +822,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   }}
                   className={`flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-7 text-center cursor-pointer transition-colors ${
                     photoDragActive
-                      ? 'border-[#F59E0B] bg-[#F59E0B]/10'
+                      ? 'border-[#f5c04a] bg-[#f5c04a]/10'
                       : 'border-white/20 bg-[#0a0b1e] hover:border-[#f5c04a]/70'
                   }`}
                 >
@@ -790,7 +861,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     regPhotos.length > 1
                       ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
                       : regPhotos.length === 1
-                        ? 'border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#fde68a]'
+                        ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
                         : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3]'
                   }`}
                 >
@@ -807,13 +878,13 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   </span>
                 </div>
 
-                {/* Uploaded Pictures List (Reorder, Tag Angle, Caption, Remove) */}
+                {/* Uploaded Pictures List */}
                 {regPhotos.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {regPhotos.map((photo, idx) => (
                       <div
                         key={photo.id}
-                        className="rounded-xl border border-white/15 bg-[#0a0b1e] overflow-hidden flex flex-col"
+                        className="rounded-xl border border-white/10 bg-[#0a0b1e] overflow-hidden flex flex-col"
                       >
                         <div className="relative h-36 w-full">
                           <VenueVisual
@@ -823,7 +894,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             venueName={regName || 'Venue Preview'}
                             className="h-full w-full"
                           />
-                          <span className="absolute top-2 left-2 rounded-md bg-[#0B0F19]/85 border border-white/15 px-2 py-0.5 font-mono-num text-[11px] font-bold text-[#F59E0B]">
+                          <span className="absolute top-2 left-2 rounded-md bg-[#0a0b1e]/85 border border-white/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#f5c04a]">
                             #{String(idx + 1).padStart(2, '0')}
                           </span>
                           <button
@@ -832,7 +903,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               setRegPhotos((prev) => prev.filter((item) => item.id !== photo.id))
                             }
                             aria-label={`Remove photo ${idx + 1}`}
-                            className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B0F19]/85 border border-red-500/40 text-red-300 hover:bg-red-500 hover:text-white transition-colors"
+                            className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a0b1e]/85 border border-red-500/40 text-red-300 hover:bg-red-500 hover:text-white transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -851,7 +922,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               )
                             }
                             placeholder="Slide caption..."
-                            className="w-full rounded-lg border border-white/10 bg-[#121432] px-2.5 py-1.5 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
+                            className="vz-input w-full px-2.5 py-1.5 text-xs"
                           />
                           <div className="flex items-center justify-between gap-2">
                             <select
@@ -872,7 +943,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 )
                               }
-                              className="rounded-lg border border-white/10 bg-[#121432] px-2 py-1 text-[11px] text-[#c5cae3]"
+                              className="vz-input px-2 py-1 text-[11px]"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>
@@ -890,7 +961,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   })
                                 }
                                 aria-label="Move photo earlier"
-                                className="h-7 w-7 flex items-center justify-center rounded-lg border border-white/10 text-white disabled:opacity-30 hover:border-[#F59E0B]"
+                                className="h-7 w-7 flex items-center justify-center rounded-lg border border-white/15 text-white disabled:opacity-30 hover:border-[#f5c04a]"
                               >
                                 <ChevronLeft className="h-3.5 w-3.5" />
                               </button>
@@ -905,7 +976,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   })
                                 }
                                 aria-label="Move photo later"
-                                className="h-7 w-7 flex items-center justify-center rounded-lg border border-white/10 text-white disabled:opacity-30 hover:border-[#F59E0B]"
+                                className="h-7 w-7 flex items-center justify-center rounded-lg border border-white/15 text-white disabled:opacity-30 hover:border-[#f5c04a]"
                               >
                                 <ChevronRight className="h-3.5 w-3.5" />
                               </button>
@@ -952,8 +1023,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               role="alert"
               className={`rounded-2xl p-4 text-sm border ${
                 regResult.type === 'error'
-                  ? 'bg-red-500/15 border-red-500/40 text-red-200'
-                  : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+                  ? 'bg-red-500/15 border-red-500/30 text-red-300'
+                  : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
               }`}
             >
               {regResult.text}
@@ -967,7 +1038,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 if (regStep > 1) setRegStep((s) => (s - 1) as 1 | 2 | 3 | 4);
                 else onChangeSubTab('centres');
               }}
-              className="min-h-[46px] inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium text-white"
+              className="vz-btn-secondary min-h-[46px] inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>{regStep === 1 ? 'Cancel' : 'Previous'}</span>
@@ -977,7 +1048,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRegStep((s) => (s + 1) as 1 | 2 | 3 | 4)}
-                className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-[#f5c04a] px-6 py-2.5 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166]"
+                className="vz-btn-primary min-h-[46px] inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm"
               >
                 <span>Next Step</span>
                 <ArrowRight className="h-4 w-4" />
@@ -986,7 +1057,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               <button
                 type="submit"
                 disabled={submittingVenue}
-                className="min-h-[46px] rounded-xl bg-[#f5c04a] px-6 py-2.5 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] disabled:opacity-60"
+                className="vz-btn-primary min-h-[46px] rounded-xl px-6 py-2.5 text-sm disabled:opacity-60"
               >
                 {submittingVenue ? 'Running Verification Bot...' : 'Submit to Verification Bot'}
               </button>
@@ -1019,7 +1090,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
     const toggleDate = async (dateStr: string) => {
       if (!activeCalendarVenue) return;
-      if (confirmedDateSet.has(dateStr)) return; // Double-booking lock
+      if (confirmedDateSet.has(dateStr)) return;
       const exists = activeCalendarVenue.bookedDates.includes(dateStr);
       const nextDates = exists
         ? activeCalendarVenue.bookedDates.filter((d) => d !== dateStr)
@@ -1031,7 +1102,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
               Double-Booking Protection
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1042,7 +1113,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             aria-label="Select venue calendar"
             value={activeCalendarVenue?.id || ''}
             onChange={(e) => setCalendarVenueId(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#121432] px-4 text-sm text-white"
+            className="vz-input min-h-[44px] px-4 text-sm"
           >
             {ownedVenues.map((v) => (
               <option key={v.id} value={v.id}>
@@ -1053,7 +1124,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </div>
 
         {activeCalendarVenue && (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-6">
+          <div className="vz-card rounded-2xl p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-white">
                 {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} —{' '}
@@ -1079,8 +1150,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       isLockedByBooking
                         ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 cursor-not-allowed'
                         : isBooked
-                          ? 'border-red-500/40 bg-red-500/15 text-red-200 hover:bg-red-500/25'
-                          : 'border-white/10 bg-[#0a0b1e] text-white hover:border-[#f5c04a]'
+                          ? 'border-red-500/40 bg-red-500/20 text-red-200 hover:bg-red-500/30'
+                          : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3] hover:border-[#f5c04a]/60'
                     }`}
                   >
                     <span className="font-mono-num text-sm font-bold block">
@@ -1106,7 +1177,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
             Incoming Reservations
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1115,16 +1186,13 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </div>
 
         {ownerBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center text-sm text-[#c5cae3]">
+          <div className="vz-card rounded-2xl p-10 text-center text-sm text-[#c5cae3]">
             No incoming booking proofs yet.
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {ownerBookings.map((b) => (
-              <div
-                key={b.id}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 space-y-4"
-              >
+              <div key={b.id} className="vz-card rounded-2xl p-5 space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
@@ -1168,7 +1236,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 </div>
 
                 {b.proofImage && (
-                  <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3">
+                  <div className="vz-well rounded-xl p-3">
                     <p className="text-[11px] text-[#848ab0] mb-2">
                       Uploaded Receipt ({b.proofFileName})
                     </p>
@@ -1176,7 +1244,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       src={b.proofImage}
                       alt={`Receipt ${b.paymentReference}`}
                       referrerPolicy="no-referrer"
-                      className="max-h-48 w-full rounded-lg object-contain bg-black/40"
+                      className="max-h-48 w-full rounded-lg object-contain bg-[#121432] border border-white/10"
                     />
                   </div>
                 )}
@@ -1186,14 +1254,14 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onConfirmBooking(b.id)}
-                      className="flex-1 min-h-[44px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166]"
+                      className="vz-btn-primary flex-1 min-h-[44px] rounded-xl px-4 py-2 text-xs"
                     >
                       Confirm Receipt & Lock Date
                     </button>
                     <button
                       type="button"
                       onClick={() => setDisputeBookingId(b.id)}
-                      className="min-h-[44px] rounded-xl border border-red-500/40 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/15"
+                      className="min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20"
                     >
                       Flag Dispute
                     </button>
@@ -1207,7 +1275,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       value={disputeReason}
                       onChange={(e) => setDisputeReason(e.target.value)}
                       placeholder="Describe discrepancy (e.g. reference not found in MoMo statement)..."
-                      className="w-full rounded-lg border border-white/15 bg-[#0a0b1e] px-3 py-2 text-xs text-white"
+                      className="vz-input w-full px-3 py-2 text-xs"
                     />
                     <div className="flex gap-2">
                       <button
@@ -1253,9 +1321,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
     return (
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="vz-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
               Owner Subscription
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1267,7 +1335,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             </h1>
             <p className="text-xs text-[#c5cae3] mt-1">
               Calculated on {primaryVenue?.name || 'your primary venue'} booking charge of{' '}
-              <span className="font-mono-num text-white">
+              <span className="font-mono-num text-white font-semibold">
                 {formatMoney(sampleCharge, sampleCurrency)}
               </span>
             </p>
@@ -1278,10 +1346,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Standard Plan */}
           <div
-            className={`rounded-2xl border p-6 flex flex-col justify-between ${
-              subscription.plan !== 'super_package'
-                ? 'border-[#f5c04a] bg-[#121432]'
-                : 'border-white/10 bg-[#121432]'
+            className={`vz-card rounded-2xl p-6 flex flex-col justify-between ${
+              subscription.plan !== 'super_package' ? 'border-[#f5c04a]/60' : ''
             }`}
           >
             <div>
@@ -1313,14 +1379,12 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
           {/* Super Package */}
           <div
-            className={`rounded-2xl border p-6 flex flex-col justify-between ${
-              subscription.plan === 'super_package'
-                ? 'border-[#7c5cff] bg-[#16183d]'
-                : 'border-white/15 bg-[#121432]'
+            className={`vz-card rounded-2xl p-6 flex flex-col justify-between ${
+              subscription.plan === 'super_package' ? 'border-[#7c5cff]' : ''
             }`}
           >
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#9c84ff]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#a78bfa]">
                 For Multi-Quarter High-Volume Venues
               </p>
               <h2 className="font-display text-2xl font-bold text-white mt-1">
@@ -1346,7 +1410,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             <button
               type="button"
               onClick={() => onUpdateSubscription('super_package')}
-              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#7c5cff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8e72ff] transition-colors"
+              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#7c5cff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#6a48f5] transition-colors"
             >
               {subscription.plan === 'super_package'
                 ? 'Super Package Active'
@@ -1365,7 +1429,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
             Centre Owner Workspace
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1375,7 +1439,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         <button
           type="button"
           onClick={() => onChangeSubTab('register')}
-          className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-[#f5c04a] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] whitespace-nowrap shrink-0"
+          className="vz-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
           <span>List New Centre</span>
@@ -1384,23 +1448,23 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="vz-card rounded-2xl p-4">
           <span className="text-xs text-[#848ab0]">Listed Centres</span>
           <p className="font-mono-num text-2xl font-bold text-white mt-1">{ownedVenues.length}</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="vz-card rounded-2xl p-4">
           <span className="text-xs text-[#848ab0]">Awaiting Proof Check</span>
           <p className="font-mono-num text-2xl font-bold text-[#f5c04a] mt-1">
             {ownerBookings.filter((b) => b.status === 'payment_uploaded').length}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="vz-card rounded-2xl p-4">
           <span className="text-xs text-[#848ab0]">Confirmed Dates</span>
           <p className="font-mono-num text-2xl font-bold text-emerald-400 mt-1">
             {ownerBookings.filter((b) => b.status === 'confirmed').length}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="vz-card rounded-2xl p-4">
           <span className="text-xs text-[#848ab0]">Plan Status</span>
           <p className="text-sm font-semibold text-white mt-2">
             {subscription.plan === 'super_package'
@@ -1419,10 +1483,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           const draftPhotos = draftPhotosByVenue[venue.id] ?? currentPhotos;
 
           return (
-            <div
-              key={venue.id}
-              className="rounded-2xl border border-white/10 bg-[#121432] p-5 space-y-4"
-            >
+            <div key={venue.id} className="vz-card rounded-2xl p-5 space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                 <div className="lg:col-span-3 relative">
                   <VenueVisual
@@ -1430,9 +1491,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     theme={venue.visualTheme}
                     angle={currentPhotos[0]?.angle || 'interior'}
                     venueName={venue.name}
-                    className="h-36 w-full rounded-xl"
+                    className="h-36 w-full rounded-xl border border-white/10"
                   />
-                  <span className="absolute bottom-2 right-2 rounded-md border border-white/15 bg-[#0B0F19]/85 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#F59E0B]">
+                  <span className="absolute bottom-2 right-2 rounded-md border border-white/15 bg-[#0a0b1e]/85 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#f5c04a] backdrop-blur-sm">
                     {currentPhotos.length} {currentPhotos.length === 1 ? 'photo' : 'slides'}
                   </span>
                 </div>
@@ -1471,10 +1532,10 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
                   <h2 className="font-display text-xl font-bold text-white">{venue.name}</h2>
 
-                  <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3 text-xs text-[#c5cae3] flex items-start gap-2.5">
-                    <Bot className="h-4 w-4 text-[#7c5cff] shrink-0 mt-0.5" />
+                  <div className="vz-well rounded-xl p-3 text-xs text-[#c5cae3] flex items-start gap-2.5">
+                    <Bot className="h-4 w-4 text-[#a78bfa] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-medium text-white">
+                      <span className="font-semibold text-white">
                         Verification Bot ({venue.botReport.score}%):
                       </span>{' '}
                       {venue.botReport.summary}
@@ -1497,7 +1558,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       onChange={(e) =>
                         setPriceDrafts((prev) => ({ ...prev, [venue.id]: Number(e.target.value) }))
                       }
-                      className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-sm text-white font-mono-num"
+                      className="vz-input w-full min-h-[42px] px-3 text-sm font-mono-num"
                     />
                     <button
                       type="button"
@@ -1506,12 +1567,12 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         setPriceSavedId(venue.id);
                         setTimeout(() => setPriceSavedId(null), 2000);
                       }}
-                      className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] whitespace-nowrap shrink-0"
+                      className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0"
                     >
                       {priceSavedId === venue.id ? 'Saved' : 'Update'}
                     </button>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#848ab0]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => {
@@ -1525,7 +1586,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                           setEditingPhotosVenueId(venue.id);
                         }
                       }}
-                      className="text-[#a78bfa] hover:underline inline-flex items-center gap-1"
+                      className="text-[#a78bfa] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       <Images className="h-3.5 w-3.5" />
                       <span>
@@ -1540,7 +1601,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         setCalendarVenueId(venue.id);
                         onChangeSubTab('calendar');
                       }}
-                      className="text-[#f5c04a] hover:underline inline-flex items-center gap-1"
+                      className="text-[#f5c04a] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       <Calendar className="h-3.5 w-3.5" />
                       <span>Edit Calendar ({venue.bookedDates.length})</span>
@@ -1549,12 +1610,12 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 </div>
               </div>
 
-              {/* Inline Multi-Photo Gallery Manager for Existing Venues */}
+              {/* Inline Multi-Photo Gallery Manager */}
               {isEditingPhotos && (
                 <div className="border-t border-white/10 pt-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
                         Gallery & Slideshow Manager
                       </p>
                       <p className="text-xs text-[#c5cae3] mt-0.5">
@@ -1564,7 +1625,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="min-h-[38px] cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[#f5c04a]/50 bg-[#f5c04a]/10 px-3.5 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/20">
+                      <label className="min-h-[38px] cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[#f5c04a]/40 bg-[#f5c04a]/10 px-3.5 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/20">
                         <Upload className="h-3.5 w-3.5" />
                         <span>Upload Pictures</span>
                         <input
@@ -1589,7 +1650,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                           setGallerySavedId(venue.id);
                           setTimeout(() => setGallerySavedId(null), 2000);
                         }}
-                        className="min-h-[38px] rounded-xl bg-[#f5c04a] px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166]"
+                        className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs"
                       >
                         {gallerySavedId === venue.id ? 'Gallery Saved' : 'Save Gallery'}
                       </button>
@@ -1610,7 +1671,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             venueName={venue.name}
                             className="h-full w-full"
                           />
-                          <span className="absolute top-2 left-2 rounded bg-[#0B0F19]/85 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#F59E0B]">
+                          <span className="absolute top-2 left-2 rounded bg-[#0a0b1e]/85 border border-white/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#f5c04a]">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           {draftPhotos.length > 1 && (
@@ -1625,7 +1686,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 }))
                               }
-                              className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-md bg-[#0B0F19]/85 border border-red-500/40 text-red-300 hover:bg-red-500 hover:text-white"
+                              className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-md bg-[#0a0b1e]/85 border border-red-500/40 text-red-300 hover:bg-red-500 hover:text-white"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -1645,7 +1706,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 ),
                               }))
                             }
-                            className="w-full rounded-lg border border-white/10 bg-[#121432] px-2 py-1 text-[11px] text-white"
+                            className="vz-input w-full px-2 py-1 text-[11px]"
                           />
                           <div className="flex items-center justify-between gap-1">
                             <select
@@ -1666,7 +1727,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 }))
                               }
-                              className="rounded border border-white/10 bg-[#121432] px-1.5 py-0.5 text-[10px] text-[#c5cae3]"
+                              className="vz-input px-1.5 py-0.5 text-[10px]"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>
@@ -1683,7 +1744,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                     return { ...prev, [venue.id]: copy };
                                   })
                                 }
-                                className="h-6 w-6 flex items-center justify-center rounded border border-white/10 text-white disabled:opacity-30"
+                                className="h-6 w-6 flex items-center justify-center rounded border border-white/15 text-white disabled:opacity-30"
                               >
                                 <ChevronLeft className="h-3 w-3" />
                               </button>
@@ -1697,7 +1758,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                     return { ...prev, [venue.id]: copy };
                                   })
                                 }
-                                className="h-6 w-6 flex items-center justify-center rounded border border-white/10 text-white disabled:opacity-30"
+                                className="h-6 w-6 flex items-center justify-center rounded border border-white/15 text-white disabled:opacity-30"
                               >
                                 <ChevronRight className="h-3 w-3" />
                               </button>
