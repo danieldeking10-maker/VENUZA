@@ -86,15 +86,33 @@ export default function App() {
     }
 
     void (async () => {
+      const callbackUrl = new URL(window.location.href);
+      const isGoogleCallback = callbackUrl.searchParams.get('oauth') === 'google';
+      const startOwnerWorkspace = isGoogleCallback
+        && window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+
+      if (isGoogleCallback) {
+        callbackUrl.searchParams.delete('oauth');
+        window.history.replaceState({}, '', `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`);
+      }
+
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
         if (data.session) {
-          const response = await fetch('/api/auth/me', {
+          let response = await fetch('/api/auth/me', {
             headers: { Authorization: `Bearer ${data.session.access_token}` },
           });
-          const profile = await response.json();
+          let profile = await response.json();
           if (!response.ok) throw new Error(profile.error || 'Could not restore your sign-in session.');
+          if (startOwnerWorkspace) {
+            response = await fetch('/api/auth/become-owner', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${data.session.access_token}` },
+            });
+            profile = await response.json();
+            if (!response.ok) throw new Error(profile.error || 'Could not activate the owner workspace.');
+          }
           if (active) {
             const name = profile.fullName || profile.email;
             setUser({
@@ -120,6 +138,9 @@ export default function App() {
           await supabase.auth.signOut();
         }
       } finally {
+        if (isGoogleCallback) {
+          window.sessionStorage.removeItem('venuza-google-owner-signup');
+        }
         if (active) setLoadingAuth(false);
       }
     })();

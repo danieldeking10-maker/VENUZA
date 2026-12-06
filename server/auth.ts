@@ -107,18 +107,39 @@ export const requireAuth: RequestHandler = (
       .eq('id', userResult.user.id)
       .maybeSingle();
     if (profileError) throw new Error(`Could not load user profile: ${profileError.message}`);
-    if (!profile) {
-      res.status(403).json({ error: 'Your account profile is not ready yet.' });
-      return;
+
+    let readyProfile = profile;
+    if (!readyProfile) {
+      const fullName = typeof userResult.user.user_metadata?.full_name === 'string'
+        ? userResult.user.user_metadata.full_name
+        : '';
+      const { error: createError } = await supabase
+        .from('profiles')
+        .upsert({
+          id: userResult.user.id,
+          email: userResult.user.email || '',
+          full_name: fullName,
+          role: 'booker',
+          roles: ['booker'],
+        }, { onConflict: 'id', ignoreDuplicates: true });
+      if (createError) throw new Error(`Could not create user profile: ${createError.message}`);
+
+      const { data: retriedProfile, error: retryError } = await supabase
+        .from('profiles')
+        .select('id, email, full_name, phone, role, roles')
+        .eq('id', userResult.user.id)
+        .single();
+      if (retryError) throw new Error(`Could not load the created user profile: ${retryError.message}`);
+      readyProfile = retriedProfile;
     }
 
     req.authUser = {
-      id: profile.id,
-      email: profile.email || userResult.user.email || '',
-      fullName: profile.full_name || '',
-      phone: profile.phone || '',
-      role: profile.role,
-      roles: profile.roles,
+      id: readyProfile.id,
+      email: readyProfile.email || userResult.user.email || '',
+      fullName: readyProfile.full_name || '',
+      phone: readyProfile.phone || '',
+      role: readyProfile.role,
+      roles: readyProfile.roles,
     };
     next();
   })().catch(next);

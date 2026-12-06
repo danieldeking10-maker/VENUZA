@@ -215,7 +215,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         options: {
           shouldCreateUser: authMode === 'signup',
           ...(authMode === 'signup'
-            ? { data: { full_name: fullName.trim(), requested_role: selectedRole } }
+            ? { data: { full_name: fullName.trim() } }
             : {}),
         },
       });
@@ -225,6 +225,33 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Could not send the sign-in code.');
     } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!supabase) {
+      setAuthError('Supabase browser configuration is missing. Add the publishable key to VITE_SUPABASE_PUBLISHABLE_KEY.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      if (authMode === 'signup' && selectedRole === 'owner') {
+        window.sessionStorage.setItem('venuza-google-owner-signup', 'true');
+      } else {
+        window.sessionStorage.removeItem('venuza-google-owner-signup');
+      }
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/?oauth=google` },
+      });
+      if (error) throw error;
+    } catch (error) {
+      window.sessionStorage.removeItem('venuza-google-owner-signup');
+      setAuthError(error instanceof Error ? error.message : 'Could not sign in with Google.');
       setAuthBusy(false);
     }
   };
@@ -260,7 +287,20 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         throw new Error(profile.error || 'Could not load your account profile.');
       }
 
-      const name = profile.fullName || signedUser.name;
+      let finalProfile = profile;
+      if (authMode === 'signup' && selectedRole === 'owner') {
+        const ownerResponse = await fetch('/api/auth/become-owner', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const ownerProfile = await ownerResponse.json();
+        if (!ownerResponse.ok) {
+          throw new Error(ownerProfile.error || 'Could not activate the owner workspace.');
+        }
+        finalProfile = ownerProfile;
+      }
+
+      const name = finalProfile.fullName || signedUser.name;
       const initials = name
         .split(' ')
         .filter(Boolean)
@@ -268,13 +308,13 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         .map((part: string) => part[0].toUpperCase())
         .join('');
       setVerifiedUser({
-        id: profile.id,
+        id: finalProfile.id,
         name,
-        identifier: profile.email,
-        role: profile.role,
-        roles: profile.roles,
+        identifier: finalProfile.email,
+        role: finalProfile.role,
+        roles: finalProfile.roles,
         avatarInitials: initials || 'VZ',
-        phone: profile.phone || '',
+        phone: finalProfile.phone || '',
       });
       setGateStage('ready');
     } catch (error) {
@@ -677,6 +717,27 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 >
                   Create Account
                 </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={authBusy}
+                className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-60"
+              >
+                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.12 7.12-10.2 7.12-17.58Z" transform="translate(0 1)" />
+                  <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(0 5)" />
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.65-5.93c-2.13 1.43-4.86 2.28-8.25 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -3)" />
+                </svg>
+                Continue with Google
+              </button>
+
+              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+                <span className="h-px flex-1 bg-white/10" />
+                or continue with email
+                <span className="h-px flex-1 bg-white/10" />
               </div>
 
               <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">

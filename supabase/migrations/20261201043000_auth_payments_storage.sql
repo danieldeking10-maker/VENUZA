@@ -39,15 +39,8 @@ begin
     new.id,
     coalesce(new.email, ''),
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    case
-      when new.raw_user_meta_data ->> 'requested_role' = 'owner' then 'owner'
-      else 'booker'
-    end,
-    case
-      when new.raw_user_meta_data ->> 'requested_role' = 'owner'
-        then array['booker', 'owner']::text[]
-      else array['booker']::text[]
-    end
+    'booker',
+    array['booker']::text[]
   )
   on conflict (id) do update
     set email = excluded.email,
