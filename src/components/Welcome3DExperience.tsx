@@ -907,6 +907,21 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   <DoorOpen className="h-4 w-4" />
                   <span>{activeUser ? 'Enter Your Workspace' : WELCOME_CONFIG.primaryCta}</span>
                 </button>
+                {!activeUser && (
+                  <button
+                    type="button"
+                    onClick={() => openSignInGate('signin')}
+                    className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl border border-white/20 bg-white px-6 py-3 text-sm sm:text-base font-semibold text-slate-900 shadow-lg hover:bg-slate-100 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
+                      <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.28 6.61l3.66 2.84C5.81 6.86 8.66 5 12 5Z" />
+                      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.94 3.71-8.7Z" />
+                      <path fill="#FBBC05" d="M4.94 14.55A7.2 7.2 0 0 1 4.56 12c0-.89.15-1.75.38-2.55L1.28 6.61A11.99 11.99 0 0 0 0 12c0 1.93.46 3.75 1.28 5.39l3.66-2.84Z" />
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-3.34 0-6.19-1.86-7.06-4.52l-3.66 2.84C3.26 21.31 7.31 24 12 24Z" />
+                    </svg>
+                    <span>Sign in with Google</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onEnterDemo('booker')}
@@ -1132,11 +1147,11 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 aria-describedby={!useSupabaseClient ? 'vz-google-config-notice' : undefined}
                 className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.12 7.12-10.2 7.12-17.58Z" transform="translate(0 1)" />
-                  <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(0 5)" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.65-5.93c-2.13 1.43-4.86 2.28-8.25 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -3)" />
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
+                  <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.28 6.61l3.66 2.84C5.81 6.86 8.66 5 12 5Z" />
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.94 3.71-8.7Z" />
+                  <path fill="#FBBC05" d="M4.94 14.55A7.2 7.2 0 0 1 4.56 12c0-.89.15-1.75.38-2.55L1.28 6.61A11.99 11.99 0 0 0 0 12c0 1.93.46 3.75 1.28 5.39l3.66-2.84Z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-3.34 0-6.19-1.86-7.06-4.52l-3.66 2.84C3.26 21.31 7.31 24 12 24Z" />
                 </svg>
                 Continue with Google
               </button>
