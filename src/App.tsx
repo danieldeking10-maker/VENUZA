@@ -30,6 +30,7 @@ import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
 import { AdminView, type AdminSubTab } from './components/AdminView';
 import { TermsModal, TermsPage } from './components/TermsAndConditions';
+import { SplashScreen } from './components/SplashScreen';
 
 const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make changes.';
 
@@ -53,6 +54,20 @@ export default function App() {
   const [isTermsRoute, setIsTermsRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.location.pathname === '/terms',
   );
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.location.pathname === '/terms') return false;
+    const search = window.location.search;
+    const hash = window.location.hash;
+    if (
+      search.includes('oauth=') ||
+      search.includes('reference=') ||
+      hash.includes('access_token=')
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const blockDemoMutation = () => {
     if (!user?.isDemo) return false;
@@ -522,6 +537,7 @@ export default function App() {
   if (showWelcome3D || !user) {
     return (
       <>
+        {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
         <Welcome3DExperience
           onEnterWorkspace={handleEnterWorkspace}
           onEnterDemo={handleEnterDemo}
@@ -555,6 +571,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0a0b1e] text-white flex flex-col">
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
       {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-14 sm:h-16">

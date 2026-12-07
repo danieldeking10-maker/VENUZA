@@ -189,3 +189,276 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================ */
+/* CINEMATIC VENUZA SPLASH SCREEN TIMELINE (6.5s TOTAL, COMPOSITOR-ONLY)        */
+/* ============================================================================ */
+@keyframes vzSplashBgGlow {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 0.92;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes vzSplashVStreak {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 320;
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.95;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -40;
+  }
+}
+
+@keyframes vzSplashArrowStreak {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 250;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -30;
+  }
+}
+
+@keyframes vzSplashCircleStroke {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 880;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.75;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vzSplashFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes vzSplashEmblemSettle {
+  0% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes vzSplashWordmarkGlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vzSplashMaskWipeX {
+  0% {
+    transform: translateX(-520px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes vzSplashTaglineReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vzSplashChampagneGlow {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.75);
+  }
+  45% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes vzSplashVReflection {
+  0% {
+    opacity: 0;
+    transform: translateX(-55px);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(65px);
+  }
+}
+
+@keyframes vzSplashSweepAcross {
+  0% {
+    opacity: 0;
+    transform: translateX(-820px);
+  }
+  15% {
+    opacity: 0.78;
+  }
+  80% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(860px);
+  }
+}
+
+@keyframes vzSplashEmblemAura {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  40% {
+    opacity: 0.85;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes vzSplashStageExit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+
+.vz-splash-playing .vz-sp-bg-glow {
+  animation: vzSplashBgGlow 5.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.vz-splash-playing .vz-sp-v-streak {
+  stroke-dasharray: 320;
+  animation: vzSplashVStreak 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.65s both;
+}
+.vz-splash-playing .vz-sp-v-emblem {
+  animation: vzSplashFadeIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.95s both;
+}
+.vz-splash-playing .vz-sp-arrow-streak {
+  stroke-dasharray: 250;
+  animation: vzSplashArrowStreak 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.5s both;
+}
+.vz-splash-playing .vz-sp-arrow-emblem {
+  animation: vzSplashFadeIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) 1.65s both;
+}
+.vz-splash-playing .vz-sp-circle-ring {
+  animation: vzSplashFadeIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) 1.9s both;
+}
+.vz-splash-playing .vz-sp-circle-halo {
+  stroke-dasharray: 880;
+  animation: vzSplashCircleStroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1.85s both;
+}
+.vz-splash-playing .vz-sp-emblem-settle {
+  transform-origin: 471px 386px;
+  animation: vzSplashEmblemSettle 1.05s cubic-bezier(0.16, 1, 0.3, 1) 1.95s both;
+}
+.vz-splash-playing .vz-sp-wordmark-group {
+  animation: vzSplashWordmarkGlide 0.95s cubic-bezier(0.16, 1, 0.3, 1) 2.65s both;
+}
+.vz-splash-playing .vz-sp-wordmark-wipe {
+  animation: vzSplashMaskWipeX 0.9s cubic-bezier(0.16, 1, 0.3, 1) 2.65s both;
+}
+.vz-splash-playing .vz-sp-v-reflect {
+  animation: vzSplashVReflection 0.65s cubic-bezier(0.25, 0.8, 0.25, 1) 3.25s both;
+}
+.vz-splash-playing .vz-sp-tagline {
+  animation: vzSplashTaglineReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) 3.55s both;
+}
+.vz-splash-playing .vz-sp-tagline-glow {
+  transform-origin: 830px 434px;
+  animation: vzSplashChampagneGlow 1.1s cubic-bezier(0.16, 1, 0.3, 1) 3.5s both;
+}
+.vz-splash-playing .vz-sp-full-logo {
+  animation: vzSplashFadeIn 0.6s ease-out 4.1s both;
+}
+.vz-splash-playing .vz-sp-sweep {
+  animation: vzSplashSweepAcross 0.9s cubic-bezier(0.22, 1, 0.36, 1) 4.2s both;
+}
+.vz-splash-playing .vz-sp-final-aura {
+  transform-origin: 471px 386px;
+  animation: vzSplashEmblemAura 1.1s cubic-bezier(0.16, 1, 0.3, 1) 4.55s both;
+}
+.vz-splash-exiting {
+  animation: vzSplashStageExit 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.vz-splash-skipping {
+  animation: vzSplashStageExit 0.22s ease-out both;
+}
+.vz-sp-radial-bg {
+  background: radial-gradient(
+    circle at 46% 50%,
+    rgba(28, 72, 128, 0.34) 0%,
+    rgba(15, 32, 52, 0.72) 34%,
+    rgba(13, 27, 42, 0.98) 70%,
+    #0D1B2A 100%
+  );
+}
