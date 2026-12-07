@@ -17,6 +17,7 @@ import {
 import type { AuthUser, UserRole } from '../types/venuza';
 import { EventCenterEntranceScene, type SceneControlState } from './EventCenterScene';
 import { supabase } from '../lib/supabase';
+import { setStoredLocalToken } from '../utils/api';
 
 // ============================================================================
 // EDITABLE CONFIGURATION (Brand Copy, Colors, Particles, Motion)
@@ -41,11 +42,17 @@ export const WELCOME_CONFIG = {
 };
 
 type AuthMode = 'signin' | 'signup';
+type EmailMethod = 'password' | 'code';
 type GateStage = 'hero' | 'auth' | 'verify' | 'ready';
 
 interface Welcome3DExperienceProps {
   onEnterWorkspace: (user: AuthUser) => void;
   onEnterDemo: (role: UserRole) => void;
+  activeUser?: AuthUser | null;
+  onReturnToWorkspace?: () => void;
+  initialAuthError?: string;
+  onClearAuthError?: () => void;
+  onOpenTerms?: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -98,6 +105,11 @@ class CanvasErrorBoundary extends Component<
 export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   onEnterWorkspace,
   onEnterDemo,
+  activeUser,
+  onReturnToWorkspace,
+  initialAuthError = '',
+  onClearAuthError,
+  onOpenTerms,
 }) => {
   const [webglOk, setWebglOk] = useState<boolean>(() => hasWebGL());
   const [isSoftwareGl] = useState<boolean>(() => detectSoftwareWebGL());
@@ -112,15 +124,20 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
   const [gateStage, setGateStage] = useState<GateStage>('hero');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
+  const [emailMethod, setEmailMethod] = useState<EmailMethod>('password');
+  const [serverAuthMode, setServerAuthMode] = useState<'supabase' | 'local'>('supabase');
   const [doorsPreviewOpen, setDoorsPreviewOpen] = useState<boolean>(false);
 
   // Auth form state
   const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpVerifyType, setOtpVerifyType] = useState<'email' | 'signup'>('email');
   const [fullName, setFullName] = useState('');
   const [formErrors, setFormErrors] = useState<{
     identifier?: string;
     fullName?: string;
+    password?: string;
   }>({});
   const [signedUser, setSignedUser] = useState<{ name: string; identifier: string }>({
     name: '',
@@ -129,6 +146,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const [selectedRole, setSelectedRole] = useState<'booker' | 'owner'>('booker');
   const [verifiedUser, setVerifiedUser] = useState<AuthUser | null>(null);
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [oauthFallbackUrl, setOauthFallbackUrl] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
   const controlRef = useRef<SceneControlState>({
@@ -172,18 +191,117 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    void fetch('/api/auth/config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((cfg) => {
+        if (active && cfg && (cfg.authMode === 'local' || cfg.authMode === 'supabase')) {
+          setServerAuthMode(cfg.authMode);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const useSupabaseClient = Boolean(supabase && serverAuthMode === 'supabase');
+
+  const completeSupabaseWorkspaceEntry = async (
+    accessToken: string,
+    fallbackName: string,
+    promoteOwner: boolean,
+  ) => {
+    const profileResponse = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const rawText = await profileResponse.text();
+    let profile: Record<string, unknown> = {};
+    try {
+      profile = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+    } catch {
+      profile = {};
+    }
+    if (!profileResponse.ok) {
+      throw new Error(
+        typeof profile.error === 'string' ? profile.error : 'Could not load your account profile.',
+      );
+    }
+
+    let finalProfile = profile;
+    if (promoteOwner) {
+      const ownerResponse = await fetch('/api/auth/become-owner', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const ownerText = await ownerResponse.text();
+      let ownerProfile: Record<string, unknown> = {};
+      try {
+        ownerProfile = ownerText ? (JSON.parse(ownerText) as Record<string, unknown>) : {};
+      } catch {
+        ownerProfile = {};
+      }
+      if (!ownerResponse.ok) {
+        throw new Error(
+          typeof ownerProfile.error === 'string'
+            ? ownerProfile.error
+            : 'Could not activate the owner workspace.',
+        );
+      }
+      finalProfile = ownerProfile;
+    }
+
+    const email = typeof finalProfile.email === 'string' ? finalProfile.email : '';
+    const name =
+      (typeof finalProfile.fullName === 'string' && finalProfile.fullName) ||
+      fallbackName ||
+      email ||
+      'Venuza Member';
+    const initials = name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part: string) => part[0].toUpperCase())
+      .join('');
+    const role = (finalProfile.role as UserRole) || 'booker';
+    const roles =
+      Array.isArray(finalProfile.roles) && finalProfile.roles.length > 0
+        ? (finalProfile.roles as UserRole[])
+        : [role];
+
+    const nextUser: AuthUser = {
+      id: String(finalProfile.id || ''),
+      name,
+      identifier: email,
+      role,
+      roles,
+      avatarInitials: initials || 'VZ',
+      phone: typeof finalProfile.phone === 'string' ? finalProfile.phone : '',
+    };
+    setVerifiedUser(nextUser);
+    onEnterWorkspace(nextUser);
+  };
+
   const openSignInGate = (mode: AuthMode = 'signin', role: 'booker' | 'owner' = 'booker') => {
+    if (activeUser && onReturnToWorkspace) {
+      onReturnToWorkspace();
+      return;
+    }
     setAuthMode(mode);
     setSelectedRole(role);
     setFormErrors({});
     setAuthError('');
+    setAuthNotice('');
+    setOauthFallbackUrl('');
+    onClearAuthError?.();
     setDoorsPreviewOpen(true);
     setGateStage('auth');
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs: { identifier?: string; fullName?: string } = {};
+    const errs: { identifier?: string; fullName?: string; password?: string } = {};
     const cleanId = identifier.trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
 
@@ -191,6 +309,10 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     else if (!isEmail) errs.identifier = 'Provide a valid email address.';
 
     if (authMode === 'signup' && fullName.trim().length < 2) errs.fullName = 'Enter your full name.';
+
+    if (useSupabaseClient && emailMethod === 'password' && password.length < 6) {
+      errs.password = 'Enter at least 6 characters for your password.';
+    }
 
     if (Object.keys(errs).length > 0) {
       setFormErrors(errs);
@@ -202,56 +324,277 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         ? fullName.trim()
         : cleanId.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-    if (!supabase) {
-      setAuthError('Supabase browser configuration is missing. Add the publishable key to VITE_SUPABASE_PUBLISHABLE_KEY.');
+    if (!useSupabaseClient || !supabase) {
+      setAuthBusy(true);
+      setAuthError('');
+      setAuthNotice('');
+      try {
+        const res = await fetch('/api/auth/local-signin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanId,
+            fullName: derivedName,
+            role: authMode === 'signup' ? selectedRole : 'booker',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not sign in.');
+
+        setStoredLocalToken(data.token);
+        const profile = data.user;
+        const name = profile.fullName || derivedName;
+        const initials = name
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part: string) => part[0].toUpperCase())
+          .join('');
+        const nextUser: AuthUser = {
+          id: profile.id,
+          name,
+          identifier: profile.email,
+          role: profile.role,
+          roles: profile.roles,
+          avatarInitials: initials || 'VZ',
+          phone: profile.phone || '',
+        };
+        setVerifiedUser(nextUser);
+        onEnterWorkspace(nextUser);
+      } catch (error) {
+        setAuthError(error instanceof Error ? error.message : 'Could not sign in.');
+      } finally {
+        setAuthBusy(false);
+      }
       return;
     }
 
     setAuthBusy(true);
     setAuthError('');
+    setAuthNotice('');
     try {
+      const promoteOwner = authMode === 'signup' && selectedRole === 'owner';
+
+      if (emailMethod === 'password') {
+        if (authMode === 'signin') {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: cleanId,
+            password,
+          });
+          if (error) throw error;
+          const token = data.session?.access_token;
+          if (!token) throw new Error('Sign-in succeeded, but no session token was issued.');
+          await completeSupabaseWorkspaceEntry(token, derivedName, false);
+          return;
+        } else {
+          const { data, error } = await supabase.auth.signUp({
+            email: cleanId,
+            password,
+            options: {
+              emailRedirectTo: `${window.location.origin}/`,
+              data: { full_name: derivedName },
+            },
+          });
+          if (error) throw error;
+          if (data.session?.access_token) {
+            await completeSupabaseWorkspaceEntry(data.session.access_token, derivedName, promoteOwner);
+            return;
+          }
+          setSignedUser({ name: derivedName, identifier: cleanId });
+          setOtpVerifyType('signup');
+          setAuthNotice('Check your email for a confirmation link or six-digit code.');
+          setGateStage('verify');
+          return;
+        }
+      }
+
       const { error } = await supabase.auth.signInWithOtp({
         email: cleanId,
         options: {
-          shouldCreateUser: authMode === 'signup',
-          ...(authMode === 'signup'
-            ? { data: { full_name: fullName.trim() } }
-            : {}),
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}/`,
+          ...(authMode === 'signup' ? { data: { full_name: derivedName } } : {}),
         },
       });
       if (error) throw error;
       setSignedUser({ name: derivedName, identifier: cleanId });
+      setOtpVerifyType('email');
+      setAuthNotice('Check your email for a six-digit code or sign-in link.');
       setGateStage('verify');
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Could not send the sign-in code.');
+      const msg = error instanceof Error ? error.message : 'Could not sign in.';
+      setAuthError(
+        /rate limit|security purposes/i.test(msg)
+          ? `${msg} You can also switch to Password or Google sign-in.`
+          : msg,
+      );
     } finally {
       setAuthBusy(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
-    if (!supabase) {
-      setAuthError('Supabase browser configuration is missing. Add the publishable key to VITE_SUPABASE_PUBLISHABLE_KEY.');
+    const sbClient = supabase;
+    if (!sbClient) {
+      setAuthError('Supabase browser configuration is missing.');
       return;
     }
 
     setAuthBusy(true);
     setAuthError('');
-    try {
-      if (authMode === 'signup' && selectedRole === 'owner') {
-        window.sessionStorage.setItem('venuza-google-owner-signup', 'true');
-      } else {
-        window.sessionStorage.removeItem('venuza-google-owner-signup');
-      }
+    setAuthNotice('');
+    setOauthFallbackUrl('');
 
-      const { error } = await supabase.auth.signInWithOAuth({
+    const promoteOwner = authMode === 'signup' && selectedRole === 'owner';
+    if (promoteOwner) {
+      window.sessionStorage.setItem('venuza-google-owner-signup', 'true');
+    } else {
+      window.sessionStorage.removeItem('venuza-google-owner-signup');
+    }
+
+    const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+
+    if (!isInIframe) {
+      try {
+        const { error } = await sbClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: `${window.location.origin}/?oauth=google` },
+        });
+        if (error) throw error;
+      } catch (error) {
+        window.sessionStorage.removeItem('venuza-google-owner-signup');
+        setAuthError(error instanceof Error ? error.message : 'Could not sign in with Google.');
+        setAuthBusy(false);
+      }
+      return;
+    }
+
+    // In embedded iframes (like AI Studio preview), Google blocks iframe redirects (X-Frame-Options: DENY).
+    // Open the OAuth provider in a popup synchronized on click and relay callback tokens via postMessage.
+    const popup = window.open(
+      'about:blank',
+      'venuza_google_oauth',
+      'width=520,height=680,resizable=yes,scrollbars=yes',
+    );
+
+    try {
+      const { data, error } = await sbClient.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/?oauth=google` },
+        options: {
+          redirectTo: `${window.location.origin}/api/auth/oauth-callback`,
+          skipBrowserRedirect: true,
+        },
       });
       if (error) throw error;
+      if (!data?.url) throw new Error('Could not initialize Google sign-in URL.');
+
+      if (!popup || popup.closed) {
+        setOauthFallbackUrl(data.url);
+        setAuthError('Popup was blocked by your browser. Click below to open Google sign-in, or use Email.');
+        setAuthBusy(false);
+        return;
+      }
+
+      popup.location.href = data.url;
+
+      const handleMessage = (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type !== 'VENUZA_OAUTH_CALLBACK') return;
+
+        cleanup();
+        void (async () => {
+          try {
+            const searchParams = new URLSearchParams(String(event.data.search || '').replace(/^\?/, ''));
+            const hashParams = new URLSearchParams(String(event.data.hash || '').replace(/^#/, ''));
+            const oauthErr =
+              searchParams.get('error_description') ||
+              hashParams.get('error_description') ||
+              searchParams.get('error') ||
+              hashParams.get('error');
+            if (oauthErr) throw new Error(oauthErr);
+
+            const code = searchParams.get('code');
+            const accessToken = hashParams.get('access_token');
+            const refreshToken = hashParams.get('refresh_token');
+
+            let activeToken = accessToken;
+            if (code) {
+              const { data: exchangeData, error: exchangeError } =
+                await sbClient.auth.exchangeCodeForSession(code);
+              if (exchangeError) throw exchangeError;
+              activeToken = exchangeData.session?.access_token || activeToken;
+            } else if (accessToken && refreshToken) {
+              const { data: sessionData, error: sessionError } = await sbClient.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              });
+              if (sessionError) throw sessionError;
+              activeToken = sessionData.session?.access_token || activeToken;
+            }
+
+            if (!activeToken) {
+              const { data: fallbackSession } = await sbClient.auth.getSession();
+              activeToken = fallbackSession.session?.access_token || null;
+            }
+            if (!activeToken) throw new Error('Google sign-in completed, but no session was created.');
+
+            await completeSupabaseWorkspaceEntry(activeToken, '', promoteOwner);
+            window.sessionStorage.removeItem('venuza-google-owner-signup');
+          } catch (err) {
+            window.sessionStorage.removeItem('venuza-google-owner-signup');
+            setAuthError(err instanceof Error ? err.message : 'Google sign-in could not complete.');
+          } finally {
+            setAuthBusy(false);
+          }
+        })();
+      };
+
+      const closeWatcher = window.setInterval(() => {
+        if (popup.closed) {
+          cleanup();
+          setAuthBusy(false);
+        }
+      }, 500);
+
+      const cleanup = () => {
+        window.removeEventListener('message', handleMessage);
+        window.clearInterval(closeWatcher);
+      };
+
+      window.addEventListener('message', handleMessage);
     } catch (error) {
+      if (popup && !popup.closed) popup.close();
       window.sessionStorage.removeItem('venuza-google-owner-signup');
       setAuthError(error instanceof Error ? error.message : 'Could not sign in with Google.');
+      setAuthBusy(false);
+    }
+  };
+
+  const resendOtp = async () => {
+    if (!supabase || !signedUser.identifier) return;
+    setAuthBusy(true);
+    setAuthError('');
+    setAuthNotice('');
+    try {
+      const { error } =
+        otpVerifyType === 'signup'
+          ? await supabase.auth.resend({
+              type: 'signup',
+              email: signedUser.identifier,
+              options: { emailRedirectTo: `${window.location.origin}/` },
+            })
+          : await supabase.auth.signInWithOtp({
+              email: signedUser.identifier,
+              options: {
+                shouldCreateUser: true,
+                emailRedirectTo: `${window.location.origin}/`,
+              },
+            });
+      if (error) throw error;
+      setAuthNotice('A fresh email code / link has been sent.');
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Could not resend email.');
+    } finally {
       setAuthBusy(false);
     }
   };
@@ -259,19 +602,36 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const verifyEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
-    if (!/^\d{6}$/.test(otp.trim())) {
-      setAuthError('Enter the six-digit code from your email.');
+    const rawInput = otp.trim();
+    if (!/^\d{6}$/.test(rawInput)) {
+      setAuthError('Enter the six-digit code from your email (or click the link sent to your inbox).');
       return;
     }
 
     setAuthBusy(true);
     setAuthError('');
     try {
-      const { error } = await supabase.auth.verifyOtp({
+      const primaryType = otpVerifyType === 'signup' ? 'signup' : 'email';
+      let { error } = await supabase.auth.verifyOtp({
         email: signedUser.identifier,
-        token: otp.trim(),
-        type: 'email',
+        token: rawInput,
+        type: primaryType,
       });
+      if (error && primaryType !== 'email') {
+        const fallback = await supabase.auth.verifyOtp({
+          email: signedUser.identifier,
+          token: rawInput,
+          type: 'email',
+        });
+        error = fallback.error;
+      } else if (error && primaryType === 'email') {
+        const fallback = await supabase.auth.verifyOtp({
+          email: signedUser.identifier,
+          token: rawInput,
+          type: 'signup',
+        });
+        if (!fallback.error) error = null;
+      }
       if (error) throw error;
 
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -279,44 +639,11 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       const token = sessionData.session?.access_token;
       if (!token) throw new Error('Email verified, but no authenticated session was created.');
 
-      const profileResponse = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const profile = await profileResponse.json();
-      if (!profileResponse.ok) {
-        throw new Error(profile.error || 'Could not load your account profile.');
-      }
-
-      let finalProfile = profile;
-      if (authMode === 'signup' && selectedRole === 'owner') {
-        const ownerResponse = await fetch('/api/auth/become-owner', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const ownerProfile = await ownerResponse.json();
-        if (!ownerResponse.ok) {
-          throw new Error(ownerProfile.error || 'Could not activate the owner workspace.');
-        }
-        finalProfile = ownerProfile;
-      }
-
-      const name = finalProfile.fullName || signedUser.name;
-      const initials = name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part: string) => part[0].toUpperCase())
-        .join('');
-      setVerifiedUser({
-        id: finalProfile.id,
-        name,
-        identifier: finalProfile.email,
-        role: finalProfile.role,
-        roles: finalProfile.roles,
-        avatarInitials: initials || 'VZ',
-        phone: finalProfile.phone || '',
-      });
-      setGateStage('ready');
+      await completeSupabaseWorkspaceEntry(
+        token,
+        signedUser.name,
+        authMode === 'signup' && selectedRole === 'owner',
+      );
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Could not verify the email code.');
     } finally {
@@ -429,7 +756,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 onClick={() => openSignInGate('signin')}
                 className="min-h-[40px] rounded-xl bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] transition-colors whitespace-nowrap shrink-0"
               >
-                {WELCOME_CONFIG.primaryCta}
+                {activeUser ? 'Return to Workspace' : WELCOME_CONFIG.primaryCta}
               </button>
             ) : (
               <button
@@ -509,6 +836,23 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 {WELCOME_CONFIG.tagline}
               </p>
 
+              {initialAuthError && (
+                <div
+                  role="alert"
+                  className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-400/35 bg-red-950/80 px-4 py-3 text-left text-xs text-red-200"
+                >
+                  <span>{initialAuthError}</span>
+                  <button
+                    type="button"
+                    onClick={() => onClearAuthError?.()}
+                    aria-label="Dismiss sign-in error"
+                    className="text-red-300 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
               <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5">
                 <button
                   type="button"
@@ -518,7 +862,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-7 py-3 text-sm sm:text-base font-semibold text-[#0B0F19] shadow-lg shadow-[#F59E0B]/25 hover:bg-[#FBBF24] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
                 >
                   <DoorOpen className="h-4 w-4" />
-                  <span>{WELCOME_CONFIG.primaryCta}</span>
+                  <span>{activeUser ? 'Enter Your Workspace' : WELCOME_CONFIG.primaryCta}</span>
                 </button>
                 <button
                   type="button"
@@ -647,6 +991,25 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 {WELCOME_CONFIG.primaryCta}
               </button>
             </section>
+
+            <footer className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+              <span>© 2026 Venuza Event Centres. All rights reserved.</span>
+              <div className="flex items-center gap-4">
+                <a href="#entrance-booker" className="hover:text-white transition-colors">
+                  Bookers
+                </a>
+                <a href="#entrance-owner" className="hover:text-white transition-colors">
+                  Owners
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenTerms?.()}
+                  className="text-slate-300 hover:text-[#F59E0B] underline underline-offset-4 transition-colors"
+                >
+                  Terms & Conditions
+                </button>
+              </div>
+            </footer>
           </div>
         </main>
       )}
@@ -719,26 +1082,76 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={authBusy}
-                className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-60"
-              >
-                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.12 7.12-10.2 7.12-17.58Z" transform="translate(0 1)" />
-                  <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(0 5)" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.65-5.93c-2.13 1.43-4.86 2.28-8.25 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -3)" />
-                </svg>
-                Continue with Google
-              </button>
+              {useSupabaseClient && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={authBusy}
+                    className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-60"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.12 7.12-10.2 7.12-17.58Z" transform="translate(0 1)" />
+                      <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(0 5)" />
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.65-5.93c-2.13 1.43-4.86 2.28-8.25 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -3)" />
+                    </svg>
+                    Continue with Google
+                  </button>
 
-              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
-                <span className="h-px flex-1 bg-white/10" />
-                or continue with email
-                <span className="h-px flex-1 bg-white/10" />
-              </div>
+                  {oauthFallbackUrl && (
+                    <a
+                      href={oauthFallbackUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2.5 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 text-xs font-semibold text-[#FBBF24] hover:bg-[#F59E0B]/25"
+                    >
+                      Open Google Sign-In in New Tab
+                    </a>
+                  )}
+
+                  <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+                    <span className="h-px flex-1 bg-white/10" />
+                    or continue with email
+                    <span className="h-px flex-1 bg-white/10" />
+                  </div>
+
+                  <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0B0F19]/60 p-1">
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={() => {
+                        setEmailMethod('password');
+                        setFormErrors({});
+                        setAuthError('');
+                      }}
+                      className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                        emailMethod === 'password'
+                          ? 'bg-white/15 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Password
+                    </button>
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={() => {
+                        setEmailMethod('code');
+                        setFormErrors({});
+                        setAuthError('');
+                      }}
+                      className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                        emailMethod === 'code'
+                          ? 'bg-white/15 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Email Code / Link
+                    </button>
+                  </div>
+                </>
+              )}
 
               <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">
                 {authMode === 'signup' && (
@@ -784,6 +1197,30 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   )}
                 </div>
 
+                {useSupabaseClient && emailMethod === 'password' && (
+                  <div className="relative">
+                    <input
+                      id="vz-password"
+                      type="password"
+                      autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={authBusy}
+                      placeholder=" "
+                      className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
+                    />
+                    <label
+                      htmlFor="vz-password"
+                      className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
+                    >
+                      Password
+                    </label>
+                    {formErrors.password && (
+                      <p className="mt-1 text-xs text-red-400">{formErrors.password}</p>
+                    )}
+                  </div>
+                )}
+
                 {authMode === 'signup' && (
                   <div className="space-y-2">
                     <p className="text-xs text-slate-400">Choose your starting workspace</p>
@@ -809,12 +1246,32 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
                 {authError && <p role="alert" className="text-xs text-red-300">{authError}</p>}
 
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  By continuing, you agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenTerms?.()}
+                    className="text-[#F59E0B] hover:text-[#FBBF24] underline underline-offset-2"
+                  >
+                    Venuza Terms & Conditions
+                  </button>
+                  .
+                </p>
+
                 <button
                   type="submit"
                   disabled={authBusy}
-                  className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] transition-colors"
+                  className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] transition-colors disabled:opacity-60"
                 >
-                  {authBusy ? 'Sending code…' : 'Email me a sign-in code'}
+                  {authBusy
+                    ? useSupabaseClient && emailMethod === 'code'
+                      ? 'Sending code…'
+                      : 'Signing in…'
+                    : useSupabaseClient && emailMethod === 'code'
+                      ? 'Email me a sign-in code'
+                      : authMode === 'signin'
+                        ? 'Sign In to Venuza'
+                        : 'Create Account & Continue'}
                 </button>
               </form>
             </motion.div>
@@ -838,17 +1295,27 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   Enter your six-digit code
                 </h2>
                 <p className="mt-2 text-sm text-slate-300">
-                  We sent a sign-in code to {signedUser.identifier}.
+                  {authNotice || `We sent a sign-in code or link to ${signedUser.identifier}.`}
                 </p>
               </div>
               <form onSubmit={verifyEmailOtp} className="mt-6 space-y-4">
-                <button
-                  type="button"
-                  onClick={() => setGateStage('auth')}
-                  className="text-xs text-slate-400 hover:text-white"
-                >
-                  Change email or resend code
-                </button>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGateStage('auth')}
+                    className="text-xs text-slate-400 hover:text-white"
+                  >
+                    Change email or method
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void resendOtp()}
+                    className="text-xs font-medium text-[#F59E0B] hover:text-[#FBBF24] disabled:opacity-50"
+                  >
+                    Resend email
+                  </button>
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"

@@ -64,6 +64,7 @@ interface OwnerViewProps {
   onConfirmBooking: (bookingId: string) => Promise<{ ok: boolean; error?: string }>;
   onDisputeBooking: (bookingId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
   onUpdateSubscription: (plan: SubscriptionPlan) => Promise<void>;
+  onOpenTerms?: () => void;
 }
 
 const FACILITY_OPTIONS = [
@@ -96,6 +97,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
   onConfirmBooking,
   onDisputeBooking,
   onUpdateSubscription,
+  onOpenTerms,
 }) => {
   const ownedVenues = useMemo(() => {
     const mine = venues.filter((v) => v.ownerId === user.id || v.ownerId === 'owner-demo');
@@ -1029,6 +1031,20 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             >
               {regResult.text}
             </div>
+          )}
+
+          {regStep === 4 && (
+            <p className="text-xs text-[#c5cae3]">
+              By submitting this listing, you confirm venue accuracy and agree to the{' '}
+              <button
+                type="button"
+                onClick={() => onOpenTerms?.()}
+                className="text-[#f5c04a] hover:underline"
+              >
+                Venuza Terms & Conditions
+              </button>
+              .
+            </p>
           )}
 
           <div className="flex items-center justify-between gap-3">

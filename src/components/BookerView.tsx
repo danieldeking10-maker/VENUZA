@@ -40,7 +40,7 @@ interface BookerViewProps {
     eventDate: string;
     eventType: string;
     guestCount: number;
-  }) => Promise<{ ok: boolean; error?: string }>;
+  }) => Promise<{ ok: boolean; error?: string; localConfirmed?: boolean }>;
   onSubmitReview: (payload: {
     venueId: string;
     bookingId: string;
@@ -48,6 +48,7 @@ interface BookerViewProps {
     rating: number;
     comment: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  onOpenTerms?: () => void;
 }
 
 function getDaysForMonth(year: number, monthIndex: number): string[] {
@@ -69,6 +70,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
   activeSubTab,
   onCreateBooking,
   onSubmitReview,
+  onOpenTerms,
 }) => {
   const approvedVenues = useMemo(
     () => venues.filter((v) => v.status === 'approved'),
@@ -211,6 +213,11 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
     if (!res.ok) {
       setBookingFeedback({ type: 'error', text: res.error || 'Could not submit booking.' });
+    } else if (res.localConfirmed) {
+      setBookingFeedback({
+        type: 'success',
+        text: 'Booking confirmed and date locked on the venue calendar.',
+      });
     } else {
       setBookingFeedback({
         type: 'success',
@@ -367,407 +374,449 @@ export const BookerView: React.FC<BookerViewProps> = ({
     const todayStr = new Date().toISOString().slice(0, 10);
 
     return (
-      <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedVenueId(null);
-            setCheckoutOpen(false);
-            setBookingFeedback(null);
-          }}
-          className="mb-5 min-h-[44px] inline-flex items-center gap-2 text-sm font-medium text-[#c5cae3] hover:text-[#f5c04a] transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to all event centres</span>
-        </button>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left 7 Columns: Gallery, Specs, Calendar, Map, Reviews */}
-          <div className="lg:col-span-7 space-y-6">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#c5cae3] mb-2">
-                <span>{selectedVenue.country}</span>
-                <span aria-hidden="true">·</span>
-                <span>{selectedVenue.region}</span>
-                <span aria-hidden="true">·</span>
-                <span className="text-[#f5c04a] font-medium">{selectedVenue.city}</span>
-              </div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-white text-balance">
-                {selectedVenue.name}
-              </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-[#c5cae3]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-[#f5c04a]" />
-                  <span className="font-mono-num">{selectedVenue.capacity.toLocaleString()}</span> guests
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Star className="h-4 w-4 text-[#f5c04a] fill-[#f5c04a]" />
-                  <span className="font-mono-num">{selectedVenue.rating || 'New'}</span>
-                  <span>({selectedVenue.reviewCount} verified reviews)</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Venue Photography Showcase (Single Image or Formally Animated Slideshow) */}
-            <VenueSlideshow
-              photos={normalizeVenuePhotos(selectedVenue)}
-              theme={selectedVenue.visualTheme}
-              venueName={selectedVenue.name}
-              variant="detail"
-            />
-
-            {/* Description & Facilities */}
-            <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 space-y-5">
+      <div className="relative">
+        <VenueSlideshow
+          photos={normalizeVenuePhotos(selectedVenue)}
+          theme={selectedVenue.visualTheme}
+          venueName={selectedVenue.name}
+          variant="fullscreen"
+          heroTopLeft={
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedVenueId(null);
+                setCheckoutOpen(false);
+                setBookingFeedback(null);
+              }}
+              aria-label="Back to all event centres"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-transparent text-white/90 hover:text-[#f5c04a] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          }
+          heroOverlay={
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <h2 className="font-display text-lg font-semibold text-white">About this centre</h2>
-                <p className="mt-2 text-sm text-[#c5cae3] leading-relaxed">{selectedVenue.description}</p>
-              </div>
-              <div className="border-t border-white/10 pt-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#848ab0] mb-3">
-                  Facilities & Production Readiness
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-white">
-                  {selectedVenue.facilities.map((fac) => (
-                    <div key={fac} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#f5c04a] shrink-0" />
-                      <span>{fac}</span>
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#c5cae3] mb-1.5">
+                  <span>{selectedVenue.country}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{selectedVenue.region}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#f5c04a] font-medium">{selectedVenue.city}</span>
                 </div>
+                <h1 className="font-display text-2xl sm:text-4xl font-bold text-white text-balance">
+                  {selectedVenue.name}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#c5cae3]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-4 w-4 text-[#f5c04a]" />
+                    <span className="font-mono-num">{selectedVenue.capacity.toLocaleString()}</span> guests
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Star className="h-4 w-4 text-[#f5c04a] fill-[#f5c04a]" />
+                    <span className="font-mono-num">{selectedVenue.rating || 'New'}</span>
+                    <span>({selectedVenue.reviewCount} verified reviews)</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-end md:flex-col md:items-end justify-between gap-2 shrink-0">
+                <div className="md:text-right">
+                  <span className="text-[11px] uppercase tracking-wider text-[#c5cae3] block">
+                    Booking Charge
+                  </span>
+                  <span className="font-mono-num text-xl sm:text-2xl font-bold text-[#f5c04a]">
+                    {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
+                    <span className="text-xs font-normal text-[#c5cae3]"> / day</span>
+                  </span>
+                </div>
+                <a
+                  href="#venue-detail-panels"
+                  className="min-h-[38px] inline-flex items-center justify-center rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap"
+                >
+                  Details &amp; Calendar
+                </a>
               </div>
             </div>
+          }
+        />
 
-            {/* Exact Location Map */}
-            <VenueMap
-              venueName={selectedVenue.name}
-              city={selectedVenue.city}
-              region={selectedVenue.region}
-              country={selectedVenue.country}
-              address={selectedVenue.address}
-              mapX={selectedVenue.coordinates.mapX}
-              mapY={selectedVenue.coordinates.mapY}
-              lat={selectedVenue.coordinates.lat}
-              lng={selectedVenue.coordinates.lng}
-            />
-
-            {/* Verified Booker Reviews */}
-            <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 space-y-5">
-              <div className="flex items-center justify-between gap-4">
+        <section
+          id="venue-detail-panels"
+          className="relative z-10 mx-auto max-w-6xl px-4 sm:px-8 pt-4 pb-24"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left 7 Columns: Specs, Map, Reviews */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* Description & Facilities */}
+              <div className="vz-glass-panel rounded-2xl p-6 space-y-5">
                 <div>
-                  <h2 className="font-display text-lg font-semibold text-white">
-                    Verified Booker Reviews
-                  </h2>
-                  <p className="text-xs text-[#848ab0]">
-                    Only bookers with a confirmed reservation can publish reviews.
-                  </p>
+                  <h2 className="font-display text-lg font-semibold text-white">About this centre</h2>
+                  <p className="mt-2 text-sm text-[#e2e6f5] leading-relaxed">{selectedVenue.description}</p>
                 </div>
-                <ShieldCheck className="h-5 w-5 text-[#f5c04a] shrink-0" />
-              </div>
-
-              {venueReviews.length === 0 ? (
-                <p className="text-sm text-[#848ab0]">No verified reviews yet for this centre.</p>
-              ) : (
-                <div className="divide-y divide-white/10">
-                  {venueReviews.map((rev) => (
-                    <div key={rev.id} className="py-4 first:pt-0 last:pb-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-white">{rev.bookerName}</span>
-                        <span className="font-mono-num text-xs text-[#f5c04a]">
-                          {rev.rating}.0 / 5.0
-                        </span>
+                <div className="border-t border-white/10 pt-4">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#c5cae3] mb-3">
+                    Facilities &amp; Production Readiness
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-white">
+                    {selectedVenue.facilities.map((fac) => (
+                      <div key={fac} className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-[#f5c04a] shrink-0" />
+                        <span>{fac}</span>
                       </div>
-                      <p className="text-xs text-[#848ab0] mt-0.5">{rev.eventType}</p>
-                      <p className="mt-2 text-sm text-[#c5cae3]">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {eligibleBookingForReview && (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (reviewComment.trim().length < 8) {
-                      setReviewError('Please share a brief comment (at least 8 characters).');
-                      return;
-                    }
-                    setReviewError('');
-                    const r = await onSubmitReview({
-                      venueId: selectedVenue.id,
-                      bookingId: eligibleBookingForReview.id,
-                      bookerName: user.name,
-                      rating: reviewRating,
-                      comment: reviewComment,
-                    });
-                    if (!r.ok) setReviewError(r.error || 'Could not submit review.');
-                    else setReviewComment('');
-                  }}
-                  className="border-t border-white/10 pt-4 space-y-3"
-                >
-                  <p className="text-xs font-medium text-[#f5c04a]">
-                    Leave a verified review for your confirmed {eligibleBookingForReview.eventType}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewRating(star)}
-                        aria-label={`Rate ${star} stars`}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-white/10 bg-[#0a0b1e]"
-                      >
-                        <Star
-                          className={`h-4 w-4 ${
-                            star <= reviewRating ? 'text-[#f5c04a] fill-[#f5c04a]' : 'text-[#848ab0]'
-                          }`}
-                        />
-                      </button>
                     ))}
                   </div>
-                  <textarea
-                    rows={2}
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Share acoustic quality, hospitality, and power backup experience..."
-                    className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] p-3 text-sm text-white placeholder-[#848ab0] focus:border-[#f5c04a] focus:outline-none"
-                  />
-                  {reviewError && <p className="text-xs text-red-400">{reviewError}</p>}
-                  <button
-                    type="submit"
-                    className="min-h-[42px] rounded-xl bg-[#7c5cff] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8e72ff] transition-colors"
-                  >
-                    Publish Verified Review
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-
-          {/* Right 5 Columns: Pricing, Interactive Availability Calendar, Contact & Booking */}
-          <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-white/12 bg-[#121432] p-6 space-y-5">
-              <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
-                <div>
-                  <span className="text-xs text-[#848ab0] block">Venue Booking Charge</span>
-                  <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[#f5c04a]">
-                    {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
-                  </span>
                 </div>
-                {visitorCurrency !== selectedVenue.currency && (
-                  <div className="text-right">
-                    <span className="text-[11px] text-[#848ab0] block">Approx. in {visitorCurrency}</span>
-                    <span className="font-mono-num text-sm font-semibold text-white">
-                      {formatMoney(convertedCharge, visitorCurrency)}
-                    </span>
+              </div>
+
+              {/* Exact Location Map */}
+              <VenueMap
+                venueName={selectedVenue.name}
+                city={selectedVenue.city}
+                region={selectedVenue.region}
+                country={selectedVenue.country}
+                address={selectedVenue.address}
+                mapX={selectedVenue.coordinates.mapX}
+                mapY={selectedVenue.coordinates.mapY}
+                lat={selectedVenue.coordinates.lat}
+                lng={selectedVenue.coordinates.lng}
+                translucent
+              />
+
+              {/* Verified Booker Reviews */}
+              <div className="vz-glass-panel rounded-2xl p-6 space-y-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-white">
+                      Verified Booker Reviews
+                    </h2>
+                    <p className="text-xs text-[#c5cae3]">
+                      Only bookers with a confirmed reservation can publish reviews.
+                    </p>
+                  </div>
+                  <ShieldCheck className="h-5 w-5 text-[#f5c04a] shrink-0" />
+                </div>
+
+                {venueReviews.length === 0 ? (
+                  <p className="text-sm text-[#c5cae3]">No verified reviews yet for this centre.</p>
+                ) : (
+                  <div className="divide-y divide-white/10">
+                    {venueReviews.map((rev) => (
+                      <div key={rev.id} className="py-4 first:pt-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-white">{rev.bookerName}</span>
+                          <span className="font-mono-num text-xs text-[#f5c04a]">
+                            {rev.rating}.0 / 5.0
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#c5cae3] mt-0.5">{rev.eventType}</p>
+                        <p className="mt-2 text-sm text-[#e2e6f5]">{rev.comment}</p>
+                      </div>
+                    ))}
                   </div>
                 )}
-              </div>
 
-              {/* Availability Calendar */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="font-display text-base font-semibold text-white">
-                    {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                  </h2>
-                  <div className="flex items-center gap-1">
+                {eligibleBookingForReview && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (reviewComment.trim().length < 8) {
+                        setReviewError('Please share a brief comment (at least 8 characters).');
+                        return;
+                      }
+                      setReviewError('');
+                      const r = await onSubmitReview({
+                        venueId: selectedVenue.id,
+                        bookingId: eligibleBookingForReview.id,
+                        bookerName: user.name,
+                        rating: reviewRating,
+                        comment: reviewComment,
+                      });
+                      if (!r.ok) setReviewError(r.error || 'Could not submit review.');
+                      else setReviewComment('');
+                    }}
+                    className="border-t border-white/10 pt-4 space-y-3"
+                  >
+                    <p className="text-xs font-medium text-[#f5c04a]">
+                      Leave a verified review for your confirmed {eligibleBookingForReview.eventType}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewRating(star)}
+                          aria-label={`Rate ${star} stars`}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/40"
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              star <= reviewRating ? 'text-[#f5c04a] fill-[#f5c04a]' : 'text-[#848ab0]'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Share acoustic quality, hospitality, and power backup experience..."
+                      className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/45 p-3 text-sm text-white placeholder-[#848ab0] focus:border-[#f5c04a] focus:outline-none"
+                    />
+                    {reviewError && <p className="text-xs text-red-400">{reviewError}</p>}
                     <button
-                      type="button"
-                      onClick={() => setCalendarMonthOffset((m) => Math.max(0, m - 1))}
-                      disabled={calendarMonthOffset === 0}
-                      aria-label="Previous month"
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/10 text-white disabled:opacity-40"
+                      type="submit"
+                      className="min-h-[42px] rounded-xl bg-[#7c5cff] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8e72ff] transition-colors"
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      Publish Verified Review
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarMonthOffset((m) => m + 1)}
-                      aria-label="Next month"
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/10 text-white"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* Right 5 Columns: Pricing, Interactive Availability Calendar, Contact & Booking */}
+            <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+              <div className="vz-glass-panel rounded-2xl p-6 space-y-5">
+                <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
+                  <div>
+                    <span className="text-xs text-[#c5cae3] block">Venue Booking Charge</span>
+                    <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[#f5c04a]">
+                      {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
+                    </span>
+                  </div>
+                  {visitorCurrency !== selectedVenue.currency && (
+                    <div className="text-right">
+                      <span className="text-[11px] text-[#c5cae3] block">Approx. in {visitorCurrency}</span>
+                      <span className="font-mono-num text-sm font-semibold text-white">
+                        {formatMoney(convertedCharge, visitorCurrency)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Availability Calendar */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="font-display text-base font-semibold text-white">
+                      {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </h2>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCalendarMonthOffset((m) => Math.max(0, m - 1))}
+                        disabled={calendarMonthOffset === 0}
+                        aria-label="Previous month"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/35 text-white disabled:opacity-40"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCalendarMonthOffset((m) => m + 1)}
+                        aria-label="Next month"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/35 text-white"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[#c5cae3] mb-1.5">
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                      <span key={d}>{d}</span>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: firstDayWeekday }).map((_, i) => (
+                      <span key={`empty-${i}`} />
+                    ))}
+                    {monthDays.map((dateStr) => {
+                      const isPast = dateStr < todayStr;
+                      const isBooked = selectedVenue.bookedDates.includes(dateStr);
+                      const isPending = pendingDates.has(dateStr);
+                      const isSelected = chosenDate === dateStr;
+                      const disabled = isPast || isBooked || isPending;
+
+                      return (
+                        <button
+                          key={dateStr}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => {
+                            setChosenDate(dateStr);
+                            setCheckoutOpen(true);
+                            setBookingFeedback(null);
+                          }}
+                          className={`min-h-[38px] rounded-lg font-mono-num text-xs font-medium transition-colors ${
+                            isSelected
+                              ? 'bg-[#F59E0B] text-[#0B0F19] font-bold ring-2 ring-[#FBBF24]'
+                              : isBooked
+                                ? 'bg-red-500/20 text-red-300 border border-red-500/30 line-through cursor-not-allowed'
+                                : isPending
+                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-not-allowed'
+                                  : isPast
+                                    ? 'text-white/25 cursor-not-allowed'
+                                    : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/30'
+                          }`}
+                        >
+                          {Number(dateStr.slice(-2))}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-[#c5cae3]">
+                    <span className="text-emerald-300">Free Date: Selectable Green</span>
+                    <span className="text-red-300">Booked: Locked Red</span>
+                    <span className="text-amber-300">Pending Proof: Amber</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[#848ab0] mb-1.5">
-                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-                    <span key={d}>{d}</span>
-                  ))}
+                {/* Owner Contact for Planning */}
+                <div className="vz-glass-well rounded-xl p-4 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                    Planning Contact
+                  </p>
+                  <p className="text-sm font-medium text-white">{selectedVenue.planningContact.name}</p>
+                  <div className="flex flex-col gap-1 text-xs text-[#c5cae3]">
+                    <span className="inline-flex items-center gap-2">
+                      <Phone className="h-3.5 w-3.5 text-[#7c5cff]" />
+                      <span className="font-mono-num">{selectedVenue.planningContact.phone}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <Mail className="h-3.5 w-3.5 text-[#7c5cff]" />
+                      <span>{selectedVenue.planningContact.email}</span>
+                    </span>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1">
-                  {Array.from({ length: firstDayWeekday }).map((_, i) => (
-                    <span key={`empty-${i}`} />
-                  ))}
-                  {monthDays.map((dateStr) => {
-                    const isPast = dateStr < todayStr;
-                    const isBooked = selectedVenue.bookedDates.includes(dateStr);
-                    const isPending = pendingDates.has(dateStr);
-                    const isSelected = chosenDate === dateStr;
-                    const disabled = isPast || isBooked || isPending;
-
-                    return (
+                {!checkoutOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutOpen(true)}
+                    className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
+                  >
+                    {chosenDate ? `Reserve ${chosenDate}` : 'Select a Date to Book'}
+                  </button>
+                ) : (
+                  <form onSubmit={submitCheckout} className="space-y-4 border-t border-white/10 pt-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-base font-semibold text-white">
+                        Reserve &amp; Checkout
+                      </h3>
                       <button
-                        key={dateStr}
                         type="button"
-                        disabled={disabled}
-                        onClick={() => {
-                          setChosenDate(dateStr);
-                          setCheckoutOpen(true);
-                          setBookingFeedback(null);
-                        }}
-                        className={`min-h-[38px] rounded-lg font-mono-num text-xs font-medium transition-colors ${
-                          isSelected
-                            ? 'bg-[#F59E0B] text-[#0B0F19] font-bold ring-2 ring-[#FBBF24]'
-                            : isBooked
-                              ? 'bg-red-500/20 text-red-300 border border-red-500/30 line-through cursor-not-allowed'
-                              : isPending
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-not-allowed'
-                                : isPast
-                                  ? 'text-white/20 cursor-not-allowed'
-                                  : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/30'
+                        onClick={() => setCheckoutOpen(false)}
+                        aria-label="Close booking form"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#c5cae3] hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] text-[#c5cae3] block mb-1">Selected Date</label>
+                        <input
+                          type="date"
+                          value={chosenDate}
+                          min={todayStr}
+                          onChange={(e) => setChosenDate(e.target.value)}
+                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white font-mono-num"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[#c5cae3] block mb-1">Guests</label>
+                        <input
+                          type="number"
+                          min={10}
+                          max={selectedVenue.capacity}
+                          value={guestCount}
+                          onChange={(e) => setGuestCount(Number(e.target.value))}
+                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white font-mono-num"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] text-[#c5cae3] block mb-1">Event Type</label>
+                        <select
+                          value={eventType}
+                          onChange={(e) => setEventType(e.target.value)}
+                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white"
+                        >
+                          {selectedVenue.eventTypes.map((et) => (
+                            <option key={et} value={et}>
+                              {et}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-[#c5cae3] block mb-1">Your Contact</label>
+                        <input
+                          type="text"
+                          value={bookerContact}
+                          onChange={(e) => setBookerContact(e.target.value)}
+                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="vz-glass-well rounded-xl border border-[#7c5cff]/35 p-4 text-xs text-[#e2e6f5]">
+                      <p className="font-semibold text-white">Secure Venue Checkout</p>
+                      <p className="mt-1">
+                        Booking charge:{' '}
+                        <span className="font-mono-num font-semibold text-[#f5c04a]">
+                          {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
+                        </span>
+                        . Your event date locks immediately upon payment confirmation.
+                      </p>
+                    </div>
+
+                    {bookingFeedback && (
+                      <p
+                        role="alert"
+                        className={`text-xs rounded-xl p-3 ${
+                          bookingFeedback.type === 'error'
+                            ? 'bg-red-500/15 text-red-300 border border-red-500/30'
+                            : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                         }`}
                       >
-                        {Number(dateStr.slice(-2))}
-                      </button>
-                    );
-                  })}
-                </div>
+                        {bookingFeedback.text}
+                      </p>
+                    )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-[#c5cae3]">
-                  <span className="text-emerald-300">Free Date: Selectable Green</span>
-                  <span className="text-red-300">Booked: Locked Red</span>
-                  <span className="text-amber-300">Pending Proof: Amber</span>
-                </div>
-              </div>
-
-              {/* Owner Contact for Planning */}
-              <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-4 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
-                  Planning Contact
-                </p>
-                <p className="text-sm font-medium text-white">{selectedVenue.planningContact.name}</p>
-                <div className="flex flex-col gap-1 text-xs text-[#c5cae3]">
-                  <span className="inline-flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5 text-[#7c5cff]" />
-                    <span className="font-mono-num">{selectedVenue.planningContact.phone}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 text-[#7c5cff]" />
-                    <span>{selectedVenue.planningContact.email}</span>
-                  </span>
-                </div>
-              </div>
-
-              {!checkoutOpen ? (
-                <button
-                  type="button"
-                  onClick={() => setCheckoutOpen(true)}
-                  className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
-                >
-                  {chosenDate ? `Reserve ${chosenDate}` : 'Select a Date to Book'}
-                </button>
-              ) : (
-                <form onSubmit={submitCheckout} className="space-y-4 border-t border-white/10 pt-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-base font-semibold text-white">
-                      Direct Payment & Proof Upload
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutOpen(false)}
-                      aria-label="Close booking form"
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#848ab0] hover:text-white"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] text-[#848ab0] block mb-1">Selected Date</label>
-                      <input
-                        type="date"
-                        value={chosenDate}
-                        min={todayStr}
-                        onChange={(e) => setChosenDate(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2 text-xs text-white font-mono-num"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-[#848ab0] block mb-1">Guests</label>
-                      <input
-                        type="number"
-                        min={10}
-                        max={selectedVenue.capacity}
-                        value={guestCount}
-                        onChange={(e) => setGuestCount(Number(e.target.value))}
-                        className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2 text-xs text-white font-mono-num"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] text-[#848ab0] block mb-1">Event Type</label>
-                      <select
-                        value={eventType}
-                        onChange={(e) => setEventType(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2 text-xs text-white"
+                    <p className="text-[11px] text-[#c5cae3] leading-relaxed">
+                      By reserving this date, you agree to the{' '}
+                      <button
+                        type="button"
+                        onClick={() => onOpenTerms?.()}
+                        className="text-[#f5c04a] hover:underline"
                       >
-                        {selectedVenue.eventTypes.map((et) => (
-                          <option key={et} value={et}>
-                            {et}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-[#848ab0] block mb-1">Your Contact</label>
-                      <input
-                        type="text"
-                        value={bookerContact}
-                        onChange={(e) => setBookerContact(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2 text-xs text-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-[#7c5cff]/30 bg-[#7c5cff]/10 p-4 text-xs text-[#c5cae3]">
-                    <p className="font-semibold text-white">Secure checkout with Paystack</p>
-                    <p className="mt-1">
-                      Pay {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)} using a supported payment method.
-                      Your date is reserved while payment is pending and confirmed only after Paystack verifies it.
+                        Venuza Terms & Conditions
+                      </button>{' '}
+                      and date-lock policy.
                     </p>
-                  </div>
 
-                  {bookingFeedback && (
-                    <p
-                      role="alert"
-                      className={`text-xs rounded-xl p-3 ${
-                        bookingFeedback.type === 'error'
-                          ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                      }`}
+                    <button
+                      type="submit"
+                      disabled={submittingBooking}
+                      className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] disabled:opacity-60 transition-colors"
                     >
-                      {bookingFeedback.text}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={submittingBooking}
-                    className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] disabled:opacity-60 transition-colors"
-                  >
-                    {submittingBooking ? 'Preparing secure checkout...' : 'Continue to secure payment'}
-                  </button>
-                </form>
-              )}
+                      {submittingBooking ? 'Preparing checkout...' : 'Continue to secure payment'}
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 

@@ -16,7 +16,9 @@ import {
 } from './server/db';
 import {
   activateOwnerRole,
+  createLocalSession,
   getAuthenticatedUserProfile,
+  hasSupabaseServerCredentials,
   requireAuth,
   requireRole,
 } from './server/auth';
@@ -46,9 +48,15 @@ function scopeDatabaseForUser(
 ) {
   if (user.roles.includes('admin')) return db;
 
+  const isLocalMode = !hasSupabaseServerCredentials();
   const ownedVenues = new Set(
     db.venues
-      .filter((venue) => venue.ownerUserId === user.id || venue.ownerId === user.id)
+      .filter(
+        (venue) =>
+          venue.ownerUserId === user.id ||
+          venue.ownerId === user.id ||
+          (isLocalMode && user.roles.includes('owner') && venue.ownerId === 'owner-demo'),
+      )
       .map((venue) => venue.id),
   );
   const visibleVenues = db.venues.filter(
@@ -187,6 +195,65 @@ async function startServer() {
     res.redirect(`/?payment=${paymentState}`);
   }));
 
+  app.get('/api/auth/config', (_req, res) => {
+    res.json({
+      authMode: hasSupabaseServerCredentials() ? 'supabase' : 'local',
+      paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
+    });
+  });
+
+  app.post('/api/auth/local-signin', (req, res) => {
+    if (hasSupabaseServerCredentials()) {
+      res.status(400).json({ error: 'Use Supabase authentication when Supabase is configured.' });
+      return;
+    }
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Provide a valid email address.' });
+      return;
+    }
+    const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : undefined;
+    const role = req.body?.role === 'owner' ? 'owner' : 'booker';
+    const session = createLocalSession({ email, fullName, role });
+    res.json(session);
+  });
+
+  app.get(['/api/auth/oauth-callback', '/api/auth/oauth-callback/'], (_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Venuza Sign In</title>
+  </head>
+  <body style="background:#0B0F19;color:#F8FAFC;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">
+    <div style="text-align:center;padding:24px;max-width:360px">
+      <p style="font-size:15px;font-weight:600;margin:0 0 8px">Completing Venuza sign-in…</p>
+      <p style="font-size:13px;color:#94A3B8;margin:0">This window will close automatically.</p>
+    </div>
+    <script>
+      (function () {
+        var payload = {
+          type: 'VENUZA_OAUTH_CALLBACK',
+          hash: window.location.hash || '',
+          search: window.location.search || ''
+        };
+        if (window.opener && !window.opener.closed) {
+          try {
+            window.opener.postMessage(payload, window.location.origin);
+          } catch (err) {
+            window.opener.postMessage(payload, '*');
+          }
+          window.close();
+          return;
+        }
+        window.location.replace('/' + (window.location.search || '') + (window.location.hash || ''));
+      })();
+    </script>
+  </body>
+</html>`);
+  });
+
   app.use('/api', requireAuth);
 
   app.get('/api/auth/me', asyncRoute(async (req, res) => {
@@ -321,7 +388,9 @@ async function startServer() {
       res.status(404).json({ error: 'Venue not found.' });
       return;
     }
-    if (!req.authUser!.roles.includes('admin') && venue.ownerUserId !== req.authUser!.id) {
+    const venueOwnerId = venue.ownerUserId || venue.ownerId;
+    const isDemoSeedEditable = !hasSupabaseServerCredentials() && venue.ownerId === 'owner-demo';
+    if (!req.authUser!.roles.includes('admin') && venueOwnerId !== req.authUser!.id && !isDemoSeedEditable) {
       res.status(403).json({ error: 'You can only update venues you own.' });
       return;
     }
@@ -466,7 +535,9 @@ async function startServer() {
       res.status(404).json({ error: 'Venue not found.' });
       return;
     }
-    if (!req.authUser!.roles.includes('admin') && venue.ownerUserId !== req.authUser!.id) {
+    const venueOwnerId = venue.ownerUserId || venue.ownerId;
+    const isDemoSeedConfirmable = !hasSupabaseServerCredentials() && venue.ownerId === 'owner-demo';
+    if (!req.authUser!.roles.includes('admin') && venueOwnerId !== req.authUser!.id && !isDemoSeedConfirmable) {
       res.status(403).json({ error: 'You can only confirm bookings for your own venues.' });
       return;
     }
@@ -518,10 +589,14 @@ async function startServer() {
       res.status(404).json({ error: 'Booking not found.' });
       return;
     }
+    const bookingBookerId = booking.bookerUserId || booking.bookerId;
+    const bookingOwnerId = booking.ownerUserId || booking.ownerId;
+    const isDemoParticipant = !hasSupabaseServerCredentials() && booking.ownerId === 'owner-demo';
     if (
       !req.authUser!.roles.includes('admin') &&
-      booking.bookerUserId !== req.authUser!.id &&
-      booking.ownerUserId !== req.authUser!.id
+      bookingBookerId !== req.authUser!.id &&
+      bookingOwnerId !== req.authUser!.id &&
+      !isDemoParticipant
     ) {
       res.status(403).json({ error: 'You are not a participant in this booking.' });
       return;
@@ -646,7 +721,8 @@ async function startServer() {
       res.status(403).json({ error: 'Only verified bookers with a confirmed booking may submit a review.' });
       return;
     }
-    if (booking.bookerUserId !== req.authUser!.id) {
+    const bookingBookerId = booking.bookerUserId || booking.bookerId;
+    if (bookingBookerId !== req.authUser!.id) {
       res.status(403).json({ error: 'You may only review your own confirmed booking.' });
       return;
     }
@@ -661,7 +737,7 @@ async function startServer() {
       venueId,
       bookingId,
       bookerName: String(bookerName || booking.bookerName),
-      rating: Math.min(5, Math.max(1, Number(rating || 5))),
+      rating: Math.min(5, Math.max(1, Math.round(Number(rating || 5)))),
       comment: String(comment || '').trim(),
       eventType: booking.eventType,
       createdAt: new Date().toISOString(),
@@ -728,6 +804,77 @@ async function startServer() {
 
     const bookingId = `bkg-${randomUUID()}`;
     const reference = `VZ-${randomUUID()}`;
+
+    if (!hasSupabaseServerCredentials() || !process.env.PAYSTACK_SECRET_KEY) {
+      const db = await loadDatabase();
+      const venue = db.venues.find((v) => v.id === String(body.venueId));
+      if (!venue) {
+        res.status(404).json({ error: 'Selected venue not found.' });
+        return;
+      }
+      const eventDate = String(body.eventDate);
+      if (venue.bookedDates.includes(eventDate)) {
+        res.status(409).json({ error: 'This date is already booked or locked on the venue calendar.' });
+        return;
+      }
+      const pendingConflict = db.bookings.some(
+        (b) =>
+          b.venueId === venue.id &&
+          b.eventDate === eventDate &&
+          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(b.status),
+      );
+      if (pendingConflict) {
+        res.status(409).json({ error: 'This date already has an active booking or pending payment.' });
+        return;
+      }
+
+      const newBooking: Booking = {
+        id: bookingId,
+        venueId: venue.id,
+        venueName: venue.name,
+        venueCity: venue.city,
+        ownerId: venue.ownerId,
+        ...(venue.ownerUserId ? { ownerUserId: venue.ownerUserId } : {}),
+        bookerId: req.authUser!.id,
+        bookerUserId: req.authUser!.id,
+        bookerName: req.authUser!.fullName || req.authUser!.email,
+        bookerContact: String(body.bookerContact || req.authUser!.phone || req.authUser!.email),
+        eventDate,
+        eventType: String(body.eventType || 'Conferences'),
+        guestCount: Math.max(1, Number(body.guestCount || 100)),
+        amount: venue.bookingCharge,
+        currency: venue.currency,
+        paymentMethod: 'paystack',
+        paymentReference: reference,
+        proofImage: '',
+        proofFileName: '',
+        status: 'confirmed',
+        createdAt: new Date().toISOString(),
+      };
+
+      venue.bookedDates.push(eventDate);
+      venue.bookedDates.sort();
+      db.bookings.unshift(newBooking);
+      db.notifications.unshift({
+        id: `notif-${Date.now()}`,
+        targetRole: 'booker',
+        recipientUserId: req.authUser!.id,
+        title: 'Booking confirmed & date locked',
+        message: `${venue.name} reserved for ${eventDate} (Ref: ${reference}).`,
+        channel: 'In-App',
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+      await saveDatabase(db);
+      res.status(201).json({
+        bookingId,
+        reference,
+        localConfirmed: true,
+        booking: newBooking,
+      });
+      return;
+    }
+
     const reservation = await reservePaystackBooking(
       {
         id: bookingId,
