@@ -30,11 +30,20 @@ import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
 import { AdminView, type AdminSubTab } from './components/AdminView';
 import { TermsModal, TermsPage } from './components/TermsAndConditions';
+import { SplashScreen } from './components/SplashScreen';
 
 const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make changes.';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('oauth') || params.has('payment') || window.location.pathname === '/terms') {
+      return false;
+    }
+    return true;
+  });
   const [showWelcome3D, setShowWelcome3D] = useState<boolean>(true);
   const [db, setDb] = useState<VenuzaDatabase | null>(null);
   const [loadingDb, setLoadingDb] = useState<boolean>(true);
@@ -522,6 +531,7 @@ export default function App() {
   if (showWelcome3D || !user) {
     return (
       <>
+        {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
         <Welcome3DExperience
           onEnterWorkspace={handleEnterWorkspace}
           onEnterDemo={handleEnterDemo}

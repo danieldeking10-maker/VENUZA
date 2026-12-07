@@ -72,9 +72,9 @@
         ]
       },
       "bookedDates": [
-        "2026-12-05",
-        "2026-12-09",
-        "2026-12-14"
+        "2026-12-10",
+        "2026-12-14",
+        "2026-12-19"
       ],
       "status": "approved",
       "botReport": {
@@ -175,8 +175,8 @@
         ]
       },
       "bookedDates": [
-        "2026-12-04",
-        "2026-12-11"
+        "2026-12-09",
+        "2026-12-16"
       ],
       "status": "approved",
       "botReport": {
@@ -277,8 +277,8 @@
         ]
       },
       "bookedDates": [
-        "2026-12-07",
-        "2026-12-16"
+        "2026-12-12",
+        "2026-12-21"
       ],
       "status": "approved",
       "botReport": {
@@ -379,8 +379,8 @@
         ]
       },
       "bookedDates": [
-        "2026-12-06",
-        "2026-12-12"
+        "2026-12-11",
+        "2026-12-17"
       ],
       "status": "approved",
       "botReport": {
@@ -481,8 +481,8 @@
         ]
       },
       "bookedDates": [
-        "2026-12-08",
-        "2026-12-13"
+        "2026-12-13",
+        "2026-12-18"
       ],
       "status": "approved",
       "botReport": {
@@ -609,13 +609,13 @@
             "detail": "No duplicate centre found in Takoradi."
           }
         ],
-        "checkedAt": "2026-12-02T05:22:50.376Z"
+        "checkedAt": "2026-12-07T02:52:54.936Z"
       },
       "rating": 0,
       "reviewCount": 0,
       "ownerId": "owner-demo",
       "ownerName": "Kojo Quayson",
-      "createdAt": "2026-12-02T05:22:50.376Z"
+      "createdAt": "2026-12-07T02:52:54.936Z"
     }
   ],
   "bookings": [
@@ -628,7 +628,7 @@
       "bookerId": "booker-demo",
       "bookerName": "Efua Darko",
       "bookerContact": "+233 24 771 3309",
-      "eventDate": "2026-12-05",
+      "eventDate": "2026-12-10",
       "eventType": "Corporate Summit",
       "guestCount": 650,
       "amount": 18500,
@@ -649,7 +649,7 @@
       "bookerId": "booker-demo-2",
       "bookerName": "Samuel Tetteh",
       "bookerContact": "samuel@afrotech.org",
-      "eventDate": "2026-12-18",
+      "eventDate": "2026-12-23",
       "eventType": "Conference",
       "guestCount": 900,
       "amount": 18500,
@@ -659,7 +659,7 @@
       "proofImage": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22420%22%20height%3D%22240%22%20viewBox%3D%220%200%20420%20240%22%3E%0A%20%20%20%20%20%20%3Crect%20width%3D%22420%22%20height%3D%22240%22%20rx%3D%2216%22%20fill%3D%22%230f1229%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%22388%22%20height%3D%22208%22%20rx%3D%2212%22%20fill%3D%22%23171b3a%22%20stroke%3D%22%23f5c04a%22%20stroke-opacity%3D%220.4%22%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%2254%22%20fill%3D%22%23f5c04a%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22700%22%3EMTN%20MOMO%20TRANSFER%20RECEIPT%3C%2Ftext%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%2288%22%20fill%3D%22%23ffffff%22%20font-family%3D%22monospace%22%20font-size%3D%2213%22%3ETXN%20ID%3A%20MM-2026-884012%3C%2Ftext%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%22116%22%20fill%3D%22%23c5cae3%22%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%3ERecipient%3A%20Aurum%20Grand%20Dome%20(AURUM)%3C%2Ftext%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%22144%22%20fill%3D%22%23c5cae3%22%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%3EAmount%20Paid%3A%20GHS%2018%2C500.00%3C%2Ftext%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%22172%22%20fill%3D%22%23f5c04a%22%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22600%22%3EStatus%3A%20Awaiting%20Owner%20Verification%3C%2Ftext%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D%2236%22%20y%3D%22202%22%20fill%3D%22%23848ab0%22%20font-family%3D%22monospace%22%20font-size%3D%2211%22%3EVerified%20Electronic%20Payment%20Slip%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fsvg%3E",
       "proofFileName": "afrotech-deposit-slip.png",
       "status": "payment_uploaded",
-      "createdAt": "2026-12-02T05:22:50.376Z"
+      "createdAt": "2026-12-07T02:52:54.936Z"
     },
     {
       "id": "bkg-103",
@@ -670,7 +670,7 @@
       "bookerId": "booker-demo",
       "bookerName": "Kofi Annan-Forson",
       "bookerContact": "+233 20 812 4401",
-      "eventDate": "2026-12-04",
+      "eventDate": "2026-12-09",
       "eventType": "Product Launch",
       "guestCount": 320,
       "amount": 12000,
@@ -691,7 +691,7 @@
       "bookerId": "booker-demo-3",
       "bookerName": "Folake Adeola",
       "bookerContact": "folake@lagosfounders.ng",
-      "eventDate": "2026-12-12",
+      "eventDate": "2026-12-17",
       "eventType": "Shows",
       "guestCount": 420,
       "amount": 3800000,
@@ -712,7 +712,7 @@
       "bookerId": "booker-demo-4",
       "bookerName": "Dr. Helena Wright",
       "bookerContact": "h.wright@atlanticpolicy.org.uk",
-      "eventDate": "2026-12-08",
+      "eventDate": "2026-12-13",
       "eventType": "Conferences",
       "guestCount": 380,
       "amount": 6400,
@@ -761,7 +761,7 @@
       "venueId": "ven-accra-osu-pavilion",
       "bookingId": "bkg-past-2",
       "bookerName": "Akosua Mensah",
-      "rating": 4.8,
+      "rating": 5,
       "comment": "Climate control held steady even with 400 guests at midday, and the dedicated fiber uplink handled our global livestream without a single drop.",
       "eventType": "Conferences",
       "createdAt": "2026-10-21T16:45:00Z"
@@ -771,7 +771,7 @@
       "venueId": "ven-kumasi-royal",
       "bookingId": "bkg-past-4",
       "bookerName": "Osei-Tutu Agyeman",
-      "rating": 4.8,
+      "rating": 5,
       "comment": "Warm oak acoustics gave our live orchestral showcase remarkable clarity. The outdoor marquee lawn handled VIP dining for 500 guests with ease.",
       "eventType": "Shows",
       "createdAt": "2026-11-05T20:15:00Z"
@@ -781,7 +781,7 @@
       "venueId": "ven-kumasi-royal",
       "bookingId": "bkg-past-5",
       "bookerName": "Maame Serwaa Boateng",
-      "rating": 4.7,
+      "rating": 4,
       "comment": "Nana Yaw and the operations crew coordinated security, stage rigging, and broadcast booths like clockwork.",
       "eventType": "Conferences",
       "createdAt": "2026-10-19T13:30:00Z"
@@ -801,7 +801,7 @@
       "venueId": "ven-lagos-eko-sky",
       "bookingId": "bkg-past-6",
       "bookerName": "Chidi Nwosu",
-      "rating": 4.9,
+      "rating": 5,
       "comment": "VIP lounge pods and in-house sound engineer made our album listening showcase feel like a world-class production.",
       "eventType": "Parties",
       "createdAt": "2026-11-01T23:15:00Z"
@@ -821,7 +821,7 @@
       "venueId": "ven-london-meridian",
       "bookingId": "bkg-past-7",
       "bookerName": "Oliver Pemberton",
-      "rating": 4.9,
+      "rating": 5,
       "comment": "From the Kensington limestone portico to the candlelit botanical dining hall, every detail felt timeless.",
       "eventType": "Weddings",
       "createdAt": "2026-10-14T19:40:00Z"
@@ -835,7 +835,7 @@
       "message": "Samuel Tetteh uploaded MTN MoMo receipt MM-2026-884012 for Aurum Grand Dome.",
       "channel": "In-App",
       "read": false,
-      "createdAt": "2026-12-02T05:22:50.376Z"
+      "createdAt": "2026-12-07T02:52:54.936Z"
     },
     {
       "id": "notif-2",
@@ -844,7 +844,7 @@
       "message": "Sekondi Harbour Convention Hall passed 4/4 verification checks and awaits approval.",
       "channel": "In-App",
       "read": false,
-      "createdAt": "2026-12-02T05:22:50.376Z"
+      "createdAt": "2026-12-07T02:52:54.936Z"
     },
     {
       "id": "notif-3",
@@ -872,7 +872,7 @@
       "action": "PRE_CHECK_PASSED",
       "target": "Sekondi Harbour Convention Hall",
       "detail": "4/4 integrity checks passed; recommended for admin approval.",
-      "createdAt": "2026-12-02T05:22:50.376Z"
+      "createdAt": "2026-12-07T02:52:54.936Z"
     },
     {
       "id": "aud-2",
@@ -897,7 +897,7 @@
       "plan": "standard_trial",
       "trialDaysRemaining": 14,
       "status": "trialing",
-      "nextBillingDate": "2026-12-16"
+      "nextBillingDate": "2026-12-21"
     }
   ]
 }

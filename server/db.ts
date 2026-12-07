@@ -810,7 +810,7 @@ function createSeedDatabase(): VenuzaDatabase {
       venueId: 'ven-accra-osu-pavilion',
       bookingId: 'bkg-past-2',
       bookerName: 'Akosua Mensah',
-      rating: 4.8,
+      rating: 5,
       comment:
         'Climate control held steady even with 400 guests at midday, and the dedicated fiber uplink handled our global livestream without a single drop.',
       eventType: 'Conferences',
@@ -821,7 +821,7 @@ function createSeedDatabase(): VenuzaDatabase {
       venueId: 'ven-kumasi-royal',
       bookingId: 'bkg-past-4',
       bookerName: 'Osei-Tutu Agyeman',
-      rating: 4.8,
+      rating: 5,
       comment:
         'Warm oak acoustics gave our live orchestral showcase remarkable clarity. The outdoor marquee lawn handled VIP dining for 500 guests with ease.',
       eventType: 'Shows',
@@ -832,7 +832,7 @@ function createSeedDatabase(): VenuzaDatabase {
       venueId: 'ven-kumasi-royal',
       bookingId: 'bkg-past-5',
       bookerName: 'Maame Serwaa Boateng',
-      rating: 4.7,
+      rating: 4,
       comment:
         'Nana Yaw and the operations crew coordinated security, stage rigging, and broadcast booths like clockwork.',
       eventType: 'Conferences',
@@ -854,7 +854,7 @@ function createSeedDatabase(): VenuzaDatabase {
       venueId: 'ven-lagos-eko-sky',
       bookingId: 'bkg-past-6',
       bookerName: 'Chidi Nwosu',
-      rating: 4.9,
+      rating: 5,
       comment:
         'VIP lounge pods and in-house sound engineer made our album listening showcase feel like a world-class production.',
       eventType: 'Parties',
@@ -876,7 +876,7 @@ function createSeedDatabase(): VenuzaDatabase {
       venueId: 'ven-london-meridian',
       bookingId: 'bkg-past-7',
       bookerName: 'Oliver Pemberton',
-      rating: 4.9,
+      rating: 5,
       comment:
         'From the Kensington limestone portico to the candlelit botanical dining hall, every detail felt timeless.',
       eventType: 'Weddings',
@@ -983,6 +983,29 @@ function loadLocalDatabase(): VenuzaDatabase {
   return JSON.parse(raw) as VenuzaDatabase;
 }
 
+async function upsertWithOptionalColumns(
+  supabase: SupabaseClient,
+  table: string,
+  rows: Array<Record<string, unknown>>,
+  onConflict: string,
+  optionalColumns: string[],
+  operation: string,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const result = await supabase.from(table).upsert(rows, { onConflict });
+  if (result.error?.code === 'PGRST204' && optionalColumns.length > 0) {
+    const stripped = rows.map((row) => {
+      const copy = { ...row };
+      for (const col of optionalColumns) delete copy[col];
+      return copy;
+    });
+    const retry = await supabase.from(table).upsert(stripped, { onConflict });
+    assertSupabaseSuccess(operation, retry);
+    return;
+  }
+  assertSupabaseSuccess(operation, result);
+}
+
 async function saveSupabaseDatabase(
   supabase: SupabaseClient,
   db: VenuzaDatabase,
@@ -1017,10 +1040,14 @@ async function saveSupabaseDatabase(
     owner_name: venue.ownerName,
     created_at: venue.createdAt,
   }));
-  if (venueRows.length > 0) {
-    const result = await supabase.from('venues').upsert(venueRows, { onConflict: 'id' });
-    assertSupabaseSuccess('venue save', result);
-  }
+  await upsertWithOptionalColumns(
+    supabase,
+    'venues',
+    venueRows,
+    'id',
+    ['owner_user_id'],
+    'venue save',
+  );
 
   const bookedDateRows = db.venues.flatMap((venue) =>
     venue.bookedDates.map((eventDate) => {
@@ -1037,12 +1064,14 @@ async function saveSupabaseDatabase(
       };
     }),
   );
-  if (bookedDateRows.length > 0) {
-    const result = await supabase
-      .from('venue_booked_dates')
-      .upsert(bookedDateRows, { onConflict: 'venue_id,event_date' });
-    assertSupabaseSuccess('booked-date save', result);
-  }
+  await upsertWithOptionalColumns(
+    supabase,
+    'venue_booked_dates',
+    bookedDateRows,
+    'venue_id,event_date',
+    ['source_booking_id'],
+    'booked-date save',
+  );
   for (const venue of db.venues) {
     const cleanupResult = venue.bookedDates.length > 0
       ? await supabase
@@ -1079,10 +1108,14 @@ async function saveSupabaseDatabase(
     resolution_note: booking.resolutionNote ?? null,
     created_at: booking.createdAt,
   }));
-  if (bookingRows.length > 0) {
-    const result = await supabase.from('bookings').upsert(bookingRows, { onConflict: 'id' });
-    assertSupabaseSuccess('booking save', result);
-  }
+  await upsertWithOptionalColumns(
+    supabase,
+    'bookings',
+    bookingRows,
+    'id',
+    ['owner_user_id', 'booker_user_id'],
+    'booking save',
+  );
 
   const reviewRows = db.reviews.map((review) => ({
     id: review.id,
@@ -1111,12 +1144,14 @@ async function saveSupabaseDatabase(
     is_read: notification.read,
     created_at: notification.createdAt,
   }));
-  if (notificationRows.length > 0) {
-    const result = await supabase
-      .from('app_notifications')
-      .upsert(notificationRows, { onConflict: 'id' });
-    assertSupabaseSuccess('notification save', result);
-  }
+  await upsertWithOptionalColumns(
+    supabase,
+    'app_notifications',
+    notificationRows,
+    'id',
+    ['recipient_user_id'],
+    'notification save',
+  );
 
   const auditRows = db.auditLogs.map((entry) => ({
     id: entry.id,
