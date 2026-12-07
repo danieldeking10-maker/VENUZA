@@ -48,6 +48,7 @@ export default function App() {
       hash.includes('access_token=')
     );
   });
+  const [mountWelcomeScene, setMountWelcomeScene] = useState<boolean>(() => !showSplash);
   const [showWelcome3D, setShowWelcome3D] = useState<boolean>(true);
   const [db, setDb] = useState<VenuzaDatabase | null>(null);
   const [loadingDb, setLoadingDb] = useState<boolean>(true);
@@ -534,23 +535,33 @@ export default function App() {
   // ============================================================================
   if (showWelcome3D || !user) {
     return (
-      <>
-        {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
-        <Welcome3DExperience
-          onEnterWorkspace={handleEnterWorkspace}
-          onEnterDemo={handleEnterDemo}
-          activeUser={user}
-          onReturnToWorkspace={() => setShowWelcome3D(false)}
-          initialAuthError={apiError}
-          onClearAuthError={() => setApiError('')}
-          onOpenTerms={openTermsModal}
-        />
+      <div className="min-h-screen bg-[#0D1B2A]">
+        {showSplash && (
+          <SplashScreen
+            onExiting={() => setMountWelcomeScene(true)}
+            onComplete={() => {
+              setMountWelcomeScene(true);
+              setShowSplash(false);
+            }}
+          />
+        )}
+        {mountWelcomeScene && (
+          <Welcome3DExperience
+            onEnterWorkspace={handleEnterWorkspace}
+            onEnterDemo={handleEnterDemo}
+            activeUser={user}
+            onReturnToWorkspace={() => setShowWelcome3D(false)}
+            initialAuthError={apiError}
+            onClearAuthError={() => setApiError('')}
+            onOpenTerms={openTermsModal}
+          />
+        )}
         <TermsModal
           open={termsModal.open}
           onClose={closeTermsModal}
           onAccept={termsModal.onAccept}
         />
-      </>
+      </div>
     );
   }
 
