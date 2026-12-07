@@ -48,7 +48,7 @@ interface BookerViewProps {
     rating: number;
     comment: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  onOpenTerms?: () => void;
+  onOpenTerms?: (onAccept?: () => void) => void;
 }
 
 function getDaysForMonth(year: number, monthIndex: number): string[] {
@@ -100,6 +100,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
   const [eventType, setEventType] = useState<string>('Conferences');
   const [guestCount, setGuestCount] = useState<number>(250);
   const [bookerContact, setBookerContact] = useState<string>(user.identifier || '+233 24 555 0199');
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
   const [bookingFeedback, setBookingFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [submittingBooking, setSubmittingBooking] = useState<boolean>(false);
 
@@ -198,6 +199,14 @@ export const BookerView: React.FC<BookerViewProps> = ({
     if (!selectedVenue) return;
     if (!chosenDate) {
       setBookingFeedback({ type: 'error', text: 'Select an available date on the calendar first.' });
+      return;
+    }
+    if (!termsAccepted) {
+      setBookingFeedback({
+        type: 'error',
+        text: 'Please agree to the Venuza Terms & Conditions before reserving this date.',
+      });
+      document.getElementById('vz-booker-terms')?.focus();
       return;
     }
     setSubmittingBooking(true);
@@ -386,6 +395,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
               onClick={() => {
                 setSelectedVenueId(null);
                 setCheckoutOpen(false);
+                setTermsAccepted(false);
                 setBookingFeedback(null);
               }}
               aria-label="Back to all event centres"
@@ -791,17 +801,50 @@ export const BookerView: React.FC<BookerViewProps> = ({
                       </p>
                     )}
 
-                    <p className="text-[11px] text-[#c5cae3] leading-relaxed">
-                      By reserving this date, you agree to the{' '}
-                      <button
-                        type="button"
-                        onClick={() => onOpenTerms?.()}
-                        className="text-[#f5c04a] hover:underline"
+                    <div
+                      className={`rounded-xl border p-3 transition-colors ${
+                        bookingFeedback?.type === 'error' && !termsAccepted
+                          ? 'border-red-400/60 bg-red-500/10'
+                          : 'border-white/10 bg-[#0a0b1e]/45'
+                      }`}
+                    >
+                      <label
+                        htmlFor="vz-booker-terms"
+                        className="flex items-start gap-2.5 cursor-pointer select-none min-h-[28px]"
                       >
-                        Venuza Terms & Conditions
-                      </button>{' '}
-                      and date-lock policy.
-                    </p>
+                        <input
+                          id="vz-booker-terms"
+                          type="checkbox"
+                          checked={termsAccepted}
+                          disabled={submittingBooking}
+                          onChange={(e) => {
+                            setTermsAccepted(e.target.checked);
+                            if (e.target.checked && bookingFeedback?.type === 'error') {
+                              setBookingFeedback(null);
+                            }
+                          }}
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/30 bg-[#0a0b1e] accent-[#f5c04a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c04a]"
+                        />
+                        <span className="text-xs text-[#e2e6f5] leading-relaxed">
+                          I agree to the{' '}
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.preventDefault();
+                              ev.stopPropagation();
+                              onOpenTerms?.(() => {
+                                setTermsAccepted(true);
+                                if (bookingFeedback?.type === 'error') setBookingFeedback(null);
+                              });
+                            }}
+                            className="text-[#f5c04a] hover:underline font-medium"
+                          >
+                            Venuza Terms & Conditions
+                          </button>{' '}
+                          and date-lock policy.
+                        </span>
+                      </label>
+                    </div>
 
                     <button
                       type="submit"
@@ -1101,6 +1144,8 @@ export const BookerView: React.FC<BookerViewProps> = ({
                       setSelectedVenueId(venue.id);
                       setEventType(venue.eventTypes[0] || 'Conferences');
                       setChosenDate('');
+                      setTermsAccepted(false);
+                      setBookingFeedback(null);
                     }}
                     className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
                   >

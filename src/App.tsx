@@ -41,7 +41,15 @@ export default function App() {
   const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string>('');
   const [demoActionMessage, setDemoActionMessage] = useState<string>('');
-  const [termsOpen, setTermsOpen] = useState<boolean>(false);
+  const [termsModal, setTermsModal] = useState<{ open: boolean; onAccept?: () => void }>({
+    open: false,
+  });
+  const openTermsModal = useCallback((onAccept?: () => void) => {
+    setTermsModal({ open: true, onAccept });
+  }, []);
+  const closeTermsModal = useCallback(() => {
+    setTermsModal({ open: false });
+  }, []);
   const [isTermsRoute, setIsTermsRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.location.pathname === '/terms',
   );
@@ -521,9 +529,13 @@ export default function App() {
           onReturnToWorkspace={() => setShowWelcome3D(false)}
           initialAuthError={apiError}
           onClearAuthError={() => setApiError('')}
-          onOpenTerms={() => setTermsOpen(true)}
+          onOpenTerms={openTermsModal}
         />
-        <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
+        <TermsModal
+          open={termsModal.open}
+          onClose={closeTermsModal}
+          onAccept={termsModal.onAccept}
+        />
       </>
     );
   }
@@ -895,7 +907,7 @@ export default function App() {
             activeSubTab={bookerTab}
             onCreateBooking={handleCreateBooking}
             onSubmitReview={handleSubmitReview}
-            onOpenTerms={() => setTermsOpen(true)}
+            onOpenTerms={openTermsModal}
           />
         ) : activeRole === 'owner' ? (
           <OwnerView
@@ -910,7 +922,7 @@ export default function App() {
             onConfirmBooking={handleConfirmBooking}
             onDisputeBooking={handleDisputeBooking}
             onUpdateSubscription={handleUpdateSubscription}
-            onOpenTerms={() => setTermsOpen(true)}
+            onOpenTerms={openTermsModal}
           />
         ) : (
           <AdminView
@@ -931,7 +943,7 @@ export default function App() {
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setTermsOpen(true)}
+              onClick={() => openTermsModal()}
               className="text-[#c5cae3] hover:text-[#f5c04a] underline underline-offset-4 transition-colors"
             >
               Terms & Conditions
@@ -940,7 +952,11 @@ export default function App() {
         </div>
       </footer>
 
-      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
+      <TermsModal
+        open={termsModal.open}
+        onClose={closeTermsModal}
+        onAccept={termsModal.onAccept}
+      />
 
       {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% Viewport Height) */}
       <nav

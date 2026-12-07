@@ -52,7 +52,7 @@ interface Welcome3DExperienceProps {
   onReturnToWorkspace?: () => void;
   initialAuthError?: string;
   onClearAuthError?: () => void;
-  onOpenTerms?: () => void;
+  onOpenTerms?: (onAccept?: () => void) => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -134,10 +134,12 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const [otp, setOtp] = useState('');
   const [otpVerifyType, setOtpVerifyType] = useState<'email' | 'signup'>('email');
   const [fullName, setFullName] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [formErrors, setFormErrors] = useState<{
     identifier?: string;
     fullName?: string;
     password?: string;
+    termsAccepted?: string;
   }>({});
   const [signedUser, setSignedUser] = useState<{ name: string; identifier: string }>({
     name: '',
@@ -290,6 +292,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     }
     setAuthMode(mode);
     setSelectedRole(role);
+    setTermsAccepted(false);
     setFormErrors({});
     setAuthError('');
     setAuthNotice('');
@@ -299,9 +302,22 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     setGateStage('auth');
   };
 
+  const recordTermsAgreement = () => {
+    try {
+      window.localStorage.setItem('venuza_terms_accepted_at', new Date().toISOString());
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs: { identifier?: string; fullName?: string; password?: string } = {};
+    const errs: {
+      identifier?: string;
+      fullName?: string;
+      password?: string;
+      termsAccepted?: string;
+    } = {};
     const cleanId = identifier.trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
 
@@ -314,10 +330,16 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       errs.password = 'Enter at least 6 characters for your password.';
     }
 
+    if (!termsAccepted) {
+      errs.termsAccepted = 'Please agree to the Venuza Terms & Conditions to continue.';
+    }
+
     if (Object.keys(errs).length > 0) {
       setFormErrors(errs);
       return;
     }
+
+    recordTermsAgreement();
 
     const derivedName =
       authMode === 'signup' && fullName.trim()
@@ -387,12 +409,13 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
           await completeSupabaseWorkspaceEntry(token, derivedName, false);
           return;
         } else {
+          const acceptedAt = new Date().toISOString();
           const { data, error } = await supabase.auth.signUp({
             email: cleanId,
             password,
             options: {
               emailRedirectTo: `${window.location.origin}/`,
-              data: { full_name: derivedName },
+              data: { full_name: derivedName, terms_accepted_at: acceptedAt },
             },
           });
           if (error) throw error;
@@ -408,12 +431,16 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         }
       }
 
+      const acceptedAt = new Date().toISOString();
       const { error } = await supabase.auth.signInWithOtp({
         email: cleanId,
         options: {
           shouldCreateUser: true,
           emailRedirectTo: `${window.location.origin}/`,
-          ...(authMode === 'signup' ? { data: { full_name: derivedName } } : {}),
+          data: {
+            ...(authMode === 'signup' ? { full_name: derivedName } : {}),
+            terms_accepted_at: acceptedAt,
+          },
         },
       });
       if (error) throw error;
@@ -434,12 +461,23 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   };
 
   const handleGoogleSignIn = async () => {
+    if (!termsAccepted) {
+      setFormErrors((prev) => ({
+        ...prev,
+        termsAccepted: 'Please agree to the Venuza Terms & Conditions before continuing with Google.',
+      }));
+      setAuthError('Please agree to the Venuza Terms & Conditions to continue.');
+      document.getElementById('vz-auth-terms')?.focus();
+      return;
+    }
+
     const sbClient = supabase;
     if (!sbClient) {
       setAuthError('Supabase browser configuration is missing.');
       return;
     }
 
+    recordTermsAgreement();
     setAuthBusy(true);
     setAuthError('');
     setAuthNotice('');
@@ -1246,17 +1284,57 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
                 {authError && <p role="alert" className="text-xs text-red-300">{authError}</p>}
 
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  By continuing, you agree to the{' '}
-                  <button
-                    type="button"
-                    onClick={() => onOpenTerms?.()}
-                    className="text-[#F59E0B] hover:text-[#FBBF24] underline underline-offset-2"
+                <div
+                  className={`rounded-xl border p-3 transition-colors ${
+                    formErrors.termsAccepted
+                      ? 'border-red-400/60 bg-red-500/10'
+                      : 'border-white/10 bg-[#0B0F19]/60'
+                  }`}
+                >
+                  <label
+                    htmlFor="vz-auth-terms"
+                    className="flex items-start gap-2.5 cursor-pointer select-none min-h-[28px]"
                   >
-                    Venuza Terms & Conditions
-                  </button>
-                  .
-                </p>
+                    <input
+                      id="vz-auth-terms"
+                      type="checkbox"
+                      checked={termsAccepted}
+                      disabled={authBusy}
+                      onChange={(e) => {
+                        setTermsAccepted(e.target.checked);
+                        if (e.target.checked) {
+                          setFormErrors((prev) => ({ ...prev, termsAccepted: undefined }));
+                          setAuthError('');
+                        }
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/30 bg-[#0B0F19] accent-[#F59E0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                    />
+                    <span className="text-xs text-slate-300 leading-relaxed">
+                      I agree to the{' '}
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.preventDefault();
+                          ev.stopPropagation();
+                          onOpenTerms?.(() => {
+                            setTermsAccepted(true);
+                            setFormErrors((prev) => ({ ...prev, termsAccepted: undefined }));
+                            setAuthError('');
+                          });
+                        }}
+                        className="text-[#F59E0B] hover:text-[#FBBF24] underline underline-offset-2 font-medium"
+                      >
+                        Venuza Terms & Conditions
+                      </button>
+                      .
+                    </span>
+                  </label>
+                  {formErrors.termsAccepted && (
+                    <p role="alert" className="mt-1.5 text-xs text-red-300">
+                      {formErrors.termsAccepted}
+                    </p>
+                  )}
+                </div>
 
                 <button
                   type="submit"

@@ -127,9 +127,16 @@ export const VENUZA_TERMS_SECTIONS: TermsSection[] = [
 interface TermsContentProps {
   onClose: () => void;
   closeLabel?: string;
+  onAccept?: () => void;
+  acceptLabel?: string;
 }
 
-const TermsBody: React.FC<TermsContentProps> = ({ onClose, closeLabel = 'Back to Venuza' }) => {
+const TermsBody: React.FC<TermsContentProps> = ({
+  onClose,
+  closeLabel = 'Back to Venuza',
+  onAccept,
+  acceptLabel = 'I Agree & Close',
+}) => {
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-8 py-8 pb-20">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
@@ -203,13 +210,37 @@ const TermsBody: React.FC<TermsContentProps> = ({ onClose, closeLabel = 'Back to
           Questions about bookings, verification, or these Terms & Conditions can be raised through your Venuza
           workspace notifications or venue planning contact desk.
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="vz-btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-xs whitespace-nowrap shrink-0"
-        >
-          Done Reading
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {onAccept ? (
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                className="vz-btn-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-xs whitespace-nowrap"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onAccept();
+                  onClose();
+                }}
+                className="vz-btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-xs whitespace-nowrap"
+              >
+                {acceptLabel}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="vz-btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-xs whitespace-nowrap"
+            >
+              Done Reading
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -218,9 +249,16 @@ const TermsBody: React.FC<TermsContentProps> = ({ onClose, closeLabel = 'Back to
 interface TermsModalProps {
   open: boolean;
   onClose: () => void;
+  onAccept?: () => void;
+  acceptLabel?: string;
 }
 
-export const TermsModal: React.FC<TermsModalProps> = ({ open, onClose }) => {
+export const TermsModal: React.FC<TermsModalProps> = ({
+  open,
+  onClose,
+  onAccept,
+  acceptLabel,
+}) => {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -255,7 +293,12 @@ export const TermsModal: React.FC<TermsModalProps> = ({ open, onClose }) => {
         </div>
       </div>
 
-      <TermsBody onClose={onClose} closeLabel="Close" />
+      <TermsBody
+        onClose={onClose}
+        closeLabel="Close"
+        onAccept={onAccept}
+        acceptLabel={acceptLabel}
+      />
     </div>
   );
 };

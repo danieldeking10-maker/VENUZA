@@ -64,7 +64,7 @@ interface OwnerViewProps {
   onConfirmBooking: (bookingId: string) => Promise<{ ok: boolean; error?: string }>;
   onDisputeBooking: (bookingId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
   onUpdateSubscription: (plan: SubscriptionPlan) => Promise<void>;
-  onOpenTerms?: () => void;
+  onOpenTerms?: (onAccept?: () => void) => void;
 }
 
 const FACILITY_OPTIONS = [
@@ -154,6 +154,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
   const [regStep, setRegStep] = useState<1 | 2 | 3 | 4>(1);
   const [botProgressStep, setBotProgressStep] = useState<number>(0);
   const [submittedBotVenue, setSubmittedBotVenue] = useState<Venue | null>(null);
+  const [regTermsAccepted, setRegTermsAccepted] = useState(false);
   const [regResult, setRegResult] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [submittingVenue, setSubmittingVenue] = useState(false);
 
@@ -237,6 +238,14 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       });
       return;
     }
+    if (!regTermsAccepted) {
+      setRegResult({
+        type: 'error',
+        text: 'Please agree to the Venuza Terms & Conditions before submitting your venue.',
+      });
+      document.getElementById('vz-owner-terms')?.focus();
+      return;
+    }
 
     const finalPhotos: VenuePhoto[] =
       regPhotos.length > 0
@@ -289,6 +298,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       setRegDesc('');
       setRegAddress('');
       setRegPhotos([]);
+      setRegTermsAccepted(false);
     }
   };
 
@@ -1034,17 +1044,50 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           )}
 
           {regStep === 4 && (
-            <p className="text-xs text-[#c5cae3]">
-              By submitting this listing, you confirm venue accuracy and agree to the{' '}
-              <button
-                type="button"
-                onClick={() => onOpenTerms?.()}
-                className="text-[#f5c04a] hover:underline"
+            <div
+              className={`rounded-xl border p-3.5 transition-colors ${
+                regResult?.type === 'error' && !regTermsAccepted
+                  ? 'border-red-400/60 bg-red-500/10'
+                  : 'border-white/10 bg-[#121432]'
+              }`}
+            >
+              <label
+                htmlFor="vz-owner-terms"
+                className="flex items-start gap-2.5 cursor-pointer select-none min-h-[28px]"
               >
-                Venuza Terms & Conditions
-              </button>
-              .
-            </p>
+                <input
+                  id="vz-owner-terms"
+                  type="checkbox"
+                  checked={regTermsAccepted}
+                  disabled={submittingVenue}
+                  onChange={(e) => {
+                    setRegTermsAccepted(e.target.checked);
+                    if (e.target.checked && regResult?.type === 'error') {
+                      setRegResult(null);
+                    }
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/30 bg-[#0a0b1e] accent-[#f5c04a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c04a]"
+                />
+                <span className="text-xs text-[#e2e6f5] leading-relaxed">
+                  I confirm these venue details and photos are accurate and agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      onOpenTerms?.(() => {
+                        setRegTermsAccepted(true);
+                        if (regResult?.type === 'error') setRegResult(null);
+                      });
+                    }}
+                    className="text-[#f5c04a] hover:underline font-medium"
+                  >
+                    Venuza Terms & Conditions
+                  </button>
+                  .
+                </span>
+              </label>
+            </div>
           )}
 
           <div className="flex items-center justify-between gap-3">
