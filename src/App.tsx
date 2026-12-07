@@ -17,19 +17,19 @@ import {
 import type {
   AuthUser,
   CurrencyCode,
-  PaymentMethod,
   SubscriptionPlan,
   UserRole,
   VenueImages,
   VenuzaDatabase,
 } from './types/venuza';
 import demoDatabase from '../data/venuza-db.json';
-import { apiFetch } from './utils/api';
+import { apiFetch, getStoredLocalToken, setStoredLocalToken } from './utils/api';
 import { supabase } from './lib/supabase';
 import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
 import { AdminView, type AdminSubTab } from './components/AdminView';
+import { TermsModal, TermsPage } from './components/TermsAndConditions';
 
 const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make changes.';
 
@@ -41,6 +41,18 @@ export default function App() {
   const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string>('');
   const [demoActionMessage, setDemoActionMessage] = useState<string>('');
+  const [termsModal, setTermsModal] = useState<{ open: boolean; onAccept?: () => void }>({
+    open: false,
+  });
+  const openTermsModal = useCallback((onAccept?: () => void) => {
+    setTermsModal({ open: true, onAccept });
+  }, []);
+  const closeTermsModal = useCallback(() => {
+    setTermsModal({ open: false });
+  }, []);
+  const [isTermsRoute, setIsTermsRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.location.pathname === '/terms',
+  );
 
   const blockDemoMutation = () => {
     if (!user?.isDemo) return false;
@@ -75,11 +87,104 @@ export default function App() {
     }
   }, [user]);
 
+  const userRef = React.useRef<AuthUser | null>(null);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const hydrateFromAccessToken = useCallback(
+    async (accessToken: string, promoteOwner = false): Promise<AuthUser> => {
+      let response = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const rawText = await response.text();
+      let profile: Record<string, unknown> = {};
+      try {
+        profile = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+      } catch {
+        profile = {};
+      }
+      if (!response.ok) {
+        throw new Error(
+          typeof profile.error === 'string'
+            ? profile.error
+            : 'Could not restore your sign-in session.',
+        );
+      }
+
+      if (promoteOwner) {
+        response = await fetch('/api/auth/become-owner', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const ownerText = await response.text();
+        let ownerProfile: Record<string, unknown> = {};
+        try {
+          ownerProfile = ownerText ? (JSON.parse(ownerText) as Record<string, unknown>) : {};
+        } catch {
+          ownerProfile = {};
+        }
+        if (!response.ok) {
+          throw new Error(
+            typeof ownerProfile.error === 'string'
+              ? ownerProfile.error
+              : 'Could not activate the owner workspace.',
+          );
+        }
+        profile = ownerProfile;
+      }
+
+      const email = typeof profile.email === 'string' ? profile.email : '';
+      const name = (typeof profile.fullName === 'string' && profile.fullName) || email || 'Venuza Member';
+      const role = (profile.role as UserRole) || 'booker';
+      const roles =
+        Array.isArray(profile.roles) && profile.roles.length > 0
+          ? (profile.roles as UserRole[])
+          : [role];
+      return {
+        id: String(profile.id || ''),
+        name,
+        identifier: email,
+        role,
+        roles,
+        avatarInitials:
+          name
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part: string) => part[0].toUpperCase())
+            .join('') || 'VZ',
+        phone: typeof profile.phone === 'string' ? profile.phone : '',
+      };
+    },
+    [],
+  );
+
   useEffect(() => {
     let active = true;
+
+    const restoreLocalSession = async () => {
+      const localToken = getStoredLocalToken();
+      if (!localToken) return false;
+      try {
+        const restored = await hydrateFromAccessToken(localToken, false);
+        if (active) {
+          setUser(restored);
+          setShowWelcome3D(false);
+        }
+        return true;
+      } catch {
+        setStoredLocalToken(null);
+        return false;
+      }
+    };
+
     if (!supabase) {
-      setLoadingAuth(false);
-      setLoadingDb(false);
+      void (async () => {
+        await restoreLocalSession();
+        if (active) setLoadingAuth(false);
+      })();
+
       return () => {
         active = false;
       };
@@ -88,53 +193,39 @@ export default function App() {
     void (async () => {
       const callbackUrl = new URL(window.location.href);
       const isGoogleCallback = callbackUrl.searchParams.get('oauth') === 'google';
-      const startOwnerWorkspace = isGoogleCallback
-        && window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+      const startOwnerWorkspace =
+        isGoogleCallback &&
+        window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
 
       if (isGoogleCallback) {
         callbackUrl.searchParams.delete('oauth');
-        window.history.replaceState({}, '', `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`);
+        window.history.replaceState(
+          {},
+          '',
+          `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`,
+        );
       }
 
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
-        if (data.session) {
-          let response = await fetch('/api/auth/me', {
-            headers: { Authorization: `Bearer ${data.session.access_token}` },
-          });
-          let profile = await response.json();
-          if (!response.ok) throw new Error(profile.error || 'Could not restore your sign-in session.');
-          if (startOwnerWorkspace) {
-            response = await fetch('/api/auth/become-owner', {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${data.session.access_token}` },
-            });
-            profile = await response.json();
-            if (!response.ok) throw new Error(profile.error || 'Could not activate the owner workspace.');
-          }
+        if (data.session?.access_token) {
+          const hydrated = await hydrateFromAccessToken(
+            data.session.access_token,
+            startOwnerWorkspace,
+          );
           if (active) {
-            const name = profile.fullName || profile.email;
-            setUser({
-              id: profile.id,
-              name,
-              identifier: profile.email,
-              role: profile.role,
-              roles: profile.roles,
-              avatarInitials: name
-                .split(' ')
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part: string) => part[0].toUpperCase())
-                .join('') || 'VZ',
-              phone: profile.phone || '',
-            });
+            setUser(hydrated);
             setShowWelcome3D(false);
           }
+        } else {
+          await restoreLocalSession();
         }
       } catch (error) {
         if (active) {
-          setApiError(error instanceof Error ? error.message : 'Could not restore your sign-in session.');
+          setApiError(
+            error instanceof Error ? error.message : 'Could not restore your sign-in session.',
+          );
           await supabase.auth.signOut();
         }
       } finally {
@@ -145,12 +236,32 @@ export default function App() {
       }
     })();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT' && active) {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT') {
         setUser(null);
         setDb(null);
         setShowWelcome3D(true);
         setLoadingDb(false);
+        return;
+      }
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token && !userRef.current) {
+        const startOwner =
+          window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+        void hydrateFromAccessToken(session.access_token, startOwner)
+          .then((hydrated) => {
+            if (!active) return;
+            window.sessionStorage.removeItem('venuza-google-owner-signup');
+            setApiError('');
+            setUser(hydrated);
+            setShowWelcome3D(false);
+          })
+          .catch((err) => {
+            if (!active) return;
+            setApiError(
+              err instanceof Error ? err.message : 'Could not load your Venuza profile.',
+            );
+          });
       }
     });
 
@@ -158,7 +269,7 @@ export default function App() {
       active = false;
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [hydrateFromAccessToken]);
 
   useEffect(() => {
     if (user) {
@@ -208,9 +319,16 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) setApiError(error.message);
+    setStoredLocalToken(null);
+    if (supabase && !user?.isDemo) {
+      const { error } = await supabase.auth.signOut();
+      if (error) setApiError(error.message);
+    }
+    setUser(null);
+    setDb(null);
+    setNotifOpen(false);
+    setShowWelcome3D(true);
+    setLoadingDb(false);
   };
   // ============================================================================
   // DATABASE MUTATION HANDLERS
@@ -232,8 +350,15 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || 'Booking failed.' };
-    window.location.assign(data.authorizationUrl);
-    return { ok: true };
+    if (data.authorizationUrl) {
+      window.location.assign(data.authorizationUrl);
+      return { ok: true };
+    }
+    if (data.localConfirmed) {
+      await fetchDatabase();
+      return { ok: true, localConfirmed: true };
+    }
+    return { ok: false, error: 'Payment initialization did not return a checkout URL.' };
   };
 
   const handleSubmitReview = async (payload: {
@@ -380,15 +505,38 @@ export default function App() {
     [roleNotifications],
   );
 
+  if (isTermsRoute) {
+    return (
+      <TermsPage
+        onBack={() => {
+          setIsTermsRoute(false);
+          window.history.replaceState({}, '', '/');
+        }}
+      />
+    );
+  }
+
   // ============================================================================
   // WELCOME 3D EXPERIENCE
   // ============================================================================
   if (showWelcome3D || !user) {
     return (
-      <Welcome3DExperience
-        onEnterWorkspace={handleEnterWorkspace}
-        onEnterDemo={handleEnterDemo}
-      />
+      <>
+        <Welcome3DExperience
+          onEnterWorkspace={handleEnterWorkspace}
+          onEnterDemo={handleEnterDemo}
+          activeUser={user}
+          onReturnToWorkspace={() => setShowWelcome3D(false)}
+          initialAuthError={apiError}
+          onClearAuthError={() => setApiError('')}
+          onOpenTerms={openTermsModal}
+        />
+        <TermsModal
+          open={termsModal.open}
+          onClose={closeTermsModal}
+          onAccept={termsModal.onAccept}
+        />
+      </>
     );
   }
 
@@ -559,8 +707,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  switchRole('owner');
-                  setOwnerTab('register');
+                  if (user.roles?.includes('owner')) {
+                    switchRole('owner');
+                    setOwnerTab('register');
+                  } else {
+                    void handleBecomeOwner();
+                  }
                 }}
                 className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
               >
@@ -595,13 +747,19 @@ export default function App() {
               [
                 { id: 'booker', label: 'Booker' },
                 { id: 'owner', label: 'Centre Owner' },
-                { id: 'admin', label: 'Admin' },
+                ...(user.roles?.includes('admin') ? ([{ id: 'admin', label: 'Admin' }] as const) : []),
               ] as const
             ).map((r) => (
               <button
                 key={r.id}
                 type="button"
-                onClick={() => switchRole(r.id)}
+                onClick={() => {
+                  if (r.id === 'owner' && !user.roles?.includes('owner')) {
+                    void handleBecomeOwner();
+                  } else {
+                    switchRole(r.id);
+                  }
+                }}
                 className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeRole === r.id
                     ? 'bg-[#f5c04a] text-[#0a0b1e]'
@@ -651,6 +809,16 @@ export default function App() {
               <UserCircle2 className="h-4 w-4 text-[#f5c04a]" />
               <span className="truncate max-w-[140px]">{user.name}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              aria-label={user.isDemo ? 'Exit demo' : 'Sign out'}
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:border-red-400/50 hover:text-red-300"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{user.isDemo ? 'Exit Demo' : 'Sign Out'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -745,6 +913,7 @@ export default function App() {
             activeSubTab={bookerTab}
             onCreateBooking={handleCreateBooking}
             onSubmitReview={handleSubmitReview}
+            onOpenTerms={openTermsModal}
           />
         ) : activeRole === 'owner' ? (
           <OwnerView
@@ -759,6 +928,7 @@ export default function App() {
             onConfirmBooking={handleConfirmBooking}
             onDisputeBooking={handleDisputeBooking}
             onUpdateSubscription={handleUpdateSubscription}
+            onOpenTerms={openTermsModal}
           />
         ) : (
           <AdminView
@@ -772,6 +942,27 @@ export default function App() {
           />
         )}
       </main>
+
+      <footer className="border-t border-white/10 bg-[#0a0b1e] pb-20 md:pb-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 text-xs text-[#848ab0]">
+          <span>© 2026 Venuza Event Centres</span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => openTermsModal()}
+              className="text-[#c5cae3] hover:text-[#f5c04a] underline underline-offset-4 transition-colors"
+            >
+              Terms & Conditions
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <TermsModal
+        open={termsModal.open}
+        onClose={closeTermsModal}
+        onAccept={termsModal.onAccept}
+      />
 
       {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% Viewport Height) */}
       <nav

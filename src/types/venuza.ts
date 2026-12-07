@@ -17,6 +17,14 @@ export type BookingStatus = 'payment_pending' | 'payment_uploaded' | 'confirmed'
 
 export type SubscriptionPlan = 'standard_trial' | 'standard' | 'super_package';
 
+export type DemoScenarioId =
+  | 'welcome_3d'
+  | 'booker_slideshow'
+  | 'booker_checkout'
+  | 'owner_register_bot'
+  | 'owner_proofs_calendar'
+  | 'admin_moderation';
+
 export interface AuthUser {
   id: string;
   name: string;

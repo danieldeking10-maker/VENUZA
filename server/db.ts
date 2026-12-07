@@ -1089,7 +1089,7 @@ async function saveSupabaseDatabase(
     venue_id: review.venueId,
     booking_id: review.bookingId,
     booker_name: review.bookerName,
-    rating: review.rating,
+    rating: Math.min(5, Math.max(1, Math.round(Number(review.rating) || 5))),
     comment: review.comment,
     event_type: review.eventType,
     created_at: review.createdAt,
@@ -1351,8 +1351,6 @@ export async function completePaystackBooking(input: {
 }
 
 export async function uploadBookingProof(userId: string, dataUrl: string): Promise<string> {
-  const supabase = getSupabaseClient();
-  if (!supabase) throw new Error('Supabase must be configured before uploading booking receipts.');
   const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) throw new Error('Receipt must be a JPEG, PNG, or WebP image.');
 
@@ -1361,6 +1359,9 @@ export async function uploadBookingProof(userId: string, dataUrl: string): Promi
   if (file.length === 0 || file.length > 5 * 1024 * 1024) {
     throw new Error('Receipt image must be smaller than 5 MB.');
   }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) return dataUrl;
 
   const extension = contentType === 'image/jpeg' ? 'jpg' : contentType.split('/')[1];
   const objectPath = `${userId}/${randomUUID()}.${extension}`;
@@ -1373,7 +1374,7 @@ export async function uploadBookingProof(userId: string, dataUrl: string): Promi
 
 export async function createBookingProofSignedUrl(objectPath: string): Promise<string> {
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error('Supabase must be configured to access booking receipts.');
+  if (!supabase) return objectPath;
   const { data, error } = await supabase.storage
     .from(PROOF_BUCKET)
     .createSignedUrl(objectPath, 60 * 15);
@@ -1383,7 +1384,7 @@ export async function createBookingProofSignedUrl(objectPath: string): Promise<s
 
 export async function deleteBookingProof(objectPath: string): Promise<void> {
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error('Supabase must be configured to remove booking receipts.');
+  if (!supabase) return;
   const { error } = await supabase.storage.from(PROOF_BUCKET).remove([objectPath]);
   if (error) throw new Error(`Could not remove receipt upload: ${error.message}`);
 }

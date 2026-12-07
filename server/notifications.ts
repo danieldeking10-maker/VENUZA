@@ -65,7 +65,12 @@ export async function dispatchExternalNotification(
           const senderId = process.env.AFRICASTALKING_SENDER_ID?.trim();
           if (senderId) body.set('from', senderId);
 
-          const response = await fetch('https://api.africastalking.com/version1/messaging', {
+          const endpoint =
+            username === 'sandbox'
+              ? 'https://api.sandbox.africastalking.com/version1/messaging'
+              : 'https://api.africastalking.com/version1/messaging';
+
+          const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
               apiKey,
