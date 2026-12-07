@@ -37,12 +37,16 @@ const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [showSplash, setShowSplash] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
+    if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
-    if (params.has('oauth') || params.has('payment') || window.location.pathname === '/terms') {
-      return false;
-    }
-    return true;
+    const hash = window.location.hash;
+    return !(
+      window.location.pathname === '/terms' ||
+      params.has('oauth') ||
+      params.has('payment') ||
+      params.has('reference') ||
+      hash.includes('access_token=')
+    );
   });
   const [showWelcome3D, setShowWelcome3D] = useState<boolean>(true);
   const [db, setDb] = useState<VenuzaDatabase | null>(null);
@@ -565,6 +569,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0a0b1e] text-white flex flex-col">
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
       {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-14 sm:h-16">
