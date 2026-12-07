@@ -334,7 +334,7 @@ export function createCurtainWallTexture(): THREE.CanvasTexture {
   const refl = ctx.createLinearGradient(0, 0, w, h);
   refl.addColorStop(0, 'rgba(148, 179, 255, 0.14)');
   refl.addColorStop(0.5, 'rgba(255, 255, 255, 0.02)');
-  refl.addColorStop(1, 'rgba(124, 92, 255, 0.08)');
+  refl.addColorStop(1, 'rgba(245, 192, 74, 0.08)');
   ctx.fillStyle = refl;
   ctx.fillRect(0, 0, w, h);
 

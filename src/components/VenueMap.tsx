@@ -40,7 +40,7 @@ export const VenueMap: React.FC<VenueMapProps> = ({
 
   return (
     <div className="rounded-2xl border border-white/10 bg-[#0d0f27] overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-white/10 bg-[#121432]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-white/10 bg-[#111827]">
         <div className="flex items-center gap-2 text-sm font-medium text-white">
           <Navigation className="h-4 w-4 text-[#f5c04a]" />
           <span>{editable ? 'Click map to position venue pin' : `${city}, ${region}`}</span>
@@ -66,7 +66,7 @@ export const VenueMap: React.FC<VenueMapProps> = ({
               <path
                 d="M 40 0 L 0 0 0 40"
                 fill="none"
-                stroke="rgba(124,92,255,0.14)"
+                stroke="rgba(245,192,74,0.14)"
                 strokeWidth="1"
               />
             </pattern>
@@ -86,7 +86,7 @@ export const VenueMap: React.FC<VenueMapProps> = ({
           <path d="M 0 118 L 600 118" stroke="rgba(245,192,74,0.22)" strokeWidth="4" />
           <path d="M 218 0 L 218 280" stroke="rgba(255,255,255,0.14)" strokeWidth="3" />
           <path d="M 380 0 L 380 280" stroke="rgba(255,255,255,0.1)" strokeWidth="2.5" />
-          <path d="M 0 230 Q 300 190 600 245" fill="none" stroke="rgba(124,92,255,0.3)" strokeWidth="3" />
+          <path d="M 0 230 Q 300 190 600 245" fill="none" stroke="rgba(245,192,74,0.3)" strokeWidth="3" />
 
           {/* District Labels */}
           <text x="52" y="72" fill="rgba(197,202,227,0.35)" fontSize="10" fontFamily="sans-serif">

@@ -17,7 +17,7 @@ const THEME_PALETTES: Record<
     bg1: '#0e102b',
     bg2: '#1f1638',
     accent: '#f5c04a',
-    secondary: '#7c5cff',
+    secondary: '#f5c04a',
     warm: '#ffdf8e',
   },
   glass_pavilion: {
@@ -67,7 +67,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
 
   if (isRealImage) {
     return (
-      <div className={`relative overflow-hidden bg-[#121432] ${className}`}>
+      <div className={`relative overflow-hidden bg-[#111827] ${className}`}>
         <img
           src={src}
           alt={`${venueName} — ${angle}`}

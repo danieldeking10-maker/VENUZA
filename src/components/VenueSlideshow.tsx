@@ -240,7 +240,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
   // DETAIL VARIANT (Single Showcase Frame OR Formally Animated Slideshow)
   // ============================================================================
   return (
-    <div className={`rounded-2xl border border-white/10 bg-[#121432] overflow-hidden ${className}`}>
+    <div className={`rounded-2xl border border-white/10 bg-[#111827] overflow-hidden ${className}`}>
       {/* Primary Stage Frame */}
       <div
         tabIndex={isMulti ? 0 : undefined}

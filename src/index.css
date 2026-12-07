@@ -6,13 +6,10 @@
   --bg-surface: #111827;
   --bg-surface-elevated: #1a2235;
   --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-gold: rgba(245, 158, 11, 0.42);
-  --border-violet: rgba(124, 92, 255, 0.42);
-  --accent-gold: #f59e0b;
-  --accent-gold-hover: #fbbf24;
-  --accent-gold-soft: rgba(245, 158, 11, 0.14);
-  --accent-violet: #7c5cff;
-  --accent-violet-soft: rgba(124, 92, 255, 0.16);
+  --border-gold: rgba(245, 192, 74, 0.42);
+  --accent-gold: #f5c04a;
+  --accent-gold-hover: #ffd166;
+  --accent-gold-soft: rgba(245, 192, 74, 0.14);
   --text-primary: #ffffff;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;

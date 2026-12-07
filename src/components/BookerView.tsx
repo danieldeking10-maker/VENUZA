@@ -245,7 +245,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
         </div>
 
         {displayBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+          <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
             <Calendar className="mx-auto h-10 w-10 text-[#f5c04a] mb-3" />
             <h2 className="font-display text-xl font-semibold text-white">No bookings yet</h2>
             <p className="mt-2 text-sm text-[#c5cae3]">
@@ -257,7 +257,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             {displayBookings.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 flex flex-col justify-between gap-4"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-4">
@@ -417,7 +417,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             />
 
             {/* Description & Facilities */}
-            <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 space-y-5">
+            <div className="rounded-2xl border border-white/10 bg-[#111827] p-6 space-y-5">
               <div>
                 <h2 className="font-display text-lg font-semibold text-white">About this centre</h2>
                 <p className="mt-2 text-sm text-[#c5cae3] leading-relaxed">{selectedVenue.description}</p>
@@ -451,7 +451,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             />
 
             {/* Verified Booker Reviews */}
-            <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 space-y-5">
+            <div className="rounded-2xl border border-white/10 bg-[#111827] p-6 space-y-5">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h2 className="font-display text-lg font-semibold text-white">
@@ -534,7 +534,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                   {reviewError && <p className="text-xs text-red-400">{reviewError}</p>}
                   <button
                     type="submit"
-                    className="min-h-[42px] rounded-xl bg-[#7c5cff] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8e72ff] transition-colors"
+                    className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
                   >
                     Publish Verified Review
                   </button>
@@ -545,7 +545,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
           {/* Right 5 Columns: Pricing, Interactive Availability Calendar, Contact & Booking */}
           <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-white/12 bg-[#121432] p-6 space-y-5">
+            <div className="rounded-2xl border border-white/12 bg-[#111827] p-6 space-y-5">
               <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
                 <div>
                   <span className="text-xs text-[#848ab0] block">Venue Booking Charge</span>
@@ -650,11 +650,11 @@ export const BookerView: React.FC<BookerViewProps> = ({
                 <p className="text-sm font-medium text-white">{selectedVenue.planningContact.name}</p>
                 <div className="flex flex-col gap-1 text-xs text-[#c5cae3]">
                   <span className="inline-flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5 text-[#7c5cff]" />
+                    <Phone className="h-3.5 w-3.5 text-[#f5c04a]" />
                     <span className="font-mono-num">{selectedVenue.planningContact.phone}</span>
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 text-[#7c5cff]" />
+                    <Mail className="h-3.5 w-3.5 text-[#f5c04a]" />
                     <span>{selectedVenue.planningContact.email}</span>
                   </span>
                 </div>
@@ -734,7 +734,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-[#7c5cff]/30 bg-[#7c5cff]/10 p-4 text-xs text-[#c5cae3]">
+                  <div className="rounded-xl border border-[#f5c04a]/30 bg-[#f5c04a]/10 p-4 text-xs text-[#c5cae3]">
                     <p className="font-semibold text-white">Secure checkout with Paystack</p>
                     <p className="mt-1">
                       Pay {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)} using a supported payment method.
@@ -777,7 +777,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-8 py-6 pb-24 space-y-6">
       {/* Discovery Toolbar */}
-      <div className="rounded-2xl border border-white/10 bg-[#121432] p-4 sm:p-6 space-y-4">
+      <div className="rounded-2xl border border-white/10 bg-[#111827] p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
@@ -957,7 +957,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
       {/* Results Grid */}
       {filteredVenues.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
           <p className="font-display text-xl font-semibold text-white">No event centres match your filters</p>
           <p className="mt-2 text-sm text-[#c5cae3]">
             Reset location or budget constraints to explore all verified centres.
@@ -988,7 +988,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             return (
               <article
                 key={venue.id}
-                className="group rounded-2xl border border-white/10 bg-[#121432] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#f5c04a]/50"
+                className="group rounded-2xl border border-white/10 bg-[#111827] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#f5c04a]/50"
               >
                 <div>
                   <VenueSlideshow
@@ -1023,7 +1023,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
                     <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5 text-xs">
                       <span className="inline-flex items-center gap-1.5 text-[#c5cae3]">
-                        <Users className="h-3.5 w-3.5 text-[#7c5cff]" />
+                        <Users className="h-3.5 w-3.5 text-[#f5c04a]" />
                         <span className="font-mono-num">{venue.capacity.toLocaleString()}</span> cap
                       </span>
                       <span className="inline-flex items-center gap-1 text-[#c5cae3]">

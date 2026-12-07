@@ -29,9 +29,8 @@ export const WELCOME_CONFIG = {
   guestCta: 'Preview the Demo',
   colors: {
     obsidian: '#0B0F19',
-    gold: '#F59E0B',
-    goldBright: '#FBBF24',
-    violet: '#7C5CFF',
+    gold: '#F5C04A',
+    goldBright: '#FFD166',
     carpet: '#4C1125',
   },
   particles: {
@@ -337,7 +336,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       className="h-full w-full flex items-center justify-center"
       style={{
         background:
-          'radial-gradient(circle at 50% 42%, rgba(245,158,11,0.22), transparent 46%), radial-gradient(circle at 75% 20%, rgba(124,92,255,0.2), transparent 42%), #0B0F19',
+          'radial-gradient(circle at 50% 42%, rgba(245,192,74,0.22), transparent 46%), radial-gradient(circle at 75% 20%, rgba(245,192,74,0.14), transparent 42%), #0B0F19',
       }}
     >
       <div className="w-72 h-72 rounded-t-full border-2 border-[#F59E0B]/40 bg-gradient-to-b from-[#F59E0B]/10 to-transparent" />
@@ -400,8 +399,14 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
               setGateStage('hero');
               setDoorsPreviewOpen(false);
             }}
-            className="font-display text-lg sm:text-xl font-bold tracking-[0.22em] text-white hover:text-[#F59E0B] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-lg sm:text-xl font-bold tracking-[0.22em] text-white hover:text-[#F59E0B] transition-colors whitespace-nowrap shrink-0"
           >
+            <img
+              src="/venuza-favicon.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 rounded-full border border-white/15 object-cover"
+            />
             {WELCOME_CONFIG.brandName}
           </button>
 
@@ -480,7 +485,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 transition={{ duration: 0.7, delay: 0.35 }}
                 className={`pointer-events-auto w-64 rounded-2xl p-4 ${glassSurface}`}
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#7C5CFF]">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#F5C04A]">
                   Double-Booking Guard
                 </p>
                 <p className="font-display text-base font-bold text-white mt-1">
@@ -580,7 +585,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
               <div className={`lg:col-start-7 lg:col-span-6 rounded-2xl p-6 sm:p-8 ${glassSurface}`}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#7C5CFF]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#F5C04A]">
                   02 · Centre Owner Studio
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -593,7 +598,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => onEnterDemo('owner')}
-                  className="mt-5 min-h-[44px] rounded-xl border border-[#7C5CFF] bg-[#7C5CFF]/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7C5CFF]/35"
+                  className="mt-5 min-h-[44px] rounded-xl border border-[#F5C04A] bg-[#F5C04A]/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F5C04A]/35"
                 >
                   Open Owner Dashboard
                 </button>
@@ -609,7 +614,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 </p>
               </div>
               <div className={`rounded-2xl p-6 ${glassSurface}`}>
-                <ShieldCheck className="h-6 w-6 text-[#7C5CFF] mb-3" />
+                <ShieldCheck className="h-6 w-6 text-[#F5C04A] mb-3" />
                 <h3 className="font-display text-lg font-semibold text-white">Bot & Admin Verification</h3>
                 <p className="mt-2 text-sm text-slate-300">
                   Every new centre undergoes automated bot validation before website admin approval.

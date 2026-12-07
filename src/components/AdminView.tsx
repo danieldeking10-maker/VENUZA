@@ -67,7 +67,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
 
         {disputedBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+          <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
             <ShieldCheck className="mx-auto h-10 w-10 text-emerald-400 mb-3" />
             <h2 className="font-display text-xl font-semibold text-white">Zero active disputes</h2>
             <p className="mt-2 text-sm text-[#c5cae3]">
@@ -79,7 +79,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {disputedBookings.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-red-500/30 bg-[#121432] p-5 space-y-4"
+                className="rounded-2xl border border-red-500/30 bg-[#111827] p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -162,7 +162,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </h1>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#121432]">
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#111827]">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-white/10 text-[#848ab0]">
               <tr>
@@ -217,7 +217,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#7c5cff]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
             Security & Compliance
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -225,7 +225,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </h1>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#121432] divide-y divide-white/10">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] divide-y divide-white/10">
           {auditLogs.map((entry) => (
             <div key={entry.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -267,7 +267,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </div>
 
       {pendingVenues.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
           <FileCheck className="mx-auto h-10 w-10 text-emerald-400 mb-3" />
           <h2 className="font-display text-xl font-semibold text-white">Approval queue clear</h2>
           <p className="mt-2 text-sm text-[#c5cae3]">
@@ -279,7 +279,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           {pendingVenues.map((venue) => (
             <div
               key={venue.id}
-              className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
+              className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
               <div className="lg:col-span-4 space-y-3">
                 <VenueSlideshow
@@ -326,7 +326,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                 {/* Verification Bot 4-Check Breakdown */}
                 <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-4 space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#7c5cff]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
                     Automated Verification Bot Pre-Check
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

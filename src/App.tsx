@@ -414,9 +414,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => setShowWelcome3D(true)}
-            className="font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
           >
-            VENUZA
+            <img
+              src="/venuza-favicon.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 rounded-full border border-white/15 object-cover"
+            />
+            <span>VENUZA</span>
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
@@ -598,7 +604,7 @@ export default function App() {
                 onClick={() => switchRole(r.id)}
                 className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeRole === r.id
-                    ? 'bg-[#7c5cff] text-white'
+                    ? 'bg-[#f5c04a] text-[#0a0b1e]'
                     : 'text-[#c5cae3] hover:text-white'
                 }`}
               >
@@ -642,7 +648,7 @@ export default function App() {
             </button>
 
             <div className="hidden sm:flex items-center gap-2 text-xs text-[#c5cae3]">
-              <UserCircle2 className="h-4 w-4 text-[#7c5cff]" />
+              <UserCircle2 className="h-4 w-4 text-[#f5c04a]" />
               <span className="truncate max-w-[140px]">{user.name}</span>
             </div>
           </div>
@@ -652,7 +658,7 @@ export default function App() {
       {/* Notifications Drawer */}
       {notifOpen && (
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-4">
-          <div className="rounded-2xl border border-[#f5c04a]/30 bg-[#121432] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#f5c04a]/30 bg-[#111827] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
                 Notifications ({activeRole})
@@ -715,7 +721,7 @@ export default function App() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 rounded-2xl border border-white/10 bg-[#121432] animate-pulse"
+                className="h-80 rounded-2xl border border-white/10 bg-[#111827] animate-pulse"
               />
             ))}
           </div>

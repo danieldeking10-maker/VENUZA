@@ -296,7 +296,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     if (submittedBotVenue) {
       return (
         <section className="mx-auto max-w-3xl px-4 sm:px-8 py-8 pb-24">
-          <div className="rounded-2xl border border-[#7c5cff]/40 bg-[#121432] p-6 sm:p-8 space-y-6">
+          <div className="rounded-2xl border border-[#f5c04a]/40 bg-[#111827] p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
@@ -309,7 +309,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   Automated integrity checks running prior to Website Admin review.
                 </p>
               </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#7c5cff]/20 text-[#a78bfa]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#f5c04a]/20 text-[#f5c04a]">
                 <Bot className="h-6 w-6" />
               </div>
             </div>
@@ -408,7 +408,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     return (
       <section className="mx-auto max-w-4xl px-4 sm:px-8 py-6 pb-24">
         <div className="mb-6">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#7c5cff]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
             Centre Owner Onboarding
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -431,7 +431,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   ? 'border-[#f5c04a] bg-[#f5c04a]/15 text-[#f5c04a]'
                   : regStep > s.id
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-white/10 bg-[#121432] text-[#848ab0]'
+                    : 'border-white/10 bg-[#111827] text-[#848ab0]'
               }`}
             >
               {s.label}
@@ -448,7 +448,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   1. Centre Name, Capacity & Description
@@ -523,7 +523,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             }
                             className={`min-h-[36px] rounded-lg px-2.5 text-xs font-medium border transition-colors ${
                               active
-                                ? 'border-[#7c5cff] bg-[#7c5cff]/25 text-white'
+                                ? 'border-[#f5c04a] bg-[#f5c04a]/25 text-white'
                                 : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3]'
                             }`}
                           >
@@ -544,7 +544,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   2. Exact Location & Map Pin
@@ -612,7 +612,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-6 space-y-4"
               >
                 <h2 className="font-display text-lg font-semibold text-white">
                   3. Booking Charge, Contact & Payment Receiving Account
@@ -715,7 +715,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 sm:p-6 space-y-5"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-6 space-y-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -729,7 +729,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <button
                     type="button"
                     onClick={loadArchitecturalSamples}
-                    className="min-h-[36px] rounded-xl border border-[#7c5cff]/50 bg-[#7c5cff]/15 px-3 text-xs font-medium text-[#c4b5fd] hover:bg-[#7c5cff]/25 transition-colors"
+                    className="min-h-[36px] rounded-xl border border-[#f5c04a]/50 bg-[#f5c04a]/15 px-3 text-xs font-medium text-[#f5c04a] hover:bg-[#f5c04a]/25 transition-colors"
                   >
                     Load 3 Architectural Samples
                   </button>
@@ -851,7 +851,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               )
                             }
                             placeholder="Slide caption..."
-                            className="w-full rounded-lg border border-white/10 bg-[#121432] px-2.5 py-1.5 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
+                            className="w-full rounded-lg border border-white/10 bg-[#111827] px-2.5 py-1.5 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
                           />
                           <div className="flex items-center justify-between gap-2">
                             <select
@@ -872,7 +872,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 )
                               }
-                              className="rounded-lg border border-white/10 bg-[#121432] px-2 py-1 text-[11px] text-[#c5cae3]"
+                              className="rounded-lg border border-white/10 bg-[#111827] px-2 py-1 text-[11px] text-[#c5cae3]"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>
@@ -1042,7 +1042,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             aria-label="Select venue calendar"
             value={activeCalendarVenue?.id || ''}
             onChange={(e) => setCalendarVenueId(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#121432] px-4 text-sm text-white"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#111827] px-4 text-sm text-white"
           >
             {ownedVenues.map((v) => (
               <option key={v.id} value={v.id}>
@@ -1053,7 +1053,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </div>
 
         {activeCalendarVenue && (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-6">
+          <div className="rounded-2xl border border-white/10 bg-[#111827] p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-white">
                 {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} —{' '}
@@ -1115,7 +1115,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </div>
 
         {ownerBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#121432] p-10 text-center text-sm text-[#c5cae3]">
+          <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center text-sm text-[#c5cae3]">
             No incoming booking proofs yet.
           </div>
         ) : (
@@ -1123,7 +1123,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             {ownerBookings.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-white/10 bg-[#121432] p-5 space-y-4"
+                className="rounded-2xl border border-white/10 bg-[#111827] p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -1253,7 +1253,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
     return (
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
               Owner Subscription
@@ -1280,8 +1280,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <div
             className={`rounded-2xl border p-6 flex flex-col justify-between ${
               subscription.plan !== 'super_package'
-                ? 'border-[#f5c04a] bg-[#121432]'
-                : 'border-white/10 bg-[#121432]'
+                ? 'border-[#f5c04a] bg-[#111827]'
+                : 'border-white/10 bg-[#111827]'
             }`}
           >
             <div>
@@ -1315,8 +1315,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <div
             className={`rounded-2xl border p-6 flex flex-col justify-between ${
               subscription.plan === 'super_package'
-                ? 'border-[#7c5cff] bg-[#16183d]'
-                : 'border-white/15 bg-[#121432]'
+                ? 'border-[#f5c04a] bg-[#1a2235]'
+                : 'border-white/15 bg-[#111827]'
             }`}
           >
             <div>
@@ -1346,7 +1346,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             <button
               type="button"
               onClick={() => onUpdateSubscription('super_package')}
-              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#7c5cff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8e72ff] transition-colors"
+              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#f5c04a] px-4 py-2.5 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
             >
               {subscription.plan === 'super_package'
                 ? 'Super Package Active'
@@ -1384,23 +1384,23 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-4">
           <span className="text-xs text-[#848ab0]">Listed Centres</span>
           <p className="font-mono-num text-2xl font-bold text-white mt-1">{ownedVenues.length}</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-4">
           <span className="text-xs text-[#848ab0]">Awaiting Proof Check</span>
           <p className="font-mono-num text-2xl font-bold text-[#f5c04a] mt-1">
             {ownerBookings.filter((b) => b.status === 'payment_uploaded').length}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-4">
           <span className="text-xs text-[#848ab0]">Confirmed Dates</span>
           <p className="font-mono-num text-2xl font-bold text-emerald-400 mt-1">
             {ownerBookings.filter((b) => b.status === 'confirmed').length}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#121432] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111827] p-4">
           <span className="text-xs text-[#848ab0]">Plan Status</span>
           <p className="text-sm font-semibold text-white mt-2">
             {subscription.plan === 'super_package'
@@ -1421,7 +1421,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           return (
             <div
               key={venue.id}
-              className="rounded-2xl border border-white/10 bg-[#121432] p-5 space-y-4"
+              className="rounded-2xl border border-white/10 bg-[#111827] p-5 space-y-4"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                 <div className="lg:col-span-3 relative">
@@ -1472,7 +1472,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <h2 className="font-display text-xl font-bold text-white">{venue.name}</h2>
 
                   <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3 text-xs text-[#c5cae3] flex items-start gap-2.5">
-                    <Bot className="h-4 w-4 text-[#7c5cff] shrink-0 mt-0.5" />
+                    <Bot className="h-4 w-4 text-[#f5c04a] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-medium text-white">
                         Verification Bot ({venue.botReport.score}%):
@@ -1525,7 +1525,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                           setEditingPhotosVenueId(venue.id);
                         }
                       }}
-                      className="text-[#a78bfa] hover:underline inline-flex items-center gap-1"
+                      className="text-[#f5c04a] hover:underline inline-flex items-center gap-1"
                     >
                       <Images className="h-3.5 w-3.5" />
                       <span>
@@ -1645,7 +1645,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 ),
                               }))
                             }
-                            className="w-full rounded-lg border border-white/10 bg-[#121432] px-2 py-1 text-[11px] text-white"
+                            className="w-full rounded-lg border border-white/10 bg-[#111827] px-2 py-1 text-[11px] text-white"
                           />
                           <div className="flex items-center justify-between gap-1">
                             <select
@@ -1666,7 +1666,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 }))
                               }
-                              className="rounded border border-white/10 bg-[#121432] px-1.5 py-0.5 text-[10px] text-[#c5cae3]"
+                              className="rounded border border-white/10 bg-[#111827] px-1.5 py-0.5 text-[10px] text-[#c5cae3]"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>
