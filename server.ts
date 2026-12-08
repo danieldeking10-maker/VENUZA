@@ -141,9 +141,8 @@ function asyncRoute(
   };
 }
 
-async function startServer() {
+export function createApiApp() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
 
   // Support uploaded base64 screenshots/photos safely up to 25mb
   app.use(express.json({
@@ -935,7 +934,13 @@ async function startServer() {
       });
   });
 
-  // Vite dev middleware or static dist
+  return app;
+}
+
+async function startServer() {
+  const PORT = Number(process.env.PORT) || 3000;
+  const app = createApiApp();
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -955,7 +960,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start Venuza server:', err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  startServer().catch((err) => {
+    console.error('Failed to start Venuza server:', err);
+    process.exit(1);
+  });
+}
