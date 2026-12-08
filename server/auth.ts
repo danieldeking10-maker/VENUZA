@@ -23,8 +23,31 @@ declare global {
 
 let adminClient: SupabaseClient<AuthDatabase> | undefined;
 
+export function getSupabaseUrl(): string | undefined {
+  return (
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    undefined
+  );
+}
+
+export function getSupabasePublishableKey(): string | undefined {
+  return (
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    undefined
+  );
+}
+
 export function hasSupabaseServerCredentials(): boolean {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 const LOCAL_TOKEN_SECRET =
@@ -140,7 +163,7 @@ function verifyLocalSessionToken(token: string): AuthenticatedUser | null {
 
 function getAdminClient() {
   if (!adminClient) {
-    const url = process.env.SUPABASE_URL;
+    const url = getSupabaseUrl();
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) {
       throw new Error('Supabase server credentials are required for authenticated API requests.');
@@ -250,11 +273,8 @@ export const requireAuth: RequestHandler = (
       return;
     }
 
-    const fallbackUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-    const fallbackKey =
-      process.env.SUPABASE_ANON_KEY ||
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.VITE_SUPABASE_ANON_KEY;
+    const fallbackUrl = getSupabaseUrl();
+    const fallbackKey = getSupabasePublishableKey();
     if (!fallbackUrl || !fallbackKey) {
       res.status(401).json({ error: 'Your session is invalid or expired. Sign in again.' });
       return;
