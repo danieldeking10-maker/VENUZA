@@ -24,7 +24,7 @@ import type {
 } from './types/venuza';
 import demoDatabase from '../data/venuza-db.json';
 import { apiFetch, getStoredLocalToken, setStoredLocalToken } from './utils/api';
-import { supabase } from './lib/supabase';
+import { ensureSupabaseClient, getSupabaseClient } from './lib/supabase';
 import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
@@ -40,12 +40,22 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash;
+    let oauthPending = false;
+    try {
+      oauthPending = window.sessionStorage.getItem('venuza-google-oauth-pending') === 'true';
+    } catch {
+      oauthPending = false;
+    }
     return !(
+      oauthPending ||
       window.location.pathname === '/terms' ||
       params.has('oauth') ||
+      params.has('code') ||
+      params.has('error') ||
       params.has('payment') ||
       params.has('reference') ||
-      hash.includes('access_token=')
+      hash.includes('access_token=') ||
+      hash.includes('error=')
     );
   });
   const [mountWelcomeScene, setMountWelcomeScene] = useState<boolean>(() => !showSplash);
@@ -106,76 +116,110 @@ export default function App() {
     userRef.current = user;
   }, [user]);
 
+  const inFlightHydrationRef = React.useRef<{
+    token: string;
+    promise: Promise<AuthUser>;
+  } | null>(null);
+
   const hydrateFromAccessToken = useCallback(
     async (accessToken: string, promoteOwner = false): Promise<AuthUser> => {
-      let response = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const rawText = await response.text();
-      let profile: Record<string, unknown> = {};
-      try {
-        profile = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
-      } catch {
-        profile = {};
-      }
-      if (!response.ok) {
-        throw new Error(
-          typeof profile.error === 'string'
-            ? profile.error
-            : 'Could not restore your sign-in session.',
-        );
+      if (inFlightHydrationRef.current?.token === accessToken) {
+        return inFlightHydrationRef.current.promise;
       }
 
-      if (promoteOwner) {
-        response = await fetch('/api/auth/become-owner', {
-          method: 'POST',
+      const promise = (async (): Promise<AuthUser> => {
+        let response = await fetch('/api/auth/me', {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
-        const ownerText = await response.text();
-        let ownerProfile: Record<string, unknown> = {};
+        const rawText = await response.text();
+        let profile: Record<string, unknown> = {};
         try {
-          ownerProfile = ownerText ? (JSON.parse(ownerText) as Record<string, unknown>) : {};
+          profile = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
         } catch {
-          ownerProfile = {};
+          profile = {};
         }
         if (!response.ok) {
-          throw new Error(
-            typeof ownerProfile.error === 'string'
-              ? ownerProfile.error
-              : 'Could not activate the owner workspace.',
+          const err = new Error(
+            typeof profile.error === 'string'
+              ? profile.error
+              : `Could not restore your sign-in session (HTTP ${response.status}).`,
           );
+          Object.assign(err, { status: response.status });
+          throw err;
         }
-        profile = ownerProfile;
-      }
 
-      const email = typeof profile.email === 'string' ? profile.email : '';
-      const name = (typeof profile.fullName === 'string' && profile.fullName) || email || 'Venuza Member';
-      const role = (profile.role as UserRole) || 'booker';
-      const roles =
-        Array.isArray(profile.roles) && profile.roles.length > 0
-          ? (profile.roles as UserRole[])
-          : [role];
-      return {
-        id: String(profile.id || ''),
-        name,
-        identifier: email,
-        role,
-        roles,
-        avatarInitials:
-          name
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part: string) => part[0].toUpperCase())
-            .join('') || 'VZ',
-        phone: typeof profile.phone === 'string' ? profile.phone : '',
-      };
+        if (promoteOwner) {
+          response = await fetch('/api/auth/become-owner', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          const ownerText = await response.text();
+          let ownerProfile: Record<string, unknown> = {};
+          try {
+            ownerProfile = ownerText ? (JSON.parse(ownerText) as Record<string, unknown>) : {};
+          } catch {
+            ownerProfile = {};
+          }
+          if (!response.ok) {
+            const err = new Error(
+              typeof ownerProfile.error === 'string'
+                ? ownerProfile.error
+                : `Could not activate the owner workspace (HTTP ${response.status}).`,
+            );
+            Object.assign(err, { status: response.status });
+            throw err;
+          }
+          profile = ownerProfile;
+        }
+
+        const email = typeof profile.email === 'string' ? profile.email : '';
+        const name = (typeof profile.fullName === 'string' && profile.fullName) || email || 'Venuza Member';
+        const role = (profile.role as UserRole) || 'booker';
+        const roles =
+          Array.isArray(profile.roles) && profile.roles.length > 0
+            ? (profile.roles as UserRole[])
+            : [role];
+        return {
+          id: String(profile.id || ''),
+          name,
+          identifier: email,
+          role,
+          roles,
+          avatarInitials:
+            name
+              .split(' ')
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part: string) => part[0].toUpperCase())
+              .join('') || 'VZ',
+          phone: typeof profile.phone === 'string' ? profile.phone : '',
+        };
+      })();
+
+      inFlightHydrationRef.current = { token: accessToken, promise };
+      try {
+        return await promise;
+      } finally {
+        if (inFlightHydrationRef.current?.token === accessToken) {
+          inFlightHydrationRef.current = null;
+        }
+      }
     },
     [],
   );
 
   useEffect(() => {
     let active = true;
+    let unsubscribe: (() => void) | null = null;
+
+    const clearOAuthSessionFlags = () => {
+      try {
+        window.sessionStorage.removeItem('venuza-google-oauth-pending');
+        window.sessionStorage.removeItem('venuza-google-owner-signup');
+      } catch {
+        // Ignore storage errors
+      }
+    };
 
     const restoreLocalSession = async () => {
       const localToken = getStoredLocalToken();
@@ -193,35 +237,94 @@ export default function App() {
       }
     };
 
-    if (!supabase) {
-      void (async () => {
-        await restoreLocalSession();
-        if (active) setLoadingAuth(false);
-      })();
-
-      return () => {
-        active = false;
-      };
-    }
-
     void (async () => {
-      const callbackUrl = new URL(window.location.href);
-      const isGoogleCallback = callbackUrl.searchParams.get('oauth') === 'google';
-      const startOwnerWorkspace =
-        isGoogleCallback &&
-        window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+      const currentUrl = new URL(window.location.href);
+      const searchParams = currentUrl.searchParams;
+      const hashParams = new URLSearchParams(currentUrl.hash.replace(/^#/, ''));
+      const urlOAuthError =
+        searchParams.get('error_description') ||
+        hashParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error');
 
-      if (isGoogleCallback) {
-        callbackUrl.searchParams.delete('oauth');
+      if (urlOAuthError) {
+        searchParams.delete('error');
+        searchParams.delete('error_description');
+        searchParams.delete('error_code');
+        searchParams.delete('oauth');
+        const cleanedHashParams = new URLSearchParams(hashParams);
+        cleanedHashParams.delete('error');
+        cleanedHashParams.delete('error_description');
+        cleanedHashParams.delete('error_code');
+        const remainingHash = cleanedHashParams.toString();
+        const remainingSearch = searchParams.toString();
         window.history.replaceState(
           {},
           '',
-          `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`,
+          `${currentUrl.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${remainingHash ? `#${remainingHash}` : ''}`,
         );
+        clearOAuthSessionFlags();
+        if (active) {
+          setApiError(urlOAuthError);
+          setLoadingAuth(false);
+        }
+        return;
+      }
+
+      const client = await ensureSupabaseClient();
+      if (!active) return;
+
+      if (!client) {
+        clearOAuthSessionFlags();
+        await restoreLocalSession();
+        if (active) setLoadingAuth(false);
+        return;
+      }
+
+      const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+        if (event === 'SIGNED_OUT') {
+          setUser(null);
+          setDb(null);
+          setShowWelcome3D(true);
+          setLoadingDb(false);
+          return;
+        }
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token && !userRef.current) {
+          let startOwner = false;
+          try {
+            startOwner = window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+          } catch {
+            startOwner = false;
+          }
+          void hydrateFromAccessToken(session.access_token, startOwner)
+            .then((hydrated) => {
+              if (!active) return;
+              clearOAuthSessionFlags();
+              setApiError('');
+              setUser(hydrated);
+              setShowWelcome3D(false);
+            })
+            .catch((err) => {
+              if (!active) return;
+              setApiError(
+                err instanceof Error ? err.message : 'Could not load your Venuza profile.',
+              );
+            });
+        }
+      });
+      unsubscribe = () => authListener.subscription.unsubscribe();
+
+      let startOwnerWorkspace = false;
+      try {
+        startOwnerWorkspace =
+          window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
+      } catch {
+        startOwnerWorkspace = false;
       }
 
       try {
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = await client.auth.getSession();
         if (error) throw error;
         if (data.session?.access_token) {
           const hydrated = await hydrateFromAccessToken(
@@ -229,6 +332,7 @@ export default function App() {
             startOwnerWorkspace,
           );
           if (active) {
+            setApiError('');
             setUser(hydrated);
             setShowWelcome3D(false);
           }
@@ -240,48 +344,39 @@ export default function App() {
           setApiError(
             error instanceof Error ? error.message : 'Could not restore your sign-in session.',
           );
-          await supabase.auth.signOut();
+          const status =
+            typeof error === 'object' && error !== null && 'status' in error
+              ? Number((error as { status?: unknown }).status)
+              : undefined;
+          if (status === 401) {
+            await client.auth.signOut();
+          }
         }
       } finally {
-        if (isGoogleCallback) {
-          window.sessionStorage.removeItem('venuza-google-owner-signup');
+        const postAuthUrl = new URL(window.location.href);
+        if (
+          postAuthUrl.searchParams.has('oauth') ||
+          postAuthUrl.searchParams.has('code') ||
+          postAuthUrl.hash.includes('access_token=')
+        ) {
+          postAuthUrl.searchParams.delete('oauth');
+          postAuthUrl.searchParams.delete('code');
+          const cleanHash = postAuthUrl.hash.includes('access_token=') ? '' : postAuthUrl.hash;
+          const cleanSearch = postAuthUrl.searchParams.toString();
+          window.history.replaceState(
+            {},
+            '',
+            `${postAuthUrl.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${cleanHash}`,
+          );
         }
+        clearOAuthSessionFlags();
         if (active) setLoadingAuth(false);
       }
     })();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === 'SIGNED_OUT') {
-        setUser(null);
-        setDb(null);
-        setShowWelcome3D(true);
-        setLoadingDb(false);
-        return;
-      }
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token && !userRef.current) {
-        const startOwner =
-          window.sessionStorage.getItem('venuza-google-owner-signup') === 'true';
-        void hydrateFromAccessToken(session.access_token, startOwner)
-          .then((hydrated) => {
-            if (!active) return;
-            window.sessionStorage.removeItem('venuza-google-owner-signup');
-            setApiError('');
-            setUser(hydrated);
-            setShowWelcome3D(false);
-          })
-          .catch((err) => {
-            if (!active) return;
-            setApiError(
-              err instanceof Error ? err.message : 'Could not load your Venuza profile.',
-            );
-          });
-      }
-    });
-
     return () => {
       active = false;
-      authListener.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [hydrateFromAccessToken]);
 
@@ -334,8 +429,9 @@ export default function App() {
 
   const handleSignOut = async () => {
     setStoredLocalToken(null);
-    if (supabase && !user?.isDemo) {
-      const { error } = await supabase.auth.signOut();
+    const client = getSupabaseClient();
+    if (client && !user?.isDemo) {
+      const { error } = await client.auth.signOut();
       if (error) setApiError(error.message);
     }
     setUser(null);

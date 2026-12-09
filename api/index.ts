@@ -1,7 +1,13 @@
 import type { Request, Response } from 'express';
-import { createApiApp } from '../server';
+import { createApiApp } from '../server/app';
 
 const app = createApiApp();
+
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
 
 export default function handler(req: Request, res: Response): void {
   const url = new URL(req.url || '/', 'http://localhost');

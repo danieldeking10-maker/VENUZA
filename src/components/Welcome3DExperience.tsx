@@ -16,7 +16,11 @@ import {
 } from 'lucide-react';
 import type { AuthUser, UserRole } from '../types/venuza';
 import { EventCenterEntranceScene, type SceneControlState } from './EventCenterScene';
-import { supabase } from '../lib/supabase';
+import {
+  ensureSupabaseClient,
+  fetchPublicAuthConfig,
+  getSupabaseClient,
+} from '../lib/supabase';
 import { setStoredLocalToken } from '../utils/api';
 
 // ============================================================================
@@ -125,6 +129,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [emailMethod, setEmailMethod] = useState<EmailMethod>('password');
   const [serverAuthMode, setServerAuthMode] = useState<'supabase' | 'local'>('supabase');
+  const [supabaseReady, setSupabaseReady] = useState<boolean>(() => Boolean(getSupabaseClient()));
   const [doorsPreviewOpen, setDoorsPreviewOpen] = useState<boolean>(false);
 
   // Auth form state
@@ -194,20 +199,19 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
   useEffect(() => {
     let active = true;
-    void fetch('/api/auth/config')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((cfg) => {
-        if (active && cfg && (cfg.authMode === 'local' || cfg.authMode === 'supabase')) {
-          setServerAuthMode(cfg.authMode);
-        }
-      })
-      .catch(() => {});
+    void fetchPublicAuthConfig().then((cfg) => {
+      if (!active) return;
+      if (cfg && (cfg.authMode === 'local' || cfg.authMode === 'supabase')) {
+        setServerAuthMode(cfg.authMode);
+      }
+      setSupabaseReady(Boolean(getSupabaseClient()));
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  const useSupabaseClient = Boolean(supabase && serverAuthMode === 'supabase');
+  const useSupabaseClient = Boolean(supabaseReady && serverAuthMode === 'supabase');
 
   const completeSupabaseWorkspaceEntry = async (
     accessToken: string,
@@ -345,7 +349,16 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         ? fullName.trim()
         : cleanId.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-    if (!useSupabaseClient || !supabase) {
+    const activeSupabase = getSupabaseClient();
+
+    if (!useSupabaseClient || !activeSupabase) {
+      if (serverAuthMode === 'supabase') {
+        setAuthError(
+          'Supabase public credentials (VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_ANON_KEY) are missing from this deployment.',
+        );
+        return;
+      }
+
       setAuthBusy(true);
       setAuthError('');
       setAuthNotice('');
@@ -398,7 +411,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
       if (emailMethod === 'password') {
         if (authMode === 'signin') {
-          const { data, error } = await supabase.auth.signInWithPassword({
+          const { data, error } = await activeSupabase.auth.signInWithPassword({
             email: cleanId,
             password,
           });
@@ -409,7 +422,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
           return;
         } else {
           const acceptedAt = new Date().toISOString();
-          const { data, error } = await supabase.auth.signUp({
+          const { data, error } = await activeSupabase.auth.signUp({
             email: cleanId,
             password,
             options: {
@@ -431,7 +444,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       }
 
       const acceptedAt = new Date().toISOString();
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await activeSupabase.auth.signInWithOtp({
         email: cleanId,
         options: {
           shouldCreateUser: true,
@@ -470,17 +483,18 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       return;
     }
 
-    const sbClient = supabase;
-    if (!sbClient) {
-      setAuthError('Supabase browser configuration is missing.');
-      return;
-    }
-
     recordTermsAgreement();
     setAuthBusy(true);
     setAuthError('');
     setAuthNotice('');
     setOauthFallbackUrl('');
+
+    const sbClient = getSupabaseClient() ?? (await ensureSupabaseClient());
+    if (!sbClient) {
+      setAuthError('Supabase browser configuration is missing.');
+      setAuthBusy(false);
+      return;
+    }
 
     const promoteOwner = authMode === 'signup' && selectedRole === 'owner';
     if (promoteOwner) {
@@ -493,12 +507,14 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
     if (!isInIframe) {
       try {
+        window.sessionStorage.setItem('venuza-google-oauth-pending', 'true');
         const { error } = await sbClient.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${window.location.origin}/?oauth=google` },
+          options: { redirectTo: `${window.location.origin}/` },
         });
         if (error) throw error;
       } catch (error) {
+        window.sessionStorage.removeItem('venuza-google-oauth-pending');
         window.sessionStorage.removeItem('venuza-google-owner-signup');
         setAuthError(error instanceof Error ? error.message : 'Could not sign in with Google.');
         setAuthBusy(false);
@@ -608,19 +624,20 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   };
 
   const resendOtp = async () => {
-    if (!supabase || !signedUser.identifier) return;
+    const activeSupabase = getSupabaseClient();
+    if (!activeSupabase || !signedUser.identifier) return;
     setAuthBusy(true);
     setAuthError('');
     setAuthNotice('');
     try {
       const { error } =
         otpVerifyType === 'signup'
-          ? await supabase.auth.resend({
+          ? await activeSupabase.auth.resend({
               type: 'signup',
               email: signedUser.identifier,
               options: { emailRedirectTo: `${window.location.origin}/` },
             })
-          : await supabase.auth.signInWithOtp({
+          : await activeSupabase.auth.signInWithOtp({
               email: signedUser.identifier,
               options: {
                 shouldCreateUser: true,
@@ -638,7 +655,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
   const verifyEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    const activeSupabase = getSupabaseClient();
+    if (!activeSupabase) return;
     const rawInput = otp.trim();
     if (!/^\d{6}$/.test(rawInput)) {
       setAuthError('Enter the six-digit code from your email (or click the link sent to your inbox).');
@@ -649,20 +667,20 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     setAuthError('');
     try {
       const primaryType = otpVerifyType === 'signup' ? 'signup' : 'email';
-      let { error } = await supabase.auth.verifyOtp({
+      let { error } = await activeSupabase.auth.verifyOtp({
         email: signedUser.identifier,
         token: rawInput,
         type: primaryType,
       });
       if (error && primaryType !== 'email') {
-        const fallback = await supabase.auth.verifyOtp({
+        const fallback = await activeSupabase.auth.verifyOtp({
           email: signedUser.identifier,
           token: rawInput,
           type: 'email',
         });
         error = fallback.error;
       } else if (error && primaryType === 'email') {
-        const fallback = await supabase.auth.verifyOtp({
+        const fallback = await activeSupabase.auth.verifyOtp({
           email: signedUser.identifier,
           token: rawInput,
           type: 'signup',
@@ -671,7 +689,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       }
       if (error) throw error;
 
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await activeSupabase.auth.getSession();
       if (sessionError) throw sessionError;
       const token = sessionData.session?.access_token;
       if (!token) throw new Error('Email verified, but no authenticated session was created.');

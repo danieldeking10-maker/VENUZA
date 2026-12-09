@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { ensureSupabaseClient, getSupabaseClient } from '../lib/supabase';
 
 const LOCAL_AUTH_TOKEN_KEY = 'venuza_local_auth_token';
 
@@ -23,8 +23,9 @@ export function setStoredLocalToken(token: string | null): void {
 }
 
 export async function getActiveAccessToken(): Promise<string | null> {
-  if (supabase) {
-    const { data, error } = await supabase.auth.getSession();
+  const client = getSupabaseClient() ?? (await ensureSupabaseClient());
+  if (client) {
+    const { data, error } = await client.auth.getSession();
     if (!error && data.session?.access_token) {
       return data.session.access_token;
     }

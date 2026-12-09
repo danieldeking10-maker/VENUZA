@@ -14,18 +14,21 @@ import type {
   VerifiedReview,
 } from '../src/types/venuza';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? '/tmp/venuza-data'
+  : path.resolve(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'venuza-db.json');
+const SEED_DB_PATH = path.resolve(process.cwd(), 'data', 'venuza-db.json');
 const SUPABASE_TABLE = 'venuza_app_state';
 const PROOF_BUCKET = 'booking-proofs';
 
 function getSupabaseClient(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL;
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url && !key) return null;
-  if (!url || !key) {
-    throw new Error('Both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.');
-  }
+  if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -971,16 +974,28 @@ function createSeedDatabase(): VenuzaDatabase {
 }
 
 function loadLocalDatabase(): VenuzaDatabase {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DB_PATH)) {
+      if (process.env.VERCEL && fs.existsSync(SEED_DB_PATH)) {
+        const rawSeed = fs.readFileSync(SEED_DB_PATH, 'utf-8');
+        fs.writeFileSync(DB_PATH, rawSeed, 'utf-8');
+        return JSON.parse(rawSeed) as VenuzaDatabase;
+      }
+      const seed = createSeedDatabase();
+      fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
+      return seed;
+    }
+    const raw = fs.readFileSync(DB_PATH, 'utf-8');
+    return JSON.parse(raw) as VenuzaDatabase;
+  } catch {
+    if (fs.existsSync(SEED_DB_PATH)) {
+      return JSON.parse(fs.readFileSync(SEED_DB_PATH, 'utf-8')) as VenuzaDatabase;
+    }
+    return createSeedDatabase();
   }
-  if (!fs.existsSync(DB_PATH)) {
-    const seed = createSeedDatabase();
-    fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
-    return seed;
-  }
-  const raw = fs.readFileSync(DB_PATH, 'utf-8');
-  return JSON.parse(raw) as VenuzaDatabase;
 }
 
 async function upsertWithOptionalColumns(
