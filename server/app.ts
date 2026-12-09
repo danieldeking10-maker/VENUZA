@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import { randomUUID } from 'crypto';
 import {
@@ -10,7 +9,7 @@ import {
   runVerificationBot,
   saveDatabase,
   uploadBookingProof,
-} from './db';
+} from './db.js';
 import {
   activateOwnerRole,
   createLocalSession,
@@ -20,19 +19,19 @@ import {
   hasSupabaseServerCredentials,
   requireAuth,
   requireRole,
-} from './auth';
-import { dispatchExternalNotification } from './notifications';
+} from './auth.js';
+import { dispatchExternalNotification } from './notifications.js';
 import {
   initializePaystackTransaction,
   isValidPaystackSignature,
   verifyPaystackTransaction,
-} from './paystack';
+} from './paystack.js';
 import type {
   Booking,
   SubscriptionPlan,
   Venue,
   VerifiedReview,
-} from '../src/types/venuza';
+} from '../src/types/venuza.js';
 
 interface RequestWithRawBody extends express.Request {
   rawBody?: Buffer;
@@ -927,6 +926,10 @@ export function createApiApp(): express.Express {
     }
   }));
 
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+  });
+
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('Venuza request failed:', err);
     const isUniqueConflict =
@@ -934,12 +937,16 @@ export function createApiApp(): express.Express {
       err !== null &&
       'code' in err &&
       err.code === '23505';
+    const safeDetail =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Request failed while accessing Venuza data.';
     res
       .status(isUniqueConflict ? 409 : 500)
       .json({
         error: isUniqueConflict
           ? 'A record with the same unique key already exists.'
-          : 'Request failed while accessing Venuza data.',
+          : safeDetail,
       });
   });
 

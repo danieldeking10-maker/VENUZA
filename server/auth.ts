@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { UserRole } from '../src/types/venuza';
-import type { AuthDatabase } from './auth-database.types';
+import type { UserRole } from '../src/types/venuza.js';
+import type { AuthDatabase } from './auth-database.types.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -24,16 +24,15 @@ declare global {
 let adminClient: SupabaseClient<AuthDatabase> | undefined;
 
 export function getSupabaseUrl(): string | undefined {
-  return (
+  const raw =
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    undefined
-  );
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return raw?.trim() || undefined;
 }
 
 export function getSupabasePublishableKey(): string | undefined {
-  return (
+  const raw =
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_KEY ||
@@ -41,13 +40,12 @@ export function getSupabasePublishableKey(): string | undefined {
     process.env.SUPABASE_ANON_KEY ||
     process.env.SUPABASE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    undefined
-  );
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  return raw?.trim() || undefined;
 }
 
 export function hasSupabaseServerCredentials(): boolean {
-  return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
 const LOCAL_TOKEN_SECRET =
@@ -164,7 +162,7 @@ function verifyLocalSessionToken(token: string): AuthenticatedUser | null {
 function getAdminClient() {
   if (!adminClient) {
     const url = getSupabaseUrl();
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
     if (!url || !key) {
       throw new Error('Supabase server credentials are required for authenticated API requests.');
     }

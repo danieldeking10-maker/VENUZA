@@ -12,7 +12,7 @@ import type {
   VerificationBotCheck,
   VerificationBotReport,
   VerifiedReview,
-} from '../src/types/venuza';
+} from '../src/types/venuza.js';
 
 const DATA_DIR = process.env.VERCEL
   ? '/tmp/venuza-data'
@@ -23,11 +23,12 @@ const SUPABASE_TABLE = 'venuza_app_state';
 const PROOF_BUCKET = 'booking-proofs';
 
 function getSupabaseClient(): SupabaseClient | null {
-  const url =
+  const url = (
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
