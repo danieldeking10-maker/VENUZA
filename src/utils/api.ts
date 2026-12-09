@@ -33,6 +33,29 @@ export async function getActiveAccessToken(): Promise<string | null> {
   return getStoredLocalToken();
 }
 
+export async function parseJsonSafe<T = Record<string, unknown>>(res: Response): Promise<T | null> {
+  try {
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function extractApiError(res: Response, payload: unknown, fallback: string): string {
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'error' in payload &&
+    typeof (payload as { error?: unknown }).error === 'string' &&
+    (payload as { error: string }).error.trim()
+  ) {
+    return (payload as { error: string }).error;
+  }
+  return res.status ? `${fallback} (HTTP ${res.status})` : fallback;
+}
+
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const token = await getActiveAccessToken();
   if (!token) throw new Error('Sign in to continue.');

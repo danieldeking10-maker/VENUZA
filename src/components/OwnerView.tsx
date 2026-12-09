@@ -63,7 +63,7 @@ interface OwnerViewProps {
   ) => Promise<{ ok: boolean; error?: string }>;
   onConfirmBooking: (bookingId: string) => Promise<{ ok: boolean; error?: string }>;
   onDisputeBooking: (bookingId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
-  onUpdateSubscription: (plan: SubscriptionPlan) => Promise<void>;
+  onUpdateSubscription: (plan: SubscriptionPlan) => Promise<{ ok: boolean; error?: string }>;
   onOpenTerms?: (onAccept?: () => void) => void;
 }
 
@@ -100,19 +100,32 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
   onOpenTerms,
 }) => {
   const ownedVenues = useMemo(() => {
-    const mine = venues.filter((v) => v.ownerId === user.id || v.ownerId === 'owner-demo');
-    return mine.length > 0 ? mine : venues.slice(0, 2);
-  }, [venues, user.id]);
+    const canViewSeedDemo = Boolean(user.isDemo) || user.id.startsWith('local-');
+    return venues.filter(
+      (v) =>
+        v.ownerUserId === user.id ||
+        v.ownerId === user.id ||
+        (canViewSeedDemo && v.ownerId === 'owner-demo'),
+    );
+  }, [venues, user.id, user.isDemo]);
 
   const ownedVenueIds = useMemo(() => new Set(ownedVenues.map((v) => v.id)), [ownedVenues]);
-  const ownerBookings = useMemo(
-    () => bookings.filter((b) => ownedVenueIds.has(b.venueId) || b.ownerId === 'owner-demo'),
-    [bookings, ownedVenueIds],
-  );
+  const ownerBookings = useMemo(() => {
+    const canViewSeedDemo = Boolean(user.isDemo) || user.id.startsWith('local-');
+    return bookings.filter(
+      (b) =>
+        ownedVenueIds.has(b.venueId) ||
+        b.ownerUserId === user.id ||
+        b.ownerId === user.id ||
+        (canViewSeedDemo && b.ownerId === 'owner-demo'),
+    );
+  }, [bookings, ownedVenueIds, user.id, user.isDemo]);
 
   // Price editing map
   const [priceDrafts, setPriceDrafts] = useState<Record<string, number>>({});
   const [priceSavedId, setPriceSavedId] = useState<string | null>(null);
+  const [ownerFeedback, setOwnerFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
 
   // Calendar management
   const [calendarVenueId, setCalendarVenueId] = useState<string>(ownedVenues[0]?.id || '');
@@ -1154,7 +1167,11 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       const nextDates = exists
         ? activeCalendarVenue.bookedDates.filter((d) => d !== dateStr)
         : [...activeCalendarVenue.bookedDates, dateStr].sort();
-      await onUpdateVenue(activeCalendarVenue.id, { bookedDates: nextDates });
+      setOwnerFeedback(null);
+      const res = await onUpdateVenue(activeCalendarVenue.id, { bookedDates: nextDates });
+      if (!res.ok) {
+        setOwnerFeedback({ type: 'error', text: res.error || 'Could not update availability date.' });
+      }
     };
 
     return (
@@ -1168,21 +1185,51 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               Manage Booked & Available Dates
             </h1>
           </div>
-          <select
-            aria-label="Select venue calendar"
-            value={activeCalendarVenue?.id || ''}
-            onChange={(e) => setCalendarVenueId(e.target.value)}
-            className="vz-input min-h-[44px] px-4 text-sm"
-          >
-            {ownedVenues.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name} ({v.city})
-              </option>
-            ))}
-          </select>
+          {ownedVenues.length > 0 && (
+            <select
+              aria-label="Select venue calendar"
+              value={activeCalendarVenue?.id || ''}
+              onChange={(e) => setCalendarVenueId(e.target.value)}
+              className="vz-input min-h-[44px] px-4 text-sm"
+            >
+              {ownedVenues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name} ({v.city})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
-        {activeCalendarVenue && (
+        {ownerFeedback && (
+          <div
+            role="alert"
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              ownerFeedback.type === 'error'
+                ? 'border-red-400/35 bg-red-500/15 text-red-200'
+                : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {ownerFeedback.text}
+          </div>
+        )}
+
+        {!activeCalendarVenue ? (
+          <div className="vz-card rounded-2xl p-10 text-center space-y-3">
+            <Calendar className="mx-auto h-10 w-10 text-[#f5c04a]" />
+            <h2 className="font-display text-xl font-semibold text-white">No centres registered yet</h2>
+            <p className="text-sm text-[#c5cae3]">
+              Register your event centre first to manage open and booked calendar dates.
+            </p>
+            <button
+              type="button"
+              onClick={() => onChangeSubTab('register')}
+              className="vz-btn-primary min-h-[44px] rounded-xl px-5 text-xs"
+            >
+              Register an Event Centre
+            </button>
+          </div>
+        ) : (
           <div className="vz-card rounded-2xl p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-white">
@@ -1243,6 +1290,19 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             Verify Payment Proofs & Lock Dates
           </h1>
         </div>
+
+        {ownerFeedback && (
+          <div
+            role="alert"
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              ownerFeedback.type === 'error'
+                ? 'border-red-400/35 bg-red-500/15 text-red-200'
+                : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {ownerFeedback.text}
+          </div>
+        )}
 
         {ownerBookings.length === 0 ? (
           <div className="vz-card rounded-2xl p-10 text-center text-sm text-[#c5cae3]">
@@ -1312,15 +1372,33 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <div className="flex flex-wrap gap-2.5">
                     <button
                       type="button"
-                      onClick={() => onConfirmBooking(b.id)}
-                      className="vz-btn-primary flex-1 min-h-[44px] rounded-xl px-4 py-2 text-xs"
+                      disabled={busyActionId === b.id}
+                      onClick={async () => {
+                        setBusyActionId(b.id);
+                        setOwnerFeedback(null);
+                        const res = await onConfirmBooking(b.id);
+                        setBusyActionId(null);
+                        if (!res.ok) {
+                          setOwnerFeedback({
+                            type: 'error',
+                            text: res.error || 'Could not confirm booking.',
+                          });
+                        } else {
+                          setOwnerFeedback({
+                            type: 'success',
+                            text: `Confirmed ${b.venueName} for ${b.eventDate}.`,
+                          });
+                        }
+                      }}
+                      className="vz-btn-primary flex-1 min-h-[44px] rounded-xl px-4 py-2 text-xs disabled:opacity-60"
                     >
                       Confirm Receipt & Lock Date
                     </button>
                     <button
                       type="button"
+                      disabled={busyActionId === b.id}
                       onClick={() => setDisputeBookingId(b.id)}
-                      className="min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20"
+                      className="min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
                     >
                       Flag Dispute
                     </button>
@@ -1339,15 +1417,30 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        disabled={busyActionId === b.id}
                         onClick={async () => {
-                          await onDisputeBooking(
+                          setBusyActionId(b.id);
+                          setOwnerFeedback(null);
+                          const res = await onDisputeBooking(
                             b.id,
                             disputeReason || 'Payment receipt could not be matched in statement.',
                           );
-                          setDisputeBookingId(null);
-                          setDisputeReason('');
+                          setBusyActionId(null);
+                          if (!res.ok) {
+                            setOwnerFeedback({
+                              type: 'error',
+                              text: res.error || 'Could not escalate dispute.',
+                            });
+                          } else {
+                            setDisputeBookingId(null);
+                            setDisputeReason('');
+                            setOwnerFeedback({
+                              type: 'success',
+                              text: 'Dispute escalated to Venuza administration.',
+                            });
+                          }
                         }}
-                        className="min-h-[36px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white"
+                        className="min-h-[36px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white disabled:opacity-60"
                       >
                         Escalate to Admin
                       </button>
@@ -1402,6 +1495,19 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <CreditCard className="h-8 w-8 text-[#f5c04a] shrink-0" />
         </div>
 
+        {ownerFeedback && (
+          <div
+            role="alert"
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              ownerFeedback.type === 'error'
+                ? 'border-red-400/35 bg-red-500/15 text-red-200'
+                : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {ownerFeedback.text}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Standard Plan */}
           <div
@@ -1429,8 +1535,22 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => onUpdateSubscription('standard_trial')}
-              className="mt-6 w-full min-h-[46px] rounded-xl border border-[#f5c04a] px-4 py-2.5 text-sm font-semibold text-[#f5c04a] hover:bg-[#f5c04a] hover:text-[#0a0b1e] transition-colors"
+              disabled={busyActionId === 'sub-standard'}
+              onClick={async () => {
+                setBusyActionId('sub-standard');
+                setOwnerFeedback(null);
+                const res = await onUpdateSubscription('standard_trial');
+                setBusyActionId(null);
+                if (!res.ok) {
+                  setOwnerFeedback({
+                    type: 'error',
+                    text: res.error || 'Could not update subscription plan.',
+                  });
+                } else {
+                  setOwnerFeedback({ type: 'success', text: 'Subscription updated to Standard Plan.' });
+                }
+              }}
+              className="mt-6 w-full min-h-[46px] rounded-xl border border-[#f5c04a] px-4 py-2.5 text-sm font-semibold text-[#f5c04a] hover:bg-[#f5c04a] hover:text-[#0a0b1e] transition-colors disabled:opacity-60"
             >
               {subscription.plan === 'standard_trial' ? 'Current Plan (14-Day Trial)' : 'Switch to Standard'}
             </button>
@@ -1468,8 +1588,25 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => onUpdateSubscription('super_package')}
-              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#f5c04a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#ffd166] transition-colors"
+              disabled={busyActionId === 'sub-super'}
+              onClick={async () => {
+                setBusyActionId('sub-super');
+                setOwnerFeedback(null);
+                const res = await onUpdateSubscription('super_package');
+                setBusyActionId(null);
+                if (!res.ok) {
+                  setOwnerFeedback({
+                    type: 'error',
+                    text: res.error || 'Could not activate Super Package.',
+                  });
+                } else {
+                  setOwnerFeedback({
+                    type: 'success',
+                    text: 'Super Package (15 Months) is now active.',
+                  });
+                }
+              }}
+              className="mt-6 w-full min-h-[46px] rounded-xl bg-[#f5c04a] px-4 py-2.5 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors disabled:opacity-60"
             >
               {subscription.plan === 'super_package'
                 ? 'Super Package Active'
@@ -1533,7 +1670,39 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </div>
       </div>
 
+      {ownerFeedback && (
+        <div
+          role="alert"
+          className={`rounded-xl border px-4 py-3 text-xs ${
+            ownerFeedback.type === 'error'
+              ? 'border-red-400/35 bg-red-500/15 text-red-200'
+              : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+          }`}
+        >
+          {ownerFeedback.text}
+        </div>
+      )}
+
       {/* Venues List with Live Price Editor, Photo Manager & Verification Bot Status */}
+      {ownedVenues.length === 0 ? (
+        <div className="vz-card rounded-2xl p-10 text-center space-y-3">
+          <Bot className="mx-auto h-10 w-10 text-[#f5c04a]" />
+          <h2 className="font-display text-xl font-semibold text-white">
+            No event centres listed under your account yet
+          </h2>
+          <p className="text-sm text-[#c5cae3] max-w-md mx-auto">
+            Register your first event centre to configure daily rates, availability calendars, and payment verification.
+          </p>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('register')}
+            className="vz-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 text-xs"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Register an Event Centre</span>
+          </button>
+        </div>
+      ) : (
       <div className="space-y-4">
         {ownedVenues.map((venue) => {
           const draftPrice = priceDrafts[venue.id] ?? venue.bookingCharge;
@@ -1621,12 +1790,23 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     />
                     <button
                       type="button"
+                      disabled={busyActionId === `price-${venue.id}`}
                       onClick={async () => {
-                        await onUpdateVenue(venue.id, { bookingCharge: draftPrice });
+                        setBusyActionId(`price-${venue.id}`);
+                        setOwnerFeedback(null);
+                        const res = await onUpdateVenue(venue.id, { bookingCharge: draftPrice });
+                        setBusyActionId(null);
+                        if (!res.ok) {
+                          setOwnerFeedback({
+                            type: 'error',
+                            text: res.error || 'Could not update booking charge.',
+                          });
+                          return;
+                        }
                         setPriceSavedId(venue.id);
                         setTimeout(() => setPriceSavedId(null), 2000);
                       }}
-                      className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0"
+                      className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
                     >
                       {priceSavedId === venue.id ? 'Saved' : 'Update'}
                     </button>
@@ -1702,14 +1882,25 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       </label>
                       <button
                         type="button"
+                        disabled={busyActionId === `gallery-${venue.id}`}
                         onClick={async () => {
-                          await onUpdateVenue(venue.id, {
+                          setBusyActionId(`gallery-${venue.id}`);
+                          setOwnerFeedback(null);
+                          const res = await onUpdateVenue(venue.id, {
                             images: buildVenueImagesFromPhotos(draftPhotos, venue.visualTheme),
                           });
+                          setBusyActionId(null);
+                          if (!res.ok) {
+                            setOwnerFeedback({
+                              type: 'error',
+                              text: res.error || 'Could not save venue gallery.',
+                            });
+                            return;
+                          }
                           setGallerySavedId(venue.id);
                           setTimeout(() => setGallerySavedId(null), 2000);
                         }}
-                        className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs"
+                        className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs disabled:opacity-60"
                       >
                         {gallerySavedId === venue.id ? 'Gallery Saved' : 'Save Gallery'}
                       </button>
@@ -1833,6 +2024,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           );
         })}
       </div>
+      )}
     </section>
   );
 };

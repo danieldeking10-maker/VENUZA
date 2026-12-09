@@ -29,12 +29,12 @@ interface AdminViewProps {
     venueId: string,
     decision: 'approved' | 'changes_requested' | 'rejected',
     note: string,
-  ) => Promise<void>;
+  ) => Promise<{ ok: boolean; error?: string }>;
   onResolveDispute: (
     bookingId: string,
     resolution: 'confirmed' | 'rejected',
     note: string,
-  ) => Promise<void>;
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -48,6 +48,36 @@ export const AdminView: React.FC<AdminViewProps> = ({
 }) => {
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [disputeNotes, setDisputeNotes] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string>('');
+
+  const handleVenueDecision = async (
+    venueId: string,
+    decision: 'approved' | 'changes_requested' | 'rejected',
+    note: string,
+  ) => {
+    setBusyId(venueId);
+    setActionError('');
+    const result = await onReviewVenue(venueId, decision, note);
+    setBusyId(null);
+    if (!result.ok) {
+      setActionError(result.error || 'Could not update listing status.');
+    }
+  };
+
+  const handleDisputeDecision = async (
+    bookingId: string,
+    resolution: 'confirmed' | 'rejected',
+    note: string,
+  ) => {
+    setBusyId(bookingId);
+    setActionError('');
+    const result = await onResolveDispute(bookingId, resolution, note);
+    setBusyId(null);
+    if (!result.ok) {
+      setActionError(result.error || 'Could not resolve payment dispute.');
+    }
+  };
 
   const pendingVenues = venues.filter(
     (v) => v.status === 'pending_approval' || v.status === 'changes_requested',
@@ -65,6 +95,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
             Disputes & Receipt Verification
           </h1>
         </div>
+
+        {actionError && (
+          <div role="alert" className="rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-xs text-red-200">
+            {actionError}
+          </div>
+        )}
 
         {disputedBookings.length === 0 ? (
           <div className="vz-card rounded-2xl p-10 text-center">
@@ -120,27 +156,29 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
+                    disabled={busyId === b.id}
                     onClick={() =>
-                      onResolveDispute(
+                      void handleDisputeDecision(
                         b.id,
                         'confirmed',
                         disputeNotes[b.id] || 'Payment verified against evidence; date locked.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-emerald-400"
+                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-emerald-400 disabled:opacity-60"
                   >
                     Approve Payment & Lock Date
                   </button>
                   <button
                     type="button"
+                    disabled={busyId === b.id}
                     onClick={() =>
-                      onResolveDispute(
+                      void handleDisputeDecision(
                         b.id,
                         'rejected',
                         disputeNotes[b.id] || 'Invalid payment evidence; date released.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20"
+                    className="flex-1 min-h-[42px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
                   >
                     Reject & Release Date
                   </button>
@@ -272,6 +310,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </span>
       </div>
 
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-xs text-red-200">
+          {actionError}
+        </div>
+      )}
+
       {pendingVenues.length === 0 ? (
         <div className="vz-card rounded-2xl p-10 text-center">
           <FileCheck className="mx-auto h-10 w-10 text-emerald-400 mb-3" />
@@ -366,41 +410,44 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <div className="flex flex-wrap gap-2.5">
                     <button
                       type="button"
+                      disabled={busyId === venue.id}
                       onClick={() =>
-                        onReviewVenue(
+                        void handleVenueDecision(
                           venue.id,
                           'approved',
                           adminNotes[venue.id] || 'All verification requirements satisfied.',
                         )
                       }
-                      className="vz-btn-primary min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-5 text-xs"
+                      className="vz-btn-primary min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-5 text-xs disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Approve Listing</span>
                     </button>
                     <button
                       type="button"
+                      disabled={busyId === venue.id}
                       onClick={() =>
-                        onReviewVenue(
+                        void handleVenueDecision(
                           venue.id,
                           'changes_requested',
                           adminNotes[venue.id] || 'Please upload clearer exterior photography.',
                         )
                       }
-                      className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+                      className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-60"
                     >
                       Request Changes
                     </button>
                     <button
                       type="button"
+                      disabled={busyId === venue.id}
                       onClick={() =>
-                        onReviewVenue(
+                        void handleVenueDecision(
                           venue.id,
                           'rejected',
                           adminNotes[venue.id] || 'Listing did not meet verification criteria.',
                         )
                       }
-                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
                     >
                       <XCircle className="h-4 w-4" />
                       <span>Reject</span>

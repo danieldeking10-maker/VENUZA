@@ -58,27 +58,24 @@ interface Welcome3DExperienceProps {
   onOpenTerms?: (onAccept?: () => void) => void;
 }
 
-function detectSoftwareWebGL(): boolean {
+function probeWebGL(): { supported: boolean; isSoftware: boolean } {
   try {
+    if (typeof window === 'undefined' || !window.WebGLRenderingContext) {
+      return { supported: false, isSoftware: true };
+    }
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
+    if (!gl) return { supported: false, isSoftware: true };
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    return {
+      supported: true,
+      isSoftware: /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu),
+    };
   } catch {
-    return true;
-  }
-}
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-  } catch {
-    return false;
+    return { supported: false, isSoftware: true };
   }
 }
 
@@ -114,8 +111,9 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   onClearAuthError,
   onOpenTerms,
 }) => {
-  const [webglOk, setWebglOk] = useState<boolean>(() => hasWebGL());
-  const [isSoftwareGl] = useState<boolean>(() => detectSoftwareWebGL());
+  const [initialWebgl] = useState(() => probeWebGL());
+  const [webglOk, setWebglOk] = useState<boolean>(initialWebgl.supported);
+  const isSoftwareGl = initialWebgl.isSoftware;
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   );
@@ -155,6 +153,14 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const [authNotice, setAuthNotice] = useState('');
   const [oauthFallbackUrl, setOauthFallbackUrl] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const oauthCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      oauthCleanupRef.current?.();
+      oauthCleanupRef.current = null;
+    };
+  }, []);
 
   const controlRef = useRef<SceneControlState>({
     pointerX: 0,
@@ -372,8 +378,27 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
             role: authMode === 'signup' ? selectedRole : 'booker',
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Could not sign in.');
+        const raw = await res.text();
+        let data: {
+          error?: string;
+          token?: string;
+          user?: {
+            id: string;
+            email: string;
+            fullName?: string;
+            role: UserRole;
+            roles: UserRole[];
+            phone?: string;
+          };
+        } = {};
+        try {
+          data = raw ? (JSON.parse(raw) as typeof data) : {};
+        } catch {
+          data = {};
+        }
+        if (!res.ok || !data.token || !data.user) {
+          throw new Error(data.error || `Could not sign in (HTTP ${res.status}).`);
+        }
 
         setStoredLocalToken(data.token);
         const profile = data.user;
@@ -541,20 +566,25 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       if (error) throw error;
       if (!data?.url) throw new Error('Could not initialize Google sign-in URL.');
 
-      if (!popup || popup.closed) {
-        setOauthFallbackUrl(data.url);
-        setAuthError('Popup was blocked by your browser. Click below to open Google sign-in, or use Email.');
-        setAuthBusy(false);
-        return;
-      }
+      oauthCleanupRef.current?.();
+      let closeWatcher: number | null = null;
 
-      popup.location.href = data.url;
+      const cleanup = () => {
+        window.removeEventListener('message', handleMessage);
+        if (closeWatcher !== null) {
+          window.clearInterval(closeWatcher);
+          closeWatcher = null;
+        }
+        oauthCleanupRef.current = null;
+      };
 
       const handleMessage = (event: MessageEvent) => {
         if (event.origin !== window.location.origin) return;
         if (event.data?.type !== 'VENUZA_OAUTH_CALLBACK') return;
 
         cleanup();
+        setOauthFallbackUrl('');
+        setAuthBusy(true);
         void (async () => {
           try {
             const searchParams = new URLSearchParams(String(event.data.search || '').replace(/^\?/, ''));
@@ -602,21 +632,27 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         })();
       };
 
-      const closeWatcher = window.setInterval(() => {
+      window.addEventListener('message', handleMessage);
+      oauthCleanupRef.current = cleanup;
+
+      if (!popup || popup.closed) {
+        setOauthFallbackUrl(data.url);
+        setAuthError('Popup was blocked by your browser. Click below to open Google sign-in, or use Email.');
+        setAuthBusy(false);
+        return;
+      }
+
+      popup.location.href = data.url;
+
+      closeWatcher = window.setInterval(() => {
         if (popup.closed) {
           cleanup();
           setAuthBusy(false);
         }
       }, 500);
-
-      const cleanup = () => {
-        window.removeEventListener('message', handleMessage);
-        window.clearInterval(closeWatcher);
-      };
-
-      window.addEventListener('message', handleMessage);
     } catch (error) {
       if (popup && !popup.closed) popup.close();
+      oauthCleanupRef.current?.();
       window.sessionStorage.removeItem('venuza-google-owner-signup');
       setAuthError(error instanceof Error ? error.message : 'Could not sign in with Google.');
       setAuthBusy(false);

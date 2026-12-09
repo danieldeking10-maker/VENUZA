@@ -88,7 +88,29 @@ function scopeDatabaseForUser(
   };
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function resolveNotificationRecipientId(candidate?: string | null): string | undefined {
+  if (!candidate) return undefined;
+  if (UUID_REGEX.test(candidate) || !hasSupabaseServerCredentials()) {
+    return candidate;
+  }
+  return undefined;
+}
+
+async function safeLookupProfile(userId: string) {
+  if (!userId) return null;
+  try {
+    return await getAuthenticatedUserProfile(userId);
+  } catch (error) {
+    console.warn(`Could not look up notification profile for ${userId}:`, error);
+    return null;
+  }
+}
+
 function dispatchNotification(input: Parameters<typeof dispatchExternalNotification>[0]): void {
+  if (!input.email && !input.phone) return;
   void dispatchExternalNotification(input).catch((error) => {
     console.error('External notification delivery failed:', error);
   });
@@ -112,8 +134,10 @@ async function applyVerifiedPaystackPayment(
     const ownerId = String(booking.owner_user_id || '');
     const venueName = String(booking.venue_name || 'venue');
     const eventDate = String(booking.event_date || '');
-    const booker = bookerId ? await getAuthenticatedUserProfile(bookerId) : null;
-    const owner = ownerId ? await getAuthenticatedUserProfile(ownerId) : null;
+    const [booker, owner] = await Promise.all([
+      safeLookupProfile(bookerId),
+      safeLookupProfile(ownerId),
+    ]);
     const message = `Payment confirmed for ${venueName} on ${eventDate}.`;
     if (booker) {
       dispatchNotification({
@@ -147,6 +171,7 @@ function asyncRoute(
 
 export function createApiApp(): express.Express {
   const app = express();
+  app.set('trust proxy', 1);
 
   // Support uploaded base64 screenshots/photos safely up to 25mb
   app.use(
@@ -183,21 +208,31 @@ export function createApiApp(): express.Express {
   }));
 
   app.get('/api/payments/callback', asyncRoute(async (req, res) => {
-    const reference = typeof req.query.reference === 'string' ? req.query.reference : '';
+    const reference =
+      typeof req.query.reference === 'string' && req.query.reference
+        ? req.query.reference
+        : typeof req.query.trxref === 'string'
+          ? req.query.trxref
+          : '';
     if (!reference) {
       res.redirect('/?payment=failed');
       return;
     }
 
-    const transaction = await verifyPaystackTransaction(reference);
-    const result = await applyVerifiedPaystackPayment(transaction);
-    const booking = result.booking as Record<string, unknown> | undefined;
-    const paymentState = result.refund_required
-      ? 'refund-pending'
-      : booking?.status === 'confirmed'
-        ? 'success'
-        : 'failed';
-    res.redirect(`/?payment=${paymentState}`);
+    try {
+      const transaction = await verifyPaystackTransaction(reference);
+      const result = await applyVerifiedPaystackPayment(transaction);
+      const booking = result.booking as Record<string, unknown> | undefined;
+      const paymentState = result.refund_required
+        ? 'refund-pending'
+        : booking?.status === 'confirmed'
+          ? 'success'
+          : 'failed';
+      res.redirect(`/?payment=${paymentState}`);
+    } catch (error) {
+      console.error('Paystack callback verification failed:', error);
+      res.redirect('/?payment=failed');
+    }
   }));
 
   app.get('/api/auth/config', (_req, res) => {
@@ -334,7 +369,10 @@ export function createApiApp(): express.Express {
         mapY: Number(body.coordinates?.mapY ?? 50),
       },
       capacity: Number(body.capacity || 200),
-      eventTypes: Array.isArray(body.eventTypes) ? body.eventTypes : ['Conference', 'Wedding & Gala'],
+      eventTypes:
+        Array.isArray(body.eventTypes) && body.eventTypes.length > 0
+          ? body.eventTypes
+          : ['Conferences', 'Weddings'],
       facilities: Array.isArray(body.facilities) ? body.facilities : ['Backup Generator', 'Air Conditioning'],
       bookingCharge: Number(body.bookingCharge || 5000),
       currency: body.currency || 'GHS',
@@ -420,9 +458,13 @@ export function createApiApp(): express.Express {
           )
           .map((b) => b.eventDate),
       );
-      const nextSet = new Set<string>(req.body.bookedDates);
+      const nextSet = new Set<string>(
+        req.body.bookedDates
+          .map((d: unknown) => String(d || '').trim())
+          .filter((d: string) => ISO_DATE_REGEX.test(d)),
+      );
       for (const locked of lockedDates) {
-        nextSet.add(locked);
+        if (ISO_DATE_REGEX.test(locked)) nextSet.add(locked);
       }
       venue.bookedDates = Array.from(nextSet).sort();
     }
@@ -451,19 +493,24 @@ export function createApiApp(): express.Express {
       res.status(404).json({ error: 'Selected venue not found.' });
       return;
     }
-    if (!body.eventDate || !body.paymentReference || !body.proofImage) {
+    const eventDate = String(body.eventDate || '').trim();
+    if (!eventDate || !body.paymentReference || !body.proofImage) {
       res.status(400).json({ error: 'Event date, payment reference, and proof of payment image are required.' });
       return;
     }
+    if (!ISO_DATE_REGEX.test(eventDate)) {
+      res.status(400).json({ error: 'Event date must use YYYY-MM-DD format.' });
+      return;
+    }
 
-    if (venue.bookedDates.includes(body.eventDate)) {
+    if (venue.bookedDates.includes(eventDate)) {
       res.status(409).json({ error: 'This date is already booked or locked on the venue calendar.' });
       return;
     }
     const existingPending = db.bookings.some(
       (b) =>
         b.venueId === venue.id &&
-        b.eventDate === body.eventDate &&
+        b.eventDate === eventDate &&
         (b.status === 'payment_uploaded' || b.status === 'confirmed'),
     );
     if (existingPending) {
@@ -480,12 +527,13 @@ export function createApiApp(): express.Express {
       venueName: venue.name,
       venueCity: venue.city,
       ownerId: venue.ownerId,
+      ...(venue.ownerUserId ? { ownerUserId: venue.ownerUserId } : {}),
       bookerId: req.authUser!.id,
       bookerUserId: req.authUser!.id,
       bookerName: req.authUser!.fullName || req.authUser!.email,
       bookerContact: req.authUser!.phone,
-      eventDate: String(body.eventDate),
-      eventType: String(body.eventType || 'Conference'),
+      eventDate,
+      eventType: String(body.eventType || 'Conferences'),
       guestCount: Number(body.guestCount || 100),
       amount: venue.bookingCharge,
       currency: venue.currency,
@@ -497,10 +545,12 @@ export function createApiApp(): express.Express {
       createdAt: new Date().toISOString(),
     };
 
+    const ownerRecipient = resolveNotificationRecipientId(venue.ownerUserId || venue.ownerId);
     db.bookings.unshift(newBooking);
     db.notifications.unshift({
       id: `notif-${Date.now()}`,
       targetRole: 'owner',
+      ...(ownerRecipient ? { recipientUserId: ownerRecipient } : {}),
       title: 'Payment proof awaiting confirmation',
       message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
       channel: 'SMS',
@@ -518,14 +568,16 @@ export function createApiApp(): express.Express {
       }
       throw error;
     }
-    const owner = await getAuthenticatedUserProfile(String(venue.ownerUserId || venue.ownerId));
-    dispatchNotification({
-      email: owner.email,
-      phone: owner.phone,
-      subject: 'New payment proof awaiting confirmation',
-      message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
-      idempotencyKey: `booking-proof-${newBooking.id}`,
-    });
+    const owner = await safeLookupProfile(String(venue.ownerUserId || venue.ownerId));
+    if (owner) {
+      dispatchNotification({
+        email: owner.email,
+        phone: owner.phone,
+        subject: 'New payment proof awaiting confirmation',
+        message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
+        idempotencyKey: `booking-proof-${newBooking.id}`,
+      });
+    }
     res.status(201).json(newBooking);
   }));
 
@@ -555,9 +607,11 @@ export function createApiApp(): express.Express {
       venue.bookedDates.sort();
     }
 
+    const bookerRecipient = resolveNotificationRecipientId(booking.bookerUserId || booking.bookerId);
     db.notifications.unshift({
       id: `notif-${Date.now()}`,
       targetRole: 'booker',
+      ...(bookerRecipient ? { recipientUserId: bookerRecipient } : {}),
       title: 'Booking confirmed & date locked',
       message: `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}.`,
       channel: 'Email',
@@ -567,24 +621,28 @@ export function createApiApp(): express.Express {
 
     await saveDatabase(db);
     const [booker, owner] = await Promise.all([
-      getAuthenticatedUserProfile(String(booking.bookerUserId || booking.bookerId)),
-      getAuthenticatedUserProfile(String(booking.ownerUserId || booking.ownerId)),
+      safeLookupProfile(String(booking.bookerUserId || booking.bookerId)),
+      safeLookupProfile(String(booking.ownerUserId || booking.ownerId)),
     ]);
     const confirmationMessage = `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}.`;
-    dispatchNotification({
-      email: booker.email,
-      phone: booker.phone,
-      subject: 'Your Venuza booking is confirmed',
-      message: confirmationMessage,
-      idempotencyKey: `booking-confirmed-${booking.id}-booker`,
-    });
-    dispatchNotification({
-      email: owner.email,
-      phone: owner.phone,
-      subject: 'Booking payment confirmed',
-      message: confirmationMessage,
-      idempotencyKey: `booking-confirmed-${booking.id}-owner`,
-    });
+    if (booker) {
+      dispatchNotification({
+        email: booker.email,
+        phone: booker.phone,
+        subject: 'Your Venuza booking is confirmed',
+        message: confirmationMessage,
+        idempotencyKey: `booking-confirmed-${booking.id}-booker`,
+      });
+    }
+    if (owner) {
+      dispatchNotification({
+        email: owner.email,
+        phone: owner.phone,
+        subject: 'Booking payment confirmed',
+        message: confirmationMessage,
+        idempotencyKey: `booking-confirmed-${booking.id}-owner`,
+      });
+    }
     res.json({ booking, venue });
   }));
 
@@ -644,9 +702,11 @@ export function createApiApp(): express.Express {
     venue.status = decision;
     if (note) venue.adminNote = note;
 
+    const ownerRecipient = resolveNotificationRecipientId(venue.ownerUserId || venue.ownerId);
     db.notifications.unshift({
       id: `notif-${Date.now()}`,
       targetRole: 'owner',
+      ...(ownerRecipient ? { recipientUserId: ownerRecipient } : {}),
       title:
         decision === 'approved'
           ? 'Venue listing approved'
@@ -669,32 +729,39 @@ export function createApiApp(): express.Express {
     });
 
     await saveDatabase(db);
-    const owner = await getAuthenticatedUserProfile(String(venue.ownerUserId || venue.ownerId));
+    const owner = await safeLookupProfile(String(venue.ownerUserId || venue.ownerId));
     const subject =
       decision === 'approved'
         ? 'Your Venuza venue listing was approved'
         : decision === 'changes_requested'
           ? 'Changes requested for your Venuza listing'
           : 'Your Venuza venue listing was rejected';
-    dispatchNotification({
-      email: owner.email,
-      phone: owner.phone,
-      subject,
-      message: `${venue.name}: ${note || `Decision recorded as ${decision.replace('_', ' ')}.`}`,
-      idempotencyKey: `venue-review-${venue.id}-${decision}`,
-    });
+    if (owner) {
+      dispatchNotification({
+        email: owner.email,
+        phone: owner.phone,
+        subject,
+        message: `${venue.name}: ${note || `Decision recorded as ${decision.replace('_', ' ')}.`}`,
+        idempotencyKey: `venue-review-${venue.id}-${decision}`,
+      });
+    }
     res.json(venue);
   }));
 
   // Admin resolves a payment dispute
   app.post('/api/admin/disputes/:id/resolve', requireRole('admin'), asyncRoute(async (req, res) => {
+    const resolution = req.body?.resolution as 'confirmed' | 'rejected';
+    if (!['confirmed', 'rejected'].includes(resolution)) {
+      res.status(400).json({ error: 'Invalid dispute resolution decision.' });
+      return;
+    }
+
     const db = await loadDatabase();
     const booking = db.bookings.find((b) => b.id === req.params.id);
     if (!booking) {
       res.status(404).json({ error: 'Booking not found.' });
       return;
     }
-    const resolution = req.body.resolution as 'confirmed' | 'rejected';
     const note = String(req.body.note || '').trim();
     const venue = db.venues.find((v) => v.id === booking.venueId);
 
@@ -704,6 +771,17 @@ export function createApiApp(): express.Express {
     if (resolution === 'confirmed' && venue && !venue.bookedDates.includes(booking.eventDate)) {
       venue.bookedDates.push(booking.eventDate);
       venue.bookedDates.sort();
+    } else if (resolution === 'rejected' && venue) {
+      const stillLocked = db.bookings.some(
+        (other) =>
+          other.id !== booking.id &&
+          other.venueId === venue.id &&
+          other.eventDate === booking.eventDate &&
+          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(other.status),
+      );
+      if (!stillLocked) {
+        venue.bookedDates = venue.bookedDates.filter((d) => d !== booking.eventDate);
+      }
     }
 
     db.auditLogs.unshift({
@@ -763,9 +841,14 @@ export function createApiApp(): express.Express {
 
   // Owner updates subscription tier
   app.post('/api/owner/subscription', requireRole('owner'), asyncRoute(async (req, res) => {
+    const plan = req.body?.plan as SubscriptionPlan;
+    if (!['standard_trial', 'standard', 'super_package'].includes(plan)) {
+      res.status(400).json({ error: 'Invalid subscription plan.' });
+      return;
+    }
+
     const db = await loadDatabase();
     const ownerId = req.authUser!.id;
-    const plan = req.body.plan as SubscriptionPlan;
     let sub = db.subscriptions.find((s) => s.ownerId === ownerId);
     if (!sub) {
       sub = {
@@ -788,9 +871,14 @@ export function createApiApp(): express.Express {
   // Mark notifications read
   app.post('/api/notifications/read', asyncRoute(async (req, res) => {
     const db = await loadDatabase();
-    const role = req.body.role;
+    const role = typeof req.body?.role === 'string' ? req.body.role : '';
+    const isAdmin = req.authUser!.roles.includes('admin');
     db.notifications.forEach((n) => {
-      if (n.recipientUserId === req.authUser!.id && (!role || n.targetRole === role || n.targetRole === 'all')) {
+      const matchesRecipient =
+        n.recipientUserId === req.authUser!.id ||
+        n.targetRole === 'all' ||
+        (isAdmin && n.targetRole === 'admin');
+      if (matchesRecipient && (!role || n.targetRole === role || n.targetRole === 'all')) {
         n.read = true;
       }
     });
@@ -800,8 +888,13 @@ export function createApiApp(): express.Express {
 
   app.post('/api/payments/initialize', requireRole('booker'), asyncRoute(async (req, res) => {
     const body = req.body;
-    if (!body?.venueId || !body?.eventDate) {
+    const eventDate = typeof body?.eventDate === 'string' ? body.eventDate.trim() : '';
+    if (!body?.venueId || !eventDate) {
       res.status(400).json({ error: 'Venue and event date are required.' });
+      return;
+    }
+    if (!ISO_DATE_REGEX.test(eventDate)) {
+      res.status(400).json({ error: 'Event date must use YYYY-MM-DD format.' });
       return;
     }
     if (!req.authUser!.email) {
@@ -888,9 +981,9 @@ export function createApiApp(): express.Express {
         venueId: String(body.venueId),
         bookerId: req.authUser!.id,
         bookerName: req.authUser!.fullName || req.authUser!.email,
-        bookerContact: req.authUser!.phone,
-        eventDate: String(body.eventDate),
-        eventType: String(body.eventType || 'Conference'),
+        bookerContact: String(body.bookerContact || req.authUser!.phone || req.authUser!.email),
+        eventDate,
+        eventType: String(body.eventType || 'Conferences'),
         guestCount: Math.max(1, Number(body.guestCount || 100)),
       },
       reference,

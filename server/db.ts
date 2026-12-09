@@ -1065,20 +1065,23 @@ async function saveSupabaseDatabase(
     'venue save',
   );
 
+  const validIsoDate = /^\d{4}-\d{2}-\d{2}$/;
   const bookedDateRows = db.venues.flatMap((venue) =>
-    venue.bookedDates.map((eventDate) => {
-      const booking = db.bookings.find(
-        (candidate) =>
-          candidate.venueId === venue.id &&
-          candidate.eventDate === eventDate &&
-          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
-      );
-      return {
-        venue_id: venue.id,
-        event_date: eventDate,
-        source_booking_id: booking?.id ?? null,
-      };
-    }),
+    venue.bookedDates
+      .filter((eventDate) => validIsoDate.test(eventDate))
+      .map((eventDate) => {
+        const booking = db.bookings.find(
+          (candidate) =>
+            candidate.venueId === venue.id &&
+            candidate.eventDate === eventDate &&
+            ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
+        );
+        return {
+          venue_id: venue.id,
+          event_date: eventDate,
+          source_booking_id: booking?.id ?? null,
+        };
+      }),
   );
   await upsertWithOptionalColumns(
     supabase,
@@ -1089,12 +1092,13 @@ async function saveSupabaseDatabase(
     'booked-date save',
   );
   for (const venue of db.venues) {
-    const cleanupResult = venue.bookedDates.length > 0
+    const cleanDates = venue.bookedDates.filter((eventDate) => validIsoDate.test(eventDate));
+    const cleanupResult = cleanDates.length > 0
       ? await supabase
           .from('venue_booked_dates')
           .delete()
           .eq('venue_id', venue.id)
-          .not('event_date', 'in', `(${venue.bookedDates.join(',')})`)
+          .not('event_date', 'in', `(${cleanDates.join(',')})`)
       : await supabase.from('venue_booked_dates').delete().eq('venue_id', venue.id);
     assertSupabaseSuccess('booked-date cleanup', cleanupResult);
   }

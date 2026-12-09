@@ -233,8 +233,14 @@ function getAdminClient() {
   return adminClient;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
+}
+
 export async function activateOwnerRole(userId: string): Promise<AuthenticatedUser> {
-  if (!hasSupabaseServerCredentials()) {
+  if (!hasSupabaseServerCredentials() || !isUuid(userId)) {
     const existing = localUsersById.get(userId);
     const updated: AuthenticatedUser = existing
       ? {
@@ -258,9 +264,9 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
     .from('profiles')
     .select('id, email, full_name, phone, role, roles')
     .eq('id', userId)
-    .single();
-  if (profileError) {
-    if (isMissingSchemaTableError(profileError)) {
+    .maybeSingle();
+  if (profileError || !profile) {
+    if (!profileError || isMissingSchemaTableError(profileError)) {
       const { data: userLookup } = await getAdminClient().auth.admin.getUserById(userId);
       const baseUser = userLookup?.user
         ? buildAuthUserFromSupabaseUser(userLookup.user)
@@ -273,6 +279,32 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
             roles: ['booker'] as UserRole[],
           });
       const roles = Array.from(new Set<UserRole>([...baseUser.roles, 'booker', 'owner']));
+      if (!profileError && !profile) {
+        const { data: upserted } = await getAdminClient()
+          .from('profiles')
+          .upsert(
+            {
+              id: userId,
+              email: baseUser.email,
+              full_name: baseUser.fullName,
+              role: 'owner',
+              roles,
+            },
+            { onConflict: 'id' },
+          )
+          .select('id, email, full_name, phone, role, roles')
+          .maybeSingle();
+        if (upserted) {
+          return {
+            id: upserted.id,
+            email: upserted.email,
+            fullName: upserted.full_name || '',
+            phone: upserted.phone || '',
+            role: upserted.role,
+            roles: upserted.roles,
+          };
+        }
+      }
       if (userLookup?.user) {
         await getAdminClient().auth.admin.updateUserById(userId, {
           app_metadata: { ...(userLookup.user.app_metadata ?? {}), role: 'owner', roles },
@@ -306,7 +338,7 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
 }
 
 export async function getAuthenticatedUserProfile(userId: string): Promise<AuthenticatedUser> {
-  if (!hasSupabaseServerCredentials()) {
+  if (!hasSupabaseServerCredentials() || !isUuid(userId)) {
     return (
       localUsersById.get(userId) ?? {
         id: userId,
@@ -323,9 +355,9 @@ export async function getAuthenticatedUserProfile(userId: string): Promise<Authe
     .from('profiles')
     .select('id, email, full_name, phone, role, roles')
     .eq('id', userId)
-    .single();
-  if (error) {
-    if (isMissingSchemaTableError(error)) {
+    .maybeSingle();
+  if (error || !profile) {
+    if (!error || isMissingSchemaTableError(error)) {
       const { data: userLookup } = await getAdminClient().auth.admin.getUserById(userId);
       if (userLookup?.user) {
         return buildAuthUserFromSupabaseUser(userLookup.user);

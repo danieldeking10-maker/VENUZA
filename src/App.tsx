@@ -23,7 +23,13 @@ import type {
   VenuzaDatabase,
 } from './types/venuza';
 import demoDatabase from '../data/venuza-db.json';
-import { apiFetch, getStoredLocalToken, setStoredLocalToken } from './utils/api';
+import {
+  apiFetch,
+  extractApiError,
+  getStoredLocalToken,
+  parseJsonSafe,
+  setStoredLocalToken,
+} from './utils/api';
 import { ensureSupabaseClient, getSupabaseClient } from './lib/supabase';
 import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
@@ -64,6 +70,10 @@ export default function App() {
   const [loadingDb, setLoadingDb] = useState<boolean>(true);
   const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string>('');
+  const [actionFeedback, setActionFeedback] = useState<{
+    type: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
   const [demoActionMessage, setDemoActionMessage] = useState<string>('');
   const [termsModal, setTermsModal] = useState<{ open: boolean; onAccept?: () => void }>({
     open: false,
@@ -100,8 +110,12 @@ export default function App() {
 
     try {
       const res = await apiFetch('/api/bootstrap');
-      if (!res.ok) throw new Error('Failed to load Venuza database.');
-      const data = (await res.json()) as VenuzaDatabase;
+      if (!res.ok) {
+        const errPayload = await parseJsonSafe(res);
+        throw new Error(extractApiError(res, errPayload, 'Failed to load Venuza database.'));
+      }
+      const data = await parseJsonSafe<VenuzaDatabase>(res);
+      if (!data) throw new Error('Received an invalid response from the Venuza server.');
       setDb(data);
       setApiError('');
     } catch (err) {
@@ -207,6 +221,48 @@ export default function App() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (showWelcome3D && !mountWelcomeScene) {
+      setMountWelcomeScene(true);
+    }
+  }, [showWelcome3D, mountWelcomeScene]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const paymentState = url.searchParams.get('payment');
+    if (!paymentState) return;
+
+    if (paymentState === 'success') {
+      setActionFeedback({
+        type: 'success',
+        text: 'Payment confirmed! Your venue booking and event date are now locked.',
+      });
+      setBookerTab('bookings');
+    } else if (paymentState === 'refund-pending') {
+      setActionFeedback({
+        type: 'warning',
+        text: 'Your late payment was flagged for refund review because the venue date had already been released.',
+      });
+      setBookerTab('bookings');
+    } else {
+      setActionFeedback({
+        type: 'error',
+        text: 'Payment was not completed. Please review your booking details and try again.',
+      });
+    }
+
+    url.searchParams.delete('payment');
+    url.searchParams.delete('trxref');
+    url.searchParams.delete('reference');
+    const cleanSearch = url.searchParams.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${url.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${url.hash}`,
+    );
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -416,14 +472,20 @@ export default function App() {
   };
 
   const handleBecomeOwner = async () => {
+    setActionFeedback(null);
     try {
       const res = await apiFetch('/api/auth/become-owner', { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not activate the owner workspace.');
-      setUser((prev) => prev ? { ...prev, role: data.role, roles: data.roles } : prev);
+      const data = await parseJsonSafe<{ role?: UserRole; roles?: UserRole[]; error?: string }>(res);
+      if (!res.ok || !data?.role || !data?.roles) {
+        throw new Error(extractApiError(res, data, 'Could not activate the owner workspace.'));
+      }
+      setUser((prev) => (prev ? { ...prev, role: data.role!, roles: data.roles! } : prev));
       setOwnerTab('register');
     } catch (error) {
-      setApiError(error instanceof Error ? error.message : 'Could not activate the owner workspace.');
+      setActionFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not activate the owner workspace.',
+      });
     }
   };
 
@@ -432,10 +494,13 @@ export default function App() {
     const client = getSupabaseClient();
     if (client && !user?.isDemo) {
       const { error } = await client.auth.signOut();
-      if (error) setApiError(error.message);
+      if (error) {
+        setActionFeedback({ type: 'error', text: error.message });
+      }
     }
     setUser(null);
     setDb(null);
+    setActionFeedback(null);
     setNotifOpen(false);
     setShowWelcome3D(true);
     setLoadingDb(false);
@@ -453,22 +518,30 @@ export default function App() {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch('/api/payments/initialize', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Booking failed.' };
-    if (data.authorizationUrl) {
-      window.location.assign(data.authorizationUrl);
-      return { ok: true };
+    try {
+      const res = await apiFetch('/api/payments/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe<{
+        authorizationUrl?: string;
+        localConfirmed?: boolean;
+        error?: string;
+      }>(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Booking failed.') };
+      if (data?.authorizationUrl) {
+        window.location.assign(data.authorizationUrl);
+        return { ok: true };
+      }
+      if (data?.localConfirmed) {
+        await fetchDatabase();
+        return { ok: true, localConfirmed: true };
+      }
+      return { ok: false, error: 'Payment initialization did not return a checkout URL.' };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Booking failed.' };
     }
-    if (data.localConfirmed) {
-      await fetchDatabase();
-      return { ok: true, localConfirmed: true };
-    }
-    return { ok: false, error: 'Payment initialization did not return a checkout URL.' };
   };
 
   const handleSubmitReview = async (payload: {
@@ -481,30 +554,40 @@ export default function App() {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch('/api/reviews', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Could not submit review.' };
-    await fetchDatabase();
-    return { ok: true };
+    try {
+      const res = await apiFetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not submit review.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not submit review.' };
+    }
   };
 
   const handleCreateVenue = async (payload: Record<string, unknown>) => {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch('/api/venues', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Venue registration failed.' };
-    await fetchDatabase();
-    return { ok: true, venue: data };
+    try {
+      const res = await apiFetch('/api/venues', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data) {
+        return { ok: false, error: extractApiError(res, data, 'Venue registration failed.') };
+      }
+      await fetchDatabase();
+      return { ok: true, venue: data as unknown as VenuzaDatabase['venues'][number] };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Venue registration failed.' };
+    }
   };
 
   const handleUpdateVenue = async (
@@ -519,41 +602,53 @@ export default function App() {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch(`/api/venues/${venueId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Update failed.' };
-    await fetchDatabase();
-    return { ok: true };
+    try {
+      const res = await apiFetch(`/api/venues/${venueId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Update failed.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Update failed.' };
+    }
   };
 
   const handleConfirmBooking = async (bookingId: string) => {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch(`/api/bookings/${bookingId}/confirm`, { method: 'POST' });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Confirmation failed.' };
-    await fetchDatabase();
-    return { ok: true };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/confirm`, { method: 'POST' });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Confirmation failed.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Confirmation failed.' };
+    }
   };
 
   const handleDisputeBooking = async (bookingId: string, reason: string) => {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     }
-    const res = await apiFetch(`/api/bookings/${bookingId}/dispute`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
-    });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || 'Dispute failed.' };
-    await fetchDatabase();
-    return { ok: true };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/dispute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Dispute failed.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Dispute failed.' };
+    }
   };
 
   const handleReviewVenue = async (
@@ -561,13 +656,20 @@ export default function App() {
     decision: 'approved' | 'changes_requested' | 'rejected',
     note: string,
   ) => {
-    if (blockDemoMutation()) return;
-    await apiFetch(`/api/admin/venues/${venueId}/review`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decision, note }),
-    });
-    await fetchDatabase();
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/venues/${venueId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, note }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not review venue.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not review venue.' };
+    }
   };
 
   const handleResolveDispute = async (
@@ -575,34 +677,57 @@ export default function App() {
     resolution: 'confirmed' | 'rejected',
     note: string,
   ) => {
-    if (blockDemoMutation()) return;
-    await apiFetch(`/api/admin/disputes/${bookingId}/resolve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resolution, note }),
-    });
-    await fetchDatabase();
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/disputes/${bookingId}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resolution, note }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not resolve dispute.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not resolve dispute.' };
+    }
   };
 
   const handleUpdateSubscription = async (plan: SubscriptionPlan) => {
-    if (blockDemoMutation()) return;
-    await apiFetch('/api/owner/subscription', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan }),
-    });
-    await fetchDatabase();
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch('/api/owner/subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) {
+        return { ok: false, error: extractApiError(res, data, 'Could not update subscription plan.') };
+      }
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Could not update subscription plan.',
+      };
+    }
   };
 
   const markNotificationsRead = async () => {
     if (!user) return;
     if (blockDemoMutation()) return;
-    await apiFetch('/api/notifications/read', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role: user.role }),
-    });
-    await fetchDatabase();
+    try {
+      const res = await apiFetch('/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: user.role }),
+      });
+      if (res.ok) await fetchDatabase();
+    } catch {
+      // Ignore silent read sync error
+    }
   };
 
   const roleNotifications = useMemo(() => {
@@ -623,6 +748,15 @@ export default function App() {
           window.history.replaceState({}, '', '/');
         }}
       />
+    );
+  }
+
+  if (!user && loadingAuth && !showSplash) {
+    return (
+      <div className="min-h-screen bg-[#0D1B2A] flex flex-col items-center justify-center gap-3 text-slate-300">
+        <div className="h-8 w-8 rounded-full border-2 border-[#f5c04a]/30 border-t-[#f5c04a] animate-spin" />
+        <p className="text-xs tracking-wider uppercase text-[#f5c04a]">Restoring Venuza session…</p>
+      </div>
     );
   }
 
@@ -676,7 +810,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0a0b1e] text-white flex flex-col">
-      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+      {showSplash && (
+        <SplashScreen
+          onExiting={() => setMountWelcomeScene(true)}
+          onComplete={() => {
+            setMountWelcomeScene(true);
+            setShowSplash(false);
+          }}
+        />
+      )}
       {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-14 sm:h-16">
@@ -1003,6 +1145,28 @@ export default function App() {
           </div>
         </div>
       )}
+      {actionFeedback && (
+        <div role="alert" className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-3">
+          <div
+            className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-xs ${
+              actionFeedback.type === 'success'
+                ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                : actionFeedback.type === 'warning'
+                  ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
+                  : 'border-red-400/35 bg-red-500/15 text-red-200'
+            }`}
+          >
+            <span>{actionFeedback.text}</span>
+            <button
+              type="button"
+              onClick={() => setActionFeedback(null)}
+              aria-label="Dismiss notification banner"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1">
@@ -1115,7 +1279,13 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => switchRole('owner')}
+              onClick={() => {
+                if (user.roles?.includes('owner')) {
+                  switchRole('owner');
+                } else {
+                  void handleBecomeOwner();
+                }
+              }}
               className="flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium text-[#848ab0]"
             >
               <Building2 className="h-5 w-5 mb-0.5" />
