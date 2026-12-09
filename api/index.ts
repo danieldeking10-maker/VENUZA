@@ -1,15 +1,10 @@
+import express from 'express';
 import type { Request, Response } from 'express';
 import { createApiApp } from '../server/app';
 
-const app = createApiApp();
+const app = express();
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
-export default function handler(req: Request, res: Response): void {
+app.use((req: Request, res: Response, next) => {
   const url = new URL(req.url || '/', 'http://localhost');
   const originalPath = url.searchParams.get('__vercel_path');
 
@@ -20,5 +15,15 @@ export default function handler(req: Request, res: Response): void {
 
   url.searchParams.delete('__vercel_path');
   req.url = `${originalPath}${url.search}`;
-  app(req, res);
-}
+  next();
+});
+
+app.use(createApiApp());
+
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
+export default app;
