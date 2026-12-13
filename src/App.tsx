@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Building2,
@@ -25,7 +25,6 @@ import type {
 import demoDatabase from '../data/venuza-db.json';
 import { apiFetch, getStoredLocalToken, setStoredLocalToken } from './utils/api';
 import { ensureSupabaseClient, getSupabaseClient } from './lib/supabase';
-import { Welcome3DExperience } from './components/Welcome3DExperience';
 import { BookerView } from './components/BookerView';
 import { OwnerView, type OwnerSubTab } from './components/OwnerView';
 import { AdminView, type AdminSubTab } from './components/AdminView';
@@ -33,6 +32,10 @@ import { TermsModal, TermsPage } from './components/TermsAndConditions';
 import { SplashScreen } from './components/SplashScreen';
 
 const DEMO_READ_ONLY_MESSAGE = 'This demo preview is read-only. Sign in to make changes.';
+const Welcome3DExperience = lazy(async () => {
+  const module = await import('./components/Welcome3DExperience');
+  return { default: module.Welcome3DExperience };
+});
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -642,15 +645,25 @@ export default function App() {
           />
         )}
         {mountWelcomeScene && (
-          <Welcome3DExperience
-            onEnterWorkspace={handleEnterWorkspace}
-            onEnterDemo={handleEnterDemo}
-            activeUser={user}
-            onReturnToWorkspace={() => setShowWelcome3D(false)}
-            initialAuthError={apiError}
-            onClearAuthError={() => setApiError('')}
-            onOpenTerms={openTermsModal}
-          />
+          <Suspense
+            fallback={
+              <div
+                className="min-h-screen bg-[#0D1B2A]"
+                aria-busy="true"
+                aria-label="Loading Venuza experience"
+              />
+            }
+          >
+            <Welcome3DExperience
+              onEnterWorkspace={handleEnterWorkspace}
+              onEnterDemo={handleEnterDemo}
+              activeUser={user}
+              onReturnToWorkspace={() => setShowWelcome3D(false)}
+              initialAuthError={apiError}
+              onClearAuthError={() => setApiError('')}
+              onOpenTerms={openTermsModal}
+            />
+          </Suspense>
         )}
         <TermsModal
           open={termsModal.open}
