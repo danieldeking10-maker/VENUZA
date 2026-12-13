@@ -1,4 +1,4 @@
-import type { UserRole } from '../src/types/venuza';
+import type { UserRole } from '../src/types/venuza.js';
 
 export interface AuthProfileRow {
   id: string;

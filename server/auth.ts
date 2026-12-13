@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { UserRole } from '../src/types/venuza';
-import type { AuthDatabase } from './auth-database.types';
+import type { UserRole } from '../src/types/venuza.js';
+import type { AuthDatabase } from './auth-database.types.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -24,16 +24,15 @@ declare global {
 let adminClient: SupabaseClient<AuthDatabase> | undefined;
 
 export function getSupabaseUrl(): string | undefined {
-  return (
+  const raw =
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    undefined
-  );
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return raw?.trim() || undefined;
 }
 
 export function getSupabasePublishableKey(): string | undefined {
-  return (
+  const raw =
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_KEY ||
@@ -41,13 +40,12 @@ export function getSupabasePublishableKey(): string | undefined {
     process.env.SUPABASE_ANON_KEY ||
     process.env.SUPABASE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    undefined
-  );
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  return raw?.trim() || undefined;
 }
 
 export function hasSupabaseServerCredentials(): boolean {
-  return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
 const LOCAL_TOKEN_SECRET =
@@ -161,10 +159,70 @@ function verifyLocalSessionToken(token: string): AuthenticatedUser | null {
   }
 }
 
+function isMissingSchemaTableError(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  return (
+    error.code === 'PGRST205' ||
+    error.code === '42P01' ||
+    /schema cache|Could not find the table|relation .* does not exist/i.test(error.message || '')
+  );
+}
+
+function buildAuthUserFromSupabaseUser(authUser: {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+}): AuthenticatedUser {
+  const existing = localUsersById.get(authUser.id);
+  const email = authUser.email || existing?.email || '';
+  const metaFullName =
+    typeof authUser.user_metadata?.full_name === 'string'
+      ? authUser.user_metadata.full_name
+      : typeof authUser.user_metadata?.name === 'string'
+        ? authUser.user_metadata.name
+        : '';
+  const appRoles = Array.isArray(authUser.app_metadata?.roles)
+    ? (authUser.app_metadata.roles as UserRole[])
+    : null;
+  const appRole =
+    typeof authUser.app_metadata?.role === 'string'
+      ? (authUser.app_metadata.role as UserRole)
+      : null;
+  const roles: UserRole[] =
+    appRoles && appRoles.length > 0
+      ? appRoles
+      : existing?.roles && existing.roles.length > 0
+        ? existing.roles
+        : appRole
+          ? Array.from(new Set<UserRole>(['booker', appRole]))
+          : ['booker'];
+  const role: UserRole = appRole || existing?.role || roles[0] || 'booker';
+  const hydrated: AuthenticatedUser = {
+    id: authUser.id,
+    email,
+    fullName:
+      existing?.fullName ||
+      metaFullName ||
+      email
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase()) ||
+      'Venuza Member',
+    phone: existing?.phone || '',
+    role,
+    roles,
+  };
+  localUsersById.set(hydrated.id, hydrated);
+  return hydrated;
+}
+
 function getAdminClient() {
   if (!adminClient) {
     const url = getSupabaseUrl();
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
     if (!url || !key) {
       throw new Error('Supabase server credentials are required for authenticated API requests.');
     }
@@ -175,8 +233,14 @@ function getAdminClient() {
   return adminClient;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
+}
+
 export async function activateOwnerRole(userId: string): Promise<AuthenticatedUser> {
-  if (!hasSupabaseServerCredentials()) {
+  if (!hasSupabaseServerCredentials() || !isUuid(userId)) {
     const existing = localUsersById.get(userId);
     const updated: AuthenticatedUser = existing
       ? {
@@ -200,8 +264,58 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
     .from('profiles')
     .select('id, email, full_name, phone, role, roles')
     .eq('id', userId)
-    .single();
-  if (profileError) throw new Error(`Could not load user profile: ${profileError.message}`);
+    .maybeSingle();
+  if (profileError || !profile) {
+    if (!profileError || isMissingSchemaTableError(profileError)) {
+      const { data: userLookup } = await getAdminClient().auth.admin.getUserById(userId);
+      const baseUser = userLookup?.user
+        ? buildAuthUserFromSupabaseUser(userLookup.user)
+        : (localUsersById.get(userId) ?? {
+            id: userId,
+            email: '',
+            fullName: 'Venue Partner',
+            phone: '',
+            role: 'booker' as UserRole,
+            roles: ['booker'] as UserRole[],
+          });
+      const roles = Array.from(new Set<UserRole>([...baseUser.roles, 'booker', 'owner']));
+      if (!profileError && !profile) {
+        const { data: upserted } = await getAdminClient()
+          .from('profiles')
+          .upsert(
+            {
+              id: userId,
+              email: baseUser.email,
+              full_name: baseUser.fullName,
+              role: 'owner',
+              roles,
+            },
+            { onConflict: 'id' },
+          )
+          .select('id, email, full_name, phone, role, roles')
+          .maybeSingle();
+        if (upserted) {
+          return {
+            id: upserted.id,
+            email: upserted.email,
+            fullName: upserted.full_name || '',
+            phone: upserted.phone || '',
+            role: upserted.role,
+            roles: upserted.roles,
+          };
+        }
+      }
+      if (userLookup?.user) {
+        await getAdminClient().auth.admin.updateUserById(userId, {
+          app_metadata: { ...(userLookup.user.app_metadata ?? {}), role: 'owner', roles },
+        });
+      }
+      const updated: AuthenticatedUser = { ...baseUser, role: 'owner', roles };
+      localUsersById.set(userId, updated);
+      return updated;
+    }
+    throw new Error(`Could not load user profile: ${profileError.message}`);
+  }
 
   const existingRoles = (profile.roles as UserRole[] | null) ?? [profile.role as UserRole];
   const roles = Array.from(new Set<UserRole>([...existingRoles, 'booker', 'owner']));
@@ -224,7 +338,7 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
 }
 
 export async function getAuthenticatedUserProfile(userId: string): Promise<AuthenticatedUser> {
-  if (!hasSupabaseServerCredentials()) {
+  if (!hasSupabaseServerCredentials() || !isUuid(userId)) {
     return (
       localUsersById.get(userId) ?? {
         id: userId,
@@ -241,8 +355,26 @@ export async function getAuthenticatedUserProfile(userId: string): Promise<Authe
     .from('profiles')
     .select('id, email, full_name, phone, role, roles')
     .eq('id', userId)
-    .single();
-  if (error) throw new Error(`Could not load user profile: ${error.message}`);
+    .maybeSingle();
+  if (error || !profile) {
+    if (!error || isMissingSchemaTableError(error)) {
+      const { data: userLookup } = await getAdminClient().auth.admin.getUserById(userId);
+      if (userLookup?.user) {
+        return buildAuthUserFromSupabaseUser(userLookup.user);
+      }
+      return (
+        localUsersById.get(userId) ?? {
+          id: userId,
+          email: '',
+          fullName: 'Venuza Member',
+          phone: '',
+          role: 'booker',
+          roles: ['booker'],
+        }
+      );
+    }
+    throw new Error(`Could not load user profile: ${error.message}`);
+  }
   return {
     id: profile.id,
     email: profile.email,
@@ -331,7 +463,14 @@ export const requireAuth: RequestHandler = (
       .select('id, email, full_name, phone, role, roles')
       .eq('id', userResult.user.id)
       .maybeSingle();
-    if (profileError) throw new Error(`Could not load user profile: ${profileError.message}`);
+    if (profileError) {
+      if (isMissingSchemaTableError(profileError)) {
+        req.authUser = buildAuthUserFromSupabaseUser(userResult.user);
+        next();
+        return;
+      }
+      throw new Error(`Could not load user profile: ${profileError.message}`);
+    }
 
     let readyProfile = profile;
     if (!readyProfile) {
@@ -350,7 +489,14 @@ export const requireAuth: RequestHandler = (
           role: 'booker',
           roles: ['booker'],
         }, { onConflict: 'id', ignoreDuplicates: true });
-      if (createError) throw new Error(`Could not create user profile: ${createError.message}`);
+      if (createError) {
+        if (isMissingSchemaTableError(createError)) {
+          req.authUser = buildAuthUserFromSupabaseUser(userResult.user);
+          next();
+          return;
+        }
+        throw new Error(`Could not create user profile: ${createError.message}`);
+      }
 
       const { data: retriedProfile, error: retryError } = await supabase
         .from('profiles')

@@ -12,7 +12,7 @@ import type {
   VerificationBotCheck,
   VerificationBotReport,
   VerifiedReview,
-} from '../src/types/venuza';
+} from '../src/types/venuza.js';
 
 const DATA_DIR = process.env.VERCEL
   ? '/tmp/venuza-data'
@@ -23,11 +23,12 @@ const SUPABASE_TABLE = 'venuza_app_state';
 const PROOF_BUCKET = 'booking-proofs';
 
 function getSupabaseClient(): SupabaseClient | null {
-  const url =
+  const url = (
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -1064,20 +1065,23 @@ async function saveSupabaseDatabase(
     'venue save',
   );
 
+  const validIsoDate = /^\d{4}-\d{2}-\d{2}$/;
   const bookedDateRows = db.venues.flatMap((venue) =>
-    venue.bookedDates.map((eventDate) => {
-      const booking = db.bookings.find(
-        (candidate) =>
-          candidate.venueId === venue.id &&
-          candidate.eventDate === eventDate &&
-          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
-      );
-      return {
-        venue_id: venue.id,
-        event_date: eventDate,
-        source_booking_id: booking?.id ?? null,
-      };
-    }),
+    venue.bookedDates
+      .filter((eventDate) => validIsoDate.test(eventDate))
+      .map((eventDate) => {
+        const booking = db.bookings.find(
+          (candidate) =>
+            candidate.venueId === venue.id &&
+            candidate.eventDate === eventDate &&
+            ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
+        );
+        return {
+          venue_id: venue.id,
+          event_date: eventDate,
+          source_booking_id: booking?.id ?? null,
+        };
+      }),
   );
   await upsertWithOptionalColumns(
     supabase,
@@ -1088,12 +1092,13 @@ async function saveSupabaseDatabase(
     'booked-date save',
   );
   for (const venue of db.venues) {
-    const cleanupResult = venue.bookedDates.length > 0
+    const cleanDates = venue.bookedDates.filter((eventDate) => validIsoDate.test(eventDate));
+    const cleanupResult = cleanDates.length > 0
       ? await supabase
           .from('venue_booked_dates')
           .delete()
           .eq('venue_id', venue.id)
-          .not('event_date', 'in', `(${venue.bookedDates.join(',')})`)
+          .not('event_date', 'in', `(${cleanDates.join(',')})`)
       : await supabase.from('venue_booked_dates').delete().eq('venue_id', venue.id);
     assertSupabaseSuccess('booked-date cleanup', cleanupResult);
   }
@@ -1418,7 +1423,12 @@ export async function uploadBookingProof(userId: string, dataUrl: string): Promi
   const { error } = await supabase.storage
     .from(PROOF_BUCKET)
     .upload(objectPath, file, { contentType, upsert: false });
-  if (error) throw new Error(`Receipt upload failed: ${error.message}`);
+  if (error) {
+    if (/bucket|not found/i.test(error.message)) {
+      return dataUrl;
+    }
+    throw new Error(`Receipt upload failed: ${error.message}`);
+  }
   return objectPath;
 }
 
@@ -1439,16 +1449,43 @@ export async function deleteBookingProof(objectPath: string): Promise<void> {
   if (error) throw new Error(`Could not remove receipt upload: ${error.message}`);
 }
 
+function isMissingSupabaseSchemaError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = 'code' in err ? String((err as { code?: unknown }).code || '') : '';
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    /schema cache|Could not find the table|relation .* does not exist/i.test(message)
+  );
+}
+
 export async function loadDatabase(): Promise<VenuzaDatabase> {
   const supabase = getSupabaseClient();
-  return supabase ? loadSupabaseDatabase(supabase) : loadLocalDatabase();
+  if (!supabase) return loadLocalDatabase();
+  try {
+    return await loadSupabaseDatabase(supabase);
+  } catch (error) {
+    if (isMissingSupabaseSchemaError(error)) {
+      console.warn('Supabase tables not migrated yet; falling back to local/seed database.');
+      return loadLocalDatabase();
+    }
+    throw error;
+  }
 }
 
 export async function saveDatabase(db: VenuzaDatabase): Promise<void> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    await saveSupabaseDatabase(supabase, db);
-    return;
+    try {
+      await saveSupabaseDatabase(supabase, db);
+      return;
+    } catch (error) {
+      if (!isMissingSupabaseSchemaError(error)) {
+        throw error;
+      }
+      console.warn('Supabase tables not migrated yet; writing to local/tmp fallback.');
+    }
   }
 
   if (!fs.existsSync(DATA_DIR)) {

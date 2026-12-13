@@ -240,9 +240,12 @@ export const BookerView: React.FC<BookerViewProps> = ({
   // ============================================================================
   if (activeSubTab === 'bookings') {
     const myBookings = bookings.filter(
-      (b) => b.bookerId === user.id || b.bookerName.toLowerCase() === user.name.toLowerCase(),
+      (b) =>
+        b.bookerUserId === user.id ||
+        b.bookerId === user.id ||
+        (Boolean(user.isDemo) && b.bookerId === 'booker-demo'),
     );
-    const displayBookings = myBookings.length > 0 ? myBookings : bookings;
+    const displayBookings = user.isDemo ? bookings : myBookings;
 
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24">
@@ -378,7 +381,11 @@ export const BookerView: React.FC<BookerViewProps> = ({
         .map((b) => b.eventDate),
     );
     const eligibleBookingForReview = bookings.find(
-      (b) => b.venueId === selectedVenue.id && b.status === 'confirmed',
+      (b) =>
+        b.venueId === selectedVenue.id &&
+        b.status === 'confirmed' &&
+        (b.bookerUserId === user.id || b.bookerId === user.id || Boolean(user.isDemo)) &&
+        !reviews.some((r) => r.bookingId === b.id),
     );
     const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -577,7 +584,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     {reviewError && <p className="text-xs text-red-400">{reviewError}</p>}
                     <button
                       type="submit"
-                      className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#ffd166] transition-colors"
+                      className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
                     >
                       Publish Verified Review
                     </button>
@@ -1143,6 +1150,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     onClick={() => {
                       setSelectedVenueId(venue.id);
                       setEventType(venue.eventTypes[0] || 'Conferences');
+                      setGuestCount((prev) => Math.min(Math.max(10, prev), venue.capacity));
                       setChosenDate('');
                       setTermsAccepted(false);
                       setBookingFeedback(null);
