@@ -11,20 +11,32 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  FileCheck2,
   Images,
   Loader2,
   Plus,
+  QrCode,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react';
 import type {
+  AccountRestriction,
   AuthUser,
   Booking,
+  BookingStatus,
+  CompensationClaim,
   CurrencyCode,
+  IncidentEvidence,
   OwnerSubscription,
+  OwnerViolation,
+  RefundRecord,
+  RefundStatus,
   SubscriptionPlan,
   Venue,
   VenueImages,
+  VenueIncident,
   VenuePhoto,
   VenueVisualTheme,
 } from '../types/venuza';
@@ -41,14 +53,46 @@ import {
 import { AI_DEMO_IMAGES } from '../utils/demoVenueMedia';
 import { VenueMap } from './VenueMap';
 import { VenueVisual } from './VenueVisual';
+import { DigitalReceiptModal } from './ProtectionModals';
 
-export type OwnerSubTab = 'centres' | 'register' | 'calendar' | 'bookings' | 'subscription';
+export type OwnerSubTab =
+  | 'centres'
+  | 'register'
+  | 'calendar'
+  | 'bookings'
+  | 'incidents'
+  | 'subscription';
+
+const OWNER_LOCKING_STATUSES: BookingStatus[] = [
+  'pending',
+  'awaiting_payment',
+  'payment_pending',
+  'payment_uploaded',
+  'confirmed',
+  'event_in_progress',
+  'awaiting_completion_review',
+  'completed',
+  'disputed',
+];
+
+const OWNER_CONFIRMED_STATUSES: BookingStatus[] = [
+  'confirmed',
+  'event_in_progress',
+  'awaiting_completion_review',
+  'completed',
+];
 
 interface OwnerViewProps {
   user: AuthUser;
   venues: Venue[];
   bookings: Booking[];
   subscription: OwnerSubscription;
+  incidents?: VenueIncident[];
+  incidentEvidence?: IncidentEvidence[];
+  refunds?: RefundRecord[];
+  compensationClaims?: CompensationClaim[];
+  ownerViolations?: OwnerViolation[];
+  accountRestrictions?: AccountRestriction[];
   activeSubTab: OwnerSubTab;
   onChangeSubTab: (tab: OwnerSubTab) => void;
   onCreateVenue: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string; venue?: Venue }>;
@@ -63,6 +107,30 @@ interface OwnerViewProps {
   ) => Promise<{ ok: boolean; error?: string }>;
   onConfirmBooking: (bookingId: string) => Promise<{ ok: boolean; error?: string }>;
   onDisputeBooking: (bookingId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  onCheckInBooking?: (bookingId: string, code: string) => Promise<{ ok: boolean; error?: string }>;
+  onConfirmCompletion?: (
+    bookingId: string,
+    confirmedCleanly: boolean,
+    notes: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onAmendBooking?: (payload: {
+    bookingId: string;
+    action: 'reschedule' | 'cancel';
+    reason: string;
+    eventDate?: string;
+    eventStartTime?: string;
+    eventEndTime?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onRespondIncident?: (payload: {
+    incidentId: string;
+    responseText: string;
+    evidenceImages?: Array<{ fileName: string; imageUrl: string; caption: string }>;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateRefundStatus?: (
+    refundId: string,
+    status: RefundStatus,
+    note?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   onUpdateSubscription: (plan: SubscriptionPlan) => Promise<{ ok: boolean; error?: string }>;
   onOpenTerms?: (onAccept?: () => void) => void;
 }
@@ -90,12 +158,23 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
   venues,
   bookings,
   subscription,
+  incidents = [],
+  incidentEvidence = [],
+  refunds = [],
+  compensationClaims = [],
+  ownerViolations = [],
+  accountRestrictions = [],
   activeSubTab,
   onChangeSubTab,
   onCreateVenue,
   onUpdateVenue,
   onConfirmBooking,
   onDisputeBooking,
+  onCheckInBooking,
+  onConfirmCompletion,
+  onAmendBooking,
+  onRespondIncident,
+  onUpdateRefundStatus,
   onUpdateSubscription,
   onOpenTerms,
 }) => {
@@ -173,6 +252,65 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
   const [disputeBookingId, setDisputeBookingId] = useState<string | null>(null);
   const [disputeReason, setDisputeReason] = useState('');
+
+  // Protection Engine UI state
+  const [checkinInputs, setCheckinInputs] = useState<Record<string, string>>({});
+  const [receiptBooking, setReceiptBooking] = useState<Booking | null>(null);
+  const [amendBookingId, setAmendBookingId] = useState<string | null>(null);
+  const [amendAction, setAmendAction] = useState<'reschedule' | 'cancel'>('reschedule');
+  const [amendDate, setAmendDate] = useState<string>('');
+  const [amendStart, setAmendStart] = useState<string>('09:00');
+  const [amendEnd, setAmendEnd] = useState<string>('22:00');
+  const [amendReason, setAmendReason] = useState<string>('');
+  const [incidentResponses, setIncidentResponses] = useState<Record<string, string>>({});
+  const [incidentCounterImages, setIncidentCounterImages] = useState<
+    Record<string, Array<{ fileName: string; imageUrl: string; caption: string }>>
+  >({});
+  const [refundSettlementNotes, setRefundSettlementNotes] = useState<Record<string, string>>({});
+
+  const ownerIncidents = useMemo(() => {
+    const canViewSeedDemo = Boolean(user.isDemo) || user.id.startsWith('local-');
+    return incidents.filter(
+      (inc) =>
+        ownedVenueIds.has(inc.venueId) ||
+        inc.ownerId === user.id ||
+        (canViewSeedDemo && inc.ownerId === 'owner-demo'),
+    );
+  }, [incidents, ownedVenueIds, user.id, user.isDemo]);
+
+  const ownerRefunds = useMemo(() => {
+    const canViewSeedDemo = Boolean(user.isDemo) || user.id.startsWith('local-');
+    return refunds.filter(
+      (ref) => ref.ownerId === user.id || (canViewSeedDemo && ref.ownerId === 'owner-demo'),
+    );
+  }, [refunds, user.id, user.isDemo]);
+
+  const ownerClaims = useMemo(() => {
+    const canViewSeedDemo = Boolean(user.isDemo) || user.id.startsWith('local-');
+    return compensationClaims.filter(
+      (c) => c.ownerId === user.id || (canViewSeedDemo && c.ownerId === 'owner-demo'),
+    );
+  }, [compensationClaims, user.id, user.isDemo]);
+
+  const activeRestriction = useMemo(
+    () =>
+      accountRestrictions.find(
+        (r) =>
+          r.active &&
+          r.standing !== 'active' &&
+          (r.ownerId === user.id || ownedVenues.some((v) => v.ownerId === r.ownerId || v.ownerUserId === r.ownerId)),
+      ) ||
+      ownedVenues.find((v) => v.accountStanding && v.accountStanding !== 'active'),
+    [accountRestrictions, ownedVenues, user.id],
+  );
+
+  const totalStrikes = useMemo(
+    () =>
+      ownerViolations
+        .filter((v) => v.ownerId === user.id || ownedVenueIds.has(v.venueId))
+        .reduce((sum, v) => sum + Number(v.strikePoints || 0), 0),
+    [ownerViolations, ownedVenueIds, user.id],
+  );
 
   useEffect(() => {
     if (!submittedBotVenue || botProgressStep >= 4) return;
@@ -1154,15 +1292,18 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       return `${year}-${mm}-${dd}`;
     });
 
-    const confirmedDateSet = new Set(
+    const lockedDateSet = new Set(
       bookings
-        .filter((b) => b.venueId === activeCalendarVenue?.id && b.status === 'confirmed')
+        .filter((b) => b.venueId === activeCalendarVenue?.id && OWNER_LOCKING_STATUSES.includes(b.status))
         .map((b) => b.eventDate),
+    );
+    const venueActiveBookings = ownerBookings.filter(
+      (b) => b.venueId === activeCalendarVenue?.id && OWNER_LOCKING_STATUSES.includes(b.status),
     );
 
     const toggleDate = async (dateStr: string) => {
       if (!activeCalendarVenue) return;
-      if (confirmedDateSet.has(dateStr)) return;
+      if (lockedDateSet.has(dateStr)) return;
       const exists = activeCalendarVenue.bookedDates.includes(dateStr);
       const nextDates = exists
         ? activeCalendarVenue.bookedDates.filter((d) => d !== dateStr)
@@ -1230,46 +1371,196 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="vz-card rounded-2xl p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold text-white">
-                {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} —{' '}
-                {activeCalendarVenue.name}
-              </h2>
-              <span className="text-xs text-[#c5cae3]">
-                Tap any date to toggle Booked / Available
-              </span>
+          <div className="space-y-6">
+            <div className="vz-card rounded-2xl p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-semibold text-white">
+                  {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} —{' '}
+                  {activeCalendarVenue.name}
+                </h2>
+                <span className="text-xs text-[#c5cae3]">
+                  Confirmed or held booking dates cannot be toggled off manually
+                </span>
+              </div>
+
+              <div className="grid grid-cols-7 gap-2">
+                {days.map((dateStr) => {
+                  const isBooked = activeCalendarVenue.bookedDates.includes(dateStr);
+                  const isLockedByBooking = lockedDateSet.has(dateStr);
+
+                  return (
+                    <button
+                      key={dateStr}
+                      type="button"
+                      disabled={isLockedByBooking}
+                      onClick={() => toggleDate(dateStr)}
+                      className={`min-h-[54px] rounded-xl border p-2 text-left transition-colors ${
+                        isLockedByBooking
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 cursor-not-allowed'
+                          : isBooked
+                            ? 'border-red-500/40 bg-red-500/20 text-red-200 hover:bg-red-500/30'
+                            : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3] hover:border-[#f5c04a]/60'
+                      }`}
+                    >
+                      <span className="font-mono-num text-sm font-bold block">
+                        {Number(dateStr.slice(-2))}
+                      </span>
+                      <span className="text-[10px] block mt-0.5 truncate">
+                        {isLockedByBooking ? 'Locked' : isBooked ? 'Blocked' : 'Open'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-2">
-              {days.map((dateStr) => {
-                const isBooked = activeCalendarVenue.bookedDates.includes(dateStr);
-                const isLockedByBooking = confirmedDateSet.has(dateStr);
+            {venueActiveBookings.length > 0 && (
+              <div className="vz-card rounded-2xl p-5 sm:p-6 space-y-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                    Auditable Schedule Amendments
+                  </p>
+                  <p className="text-xs text-[#c5cae3] mt-0.5">
+                    Locked reservations require an auditable reschedule or cancellation log entry (releasing paid bookings creates a refund obligation record).
+                  </p>
+                </div>
 
-                return (
-                  <button
-                    key={dateStr}
-                    type="button"
-                    disabled={isLockedByBooking}
-                    onClick={() => toggleDate(dateStr)}
-                    className={`min-h-[54px] rounded-xl border p-2 text-left transition-colors ${
-                      isLockedByBooking
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 cursor-not-allowed'
-                        : isBooked
-                          ? 'border-red-500/40 bg-red-500/20 text-red-200 hover:bg-red-500/30'
-                          : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3] hover:border-[#f5c04a]/60'
-                    }`}
-                  >
-                    <span className="font-mono-num text-sm font-bold block">
-                      {Number(dateStr.slice(-2))}
-                    </span>
-                    <span className="text-[10px] block mt-0.5 truncate">
-                      {isLockedByBooking ? 'Locked' : isBooked ? 'Booked' : 'Open'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                <div className="divide-y divide-white/10">
+                  {venueActiveBookings.map((b) => (
+                    <div key={b.id} className="py-3 first:pt-0 last:pb-0 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div>
+                          <span className="font-semibold text-white">{b.bookerName}</span>
+                          <span className="text-[#848ab0]"> · </span>
+                          <span className="font-mono-num text-[#f5c04a]">{b.eventDate}</span>
+                          <span className="text-[#848ab0]"> · </span>
+                          <span className="font-mono-num text-[#c5cae3]">
+                            {b.eventStartTime || '09:00'}–{b.eventEndTime || '22:00'}
+                          </span>
+                        </div>
+                        {onAmendBooking && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (amendBookingId === b.id) {
+                                setAmendBookingId(null);
+                              } else {
+                                setAmendBookingId(b.id);
+                                setAmendAction('reschedule');
+                                setAmendDate(b.eventDate);
+                                setAmendStart(b.eventStartTime || '09:00');
+                                setAmendEnd(b.eventEndTime || '22:00');
+                                setAmendReason('');
+                              }
+                            }}
+                            className="min-h-[34px] rounded-lg border border-white/15 px-3 text-xs font-semibold text-[#f5c04a] hover:border-[#f5c04a]"
+                          >
+                            {amendBookingId === b.id ? 'Close' : 'Amend / Cancel'}
+                          </button>
+                        )}
+                      </div>
+
+                      {amendBookingId === b.id && onAmendBooking && (
+                        <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3.5 space-y-3 text-xs">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setAmendAction('reschedule')}
+                              className={`min-h-[32px] rounded-lg px-3 font-semibold ${
+                                amendAction === 'reschedule'
+                                  ? 'bg-[#f5c04a] text-[#0a0b1e]'
+                                  : 'border border-white/15 text-[#c5cae3]'
+                              }`}
+                            >
+                              Reschedule Date/Time
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAmendAction('cancel')}
+                              className={`min-h-[32px] rounded-lg px-3 font-semibold ${
+                                amendAction === 'cancel'
+                                  ? 'bg-red-500 text-white'
+                                  : 'border border-white/15 text-[#c5cae3]'
+                              }`}
+                            >
+                              Auditable Cancellation
+                            </button>
+                          </div>
+
+                          {amendAction === 'reschedule' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              <input
+                                type="date"
+                                value={amendDate}
+                                onChange={(e) => setAmendDate(e.target.value)}
+                                className="vz-input px-2.5 py-2 text-xs font-mono-num"
+                              />
+                              <input
+                                type="time"
+                                value={amendStart}
+                                onChange={(e) => setAmendStart(e.target.value)}
+                                className="vz-input px-2.5 py-2 text-xs font-mono-num"
+                              />
+                              <input
+                                type="time"
+                                value={amendEnd}
+                                onChange={(e) => setAmendEnd(e.target.value)}
+                                className="vz-input px-2.5 py-2 text-xs font-mono-num"
+                              />
+                            </div>
+                          )}
+
+                          <input
+                            type="text"
+                            value={amendReason}
+                            onChange={(e) => setAmendReason(e.target.value)}
+                            placeholder="Auditable reason (min 6 chars)..."
+                            className="vz-input w-full px-3 py-2 text-xs"
+                          />
+
+                          <button
+                            type="button"
+                            disabled={busyActionId === `amend-${b.id}`}
+                            onClick={async () => {
+                              setBusyActionId(`amend-${b.id}`);
+                              setOwnerFeedback(null);
+                              const res = await onAmendBooking({
+                                bookingId: b.id,
+                                action: amendAction,
+                                reason: amendReason,
+                                ...(amendAction === 'reschedule'
+                                  ? {
+                                      eventDate: amendDate,
+                                      eventStartTime: amendStart,
+                                      eventEndTime: amendEnd,
+                                    }
+                                  : {}),
+                              });
+                              setBusyActionId(null);
+                              if (!res.ok) {
+                                setOwnerFeedback({
+                                  type: 'error',
+                                  text: res.error || 'Could not amend booking.',
+                                });
+                              } else {
+                                setAmendBookingId(null);
+                                setOwnerFeedback({
+                                  type: 'success',
+                                  text: `Auditable ${amendAction} recorded for ${b.bookerName}.`,
+                                });
+                              }
+                            }}
+                            className="vz-btn-primary min-h-[36px] rounded-lg px-4 text-xs disabled:opacity-60"
+                          >
+                            Commit Audited {amendAction === 'reschedule' ? 'Reschedule' : 'Cancellation'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -1284,11 +1575,15 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
-            Incoming Reservations
+            Payment Verification &amp; Event-Day Check-In
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
-            Verify Payment Proofs & Lock Dates
+            Verify Transfers, Scan Event Passes &amp; Confirm Completion
           </h1>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-xs text-[#c5cae3]">
+          <strong className="text-white">Independent Verification Policy:</strong> Uploaded screenshots alone never confirm a booking. Confirm receipt only after verifying actual settlement in your MoMo/bank statement or Paystack dashboard, then verify the booker&apos;s QR/check-in code on event day.
         </div>
 
         {ownerFeedback && (
@@ -1306,156 +1601,550 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
         {ownerBookings.length === 0 ? (
           <div className="vz-card rounded-2xl p-10 text-center text-sm text-[#c5cae3]">
-            No incoming booking proofs yet.
+            No incoming booking proofs or confirmed events yet.
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {ownerBookings.map((b) => (
-              <div key={b.id} className="vz-card rounded-2xl p-5 space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
-                    <p className="text-xs text-[#c5cae3]">
-                      Booker: <strong className="text-white">{b.bookerName}</strong> ·{' '}
-                      {b.bookerContact}
-                    </p>
-                  </div>
-                  <span
-                    className={`text-xs font-semibold ${
-                      b.status === 'confirmed'
-                        ? 'text-emerald-400'
-                        : b.status === 'disputed'
-                          ? 'text-red-400'
-                          : 'text-[#f5c04a]'
-                    }`}
-                  >
-                    {b.status === 'confirmed'
-                      ? 'Confirmed'
-                      : b.status === 'disputed'
-                        ? 'Disputed'
-                        : 'Proof Uploaded'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 text-xs border-y border-white/10 py-3">
-                  <div>
-                    <span className="text-[#848ab0] block">Event Date</span>
-                    <span className="font-mono-num text-white font-semibold">{b.eventDate}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#848ab0] block">Amount</span>
-                    <span className="font-mono-num text-[#f5c04a] font-semibold">
-                      {formatMoney(b.amount, b.currency)}
+            {ownerBookings.map((b) => {
+              const isConfirmedActive = OWNER_CONFIRMED_STATUSES.includes(b.status);
+              return (
+                <div key={b.id} className="vz-card rounded-2xl p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
+                      <p className="text-xs text-[#c5cae3]">
+                        Booker: <strong className="text-white">{b.bookerName}</strong> ·{' '}
+                        {b.bookerContact}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-xs font-semibold ${
+                        b.status === 'completed' || b.status === 'confirmed' || b.status === 'event_in_progress'
+                          ? 'text-emerald-400'
+                          : b.status === 'disputed' || b.status === 'rejected'
+                            ? 'text-red-400'
+                            : 'text-[#f5c04a]'
+                      }`}
+                    >
+                      {b.status.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-[#848ab0] block">Ref ID</span>
-                    <span className="font-mono-num text-white">{b.paymentReference}</span>
-                  </div>
-                </div>
 
-                {b.proofImage && (
-                  <div className="vz-well rounded-xl p-3">
-                    <p className="text-[11px] text-[#848ab0] mb-2">
-                      Uploaded Receipt ({b.proofFileName})
-                    </p>
-                    <img
-                      src={b.proofImage}
-                      alt={`Receipt ${b.paymentReference}`}
-                      referrerPolicy="no-referrer"
-                      className="max-h-48 w-full rounded-lg object-contain bg-[#111827] border border-white/10"
-                    />
+                  <div className="grid grid-cols-3 gap-3 text-xs border-y border-white/10 py-3">
+                    <div>
+                      <span className="text-[#848ab0] block">Event Date</span>
+                      <span className="font-mono-num text-white font-semibold">{b.eventDate}</span>
+                      <span className="font-mono-num text-[11px] text-[#848ab0] block">
+                        {b.eventStartTime || '09:00'}–{b.eventEndTime || '22:00'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#848ab0] block">Amount</span>
+                      <span className="font-mono-num text-[#f5c04a] font-semibold">
+                        {formatMoney(b.amount, b.currency)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#848ab0] block">Ref ID</span>
+                      <span className="font-mono-num text-white truncate block">{b.paymentReference}</span>
+                    </div>
                   </div>
-                )}
 
-                {b.status === 'payment_uploaded' && (
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      disabled={busyActionId === b.id}
-                      onClick={async () => {
-                        setBusyActionId(b.id);
-                        setOwnerFeedback(null);
-                        const res = await onConfirmBooking(b.id);
-                        setBusyActionId(null);
-                        if (!res.ok) {
-                          setOwnerFeedback({
-                            type: 'error',
-                            text: res.error || 'Could not confirm booking.',
-                          });
-                        } else {
-                          setOwnerFeedback({
-                            type: 'success',
-                            text: `Confirmed ${b.venueName} for ${b.eventDate}.`,
-                          });
-                        }
-                      }}
-                      className="vz-btn-primary flex-1 min-h-[44px] rounded-xl px-4 py-2 text-xs disabled:opacity-60"
-                    >
-                      Confirm Receipt & Lock Date
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyActionId === b.id}
-                      onClick={() => setDisputeBookingId(b.id)}
-                      className="min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
-                    >
-                      Flag Dispute
-                    </button>
-                  </div>
-                )}
+                  {b.proofImage && (
+                    <div className="vz-well rounded-xl p-3">
+                      <p className="text-[11px] text-[#848ab0] mb-2">
+                        Uploaded Receipt ({b.proofFileName})
+                      </p>
+                      <img
+                        src={b.proofImage}
+                        alt={`Receipt ${b.paymentReference}`}
+                        referrerPolicy="no-referrer"
+                        className="max-h-48 w-full rounded-lg object-contain bg-[#111827] border border-white/10"
+                      />
+                    </div>
+                  )}
 
-                {disputeBookingId === b.id && (
-                  <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3">
-                    <input
-                      type="text"
-                      value={disputeReason}
-                      onChange={(e) => setDisputeReason(e.target.value)}
-                      placeholder="Describe discrepancy (e.g. reference not found in MoMo statement)..."
-                      className="vz-input w-full px-3 py-2 text-xs"
-                    />
-                    <div className="flex gap-2">
+                  {b.status === 'payment_uploaded' && (
+                    <div className="flex flex-wrap gap-2.5">
                       <button
                         type="button"
                         disabled={busyActionId === b.id}
                         onClick={async () => {
                           setBusyActionId(b.id);
                           setOwnerFeedback(null);
-                          const res = await onDisputeBooking(
-                            b.id,
-                            disputeReason || 'Payment receipt could not be matched in statement.',
-                          );
+                          const res = await onConfirmBooking(b.id);
                           setBusyActionId(null);
                           if (!res.ok) {
                             setOwnerFeedback({
                               type: 'error',
-                              text: res.error || 'Could not escalate dispute.',
+                              text: res.error || 'Could not confirm booking.',
                             });
                           } else {
-                            setDisputeBookingId(null);
-                            setDisputeReason('');
                             setOwnerFeedback({
                               type: 'success',
-                              text: 'Dispute escalated to Venuza administration.',
+                              text: `Confirmed ${b.venueName} for ${b.eventDate}. Digital receipt & QR pass issued.`,
                             });
                           }
                         }}
-                        className="min-h-[36px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white disabled:opacity-60"
+                        className="vz-btn-primary flex-1 min-h-[44px] rounded-xl px-4 py-2 text-xs disabled:opacity-60"
                       >
-                        Escalate to Admin
+                        Verify Funds &amp; Lock Date
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDisputeBookingId(null)}
-                        className="min-h-[36px] px-3 text-xs text-[#c5cae3]"
+                        disabled={busyActionId === b.id}
+                        onClick={() => setDisputeBookingId(b.id)}
+                        className="min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
                       >
-                        Cancel
+                        Flag Dispute
                       </button>
                     </div>
+                  )}
+
+                  {isConfirmedActive && (
+                    <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3.5 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#f5c04a] inline-flex items-center gap-1.5">
+                          <QrCode className="h-4 w-4" />
+                          <span>Event-Day Check-In &amp; Completion</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setReceiptBooking(b)}
+                          className="text-xs font-semibold text-white hover:text-[#f5c04a] inline-flex items-center gap-1"
+                        >
+                          <FileCheck2 className="h-3.5 w-3.5" />
+                          <span>View Receipt</span>
+                        </button>
+                      </div>
+
+                      {b.checkedInAt ? (
+                        <p className="text-emerald-400 font-medium">
+                          Venue access verified on{' '}
+                          <span className="font-mono-num">{new Date(b.checkedInAt).toLocaleString()}</span> by{' '}
+                          {b.checkedInBy}
+                        </p>
+                      ) : (
+                        onCheckInBooking && (
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              type="text"
+                              value={checkinInputs[b.id] || ''}
+                              onChange={(e) =>
+                                setCheckinInputs((prev) => ({ ...prev, [b.id]: e.target.value }))
+                              }
+                              placeholder="Enter booker VNZ-XXXXXX or QR token"
+                              className="vz-input flex-1 min-h-[38px] px-3 text-xs font-mono-num"
+                            />
+                            <button
+                              type="button"
+                              disabled={busyActionId === `checkin-${b.id}`}
+                              onClick={async () => {
+                                setBusyActionId(`checkin-${b.id}`);
+                                setOwnerFeedback(null);
+                                const res = await onCheckInBooking(b.id, checkinInputs[b.id] || '');
+                                setBusyActionId(null);
+                                if (!res.ok) {
+                                  setOwnerFeedback({
+                                    type: 'error',
+                                    text: res.error || 'Could not verify arrival code.',
+                                  });
+                                } else {
+                                  setOwnerFeedback({
+                                    type: 'success',
+                                    text: `Booker arrival pass verified for ${b.venueName}.`,
+                                  });
+                                }
+                              }}
+                              className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs whitespace-nowrap disabled:opacity-60"
+                            >
+                              Verify Check-In
+                            </button>
+                          </div>
+                        )
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[#c5cae3]">
+                        <span>
+                          Booker Confirm:{' '}
+                          <strong className={b.bookerConfirmedCompletionAt ? 'text-emerald-400' : 'text-white'}>
+                            {b.bookerConfirmedCompletionAt ? 'Confirmed' : 'Pending'}
+                          </strong>
+                        </span>
+                        {b.ownerConfirmedCompletionAt ? (
+                          <span className="text-emerald-400 font-semibold">Owner Confirmed Completion</span>
+                        ) : (
+                          onConfirmCompletion && (
+                            <button
+                              type="button"
+                              disabled={busyActionId === `complete-${b.id}`}
+                              onClick={async () => {
+                                setBusyActionId(`complete-${b.id}`);
+                                setOwnerFeedback(null);
+                                const res = await onConfirmCompletion(
+                                  b.id,
+                                  true,
+                                  'Centre owner confirmed venue was provided and event completed smoothly.',
+                                );
+                                setBusyActionId(null);
+                                if (!res.ok) {
+                                  setOwnerFeedback({
+                                    type: 'error',
+                                    text: res.error || 'Could not record owner completion.',
+                                  });
+                                } else {
+                                  setOwnerFeedback({
+                                    type: 'success',
+                                    text: `Completion confirmation recorded for ${b.venueName}.`,
+                                  });
+                                }
+                              }}
+                              className="min-h-[34px] rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
+                            >
+                              Confirm Event Completed
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {disputeBookingId === b.id && (
+                    <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3">
+                      <input
+                        type="text"
+                        value={disputeReason}
+                        onChange={(e) => setDisputeReason(e.target.value)}
+                        placeholder="Describe discrepancy (e.g. reference not found in MoMo statement)..."
+                        className="vz-input w-full px-3 py-2 text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={busyActionId === b.id}
+                          onClick={async () => {
+                            setBusyActionId(b.id);
+                            setOwnerFeedback(null);
+                            const res = await onDisputeBooking(
+                              b.id,
+                              disputeReason || 'Payment receipt could not be matched in statement.',
+                            );
+                            setBusyActionId(null);
+                            if (!res.ok) {
+                              setOwnerFeedback({
+                                type: 'error',
+                                text: res.error || 'Could not escalate dispute.',
+                              });
+                            } else {
+                              setDisputeBookingId(null);
+                              setDisputeReason('');
+                              setOwnerFeedback({
+                                type: 'success',
+                                text: 'Dispute escalated to Venuza administration.',
+                              });
+                            }
+                          }}
+                          className="min-h-[36px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white disabled:opacity-60"
+                        >
+                          Escalate to Admin
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDisputeBookingId(null)}
+                          className="min-h-[36px] px-3 text-xs text-[#c5cae3]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <DigitalReceiptModal booking={receiptBooking} onClose={() => setReceiptBooking(null)} />
+      </section>
+    );
+  }
+
+  // ============================================================================
+  // SUB-TAB: INCIDENTS, ACCOUNTABILITY & REFUND OBLIGATIONS
+  // ============================================================================
+  if (activeSubTab === 'incidents') {
+    return (
+      <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+              Protection &amp; Accountability Desk
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
+              Incidents, Standing &amp; Refund Obligations
+            </h1>
+          </div>
+          <span className="font-mono-num text-xs text-[#c5cae3]">
+            Standing:{' '}
+            <strong className={activeRestriction ? 'text-red-400 uppercase' : 'text-emerald-400 uppercase'}>
+              {activeRestriction
+                ? ('standing' in activeRestriction ? activeRestriction.standing : activeRestriction.accountStanding) || 'restricted'
+                : 'active'}
+            </strong>{' '}
+            · Strikes: <strong className="text-[#f5c04a]">{totalStrikes}</strong>
+          </span>
+        </div>
+
+        {ownerFeedback && (
+          <div
+            role="alert"
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              ownerFeedback.type === 'error'
+                ? 'border-red-400/35 bg-red-500/15 text-red-200'
+                : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {ownerFeedback.text}
+          </div>
+        )}
+
+        {activeRestriction && (
+          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 flex items-start gap-3 text-xs text-red-200">
+            <ShieldAlert className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                Booking Privileges Temporarily Paused
+              </p>
+              <p className="mt-1">
+                {'reason' in activeRestriction
+                  ? activeRestriction.reason
+                  : activeRestriction.restrictionReason}
+              </p>
+              <p className="mt-1 text-[11px] text-amber-200">
+                Submit your written response and supporting evidence below within the 2-hour event-day SLA so administrators can complete investigation.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {ownerIncidents.length === 0 ? (
+          <div className="vz-card rounded-2xl p-10 text-center space-y-2">
+            <ShieldCheck className="mx-auto h-10 w-10 text-emerald-400" />
+            <h2 className="font-display text-xl font-semibold text-white">Clean Protection Record</h2>
+            <p className="text-sm text-[#c5cae3]">
+              Zero booking failure incidents reported against your centres.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {ownerIncidents.map((inc) => {
+              const evList = incidentEvidence.filter((e) => e.incidentId === inc.id);
+              return (
+                <div key={inc.id} className="vz-card rounded-2xl p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-mono-num text-[#f5c04a]">
+                        Case {inc.id} · SLA Response Target: {new Date(inc.slaOwnerResponseTarget).toLocaleString()}
+                      </p>
+                      <h2 className="font-display text-xl font-bold text-white mt-0.5">
+                        {inc.venueName} — {inc.type.replace(/_/g, ' ')}
+                      </h2>
+                      <p className="text-xs text-[#c5cae3]">
+                        Booker: {inc.bookerName} · Date:{' '}
+                        <span className="font-mono-num">{inc.incidentDate}</span> · Requested:{' '}
+                        {inc.requestedRemedy.replace(/_/g, ' ')}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold uppercase text-red-400">
+                      {inc.status.replace(/_/g, ' ')}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  <p className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3 text-xs text-[#e2e6f5]">
+                    {inc.description}
+                  </p>
+
+                  {evList.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {evList.map((ev) => (
+                        <div key={ev.id} className="rounded-lg border border-white/10 bg-[#0a0b1e] overflow-hidden">
+                          <img src={ev.imageUrl} alt={ev.caption} className="h-20 w-full object-cover" />
+                          <p className="p-1.5 text-[10px] text-[#c5cae3] truncate">
+                            {ev.uploadedByRole}: {ev.fileName}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {inc.ownerResponse && (
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-100">
+                      <p className="font-semibold">Submitted Response ({inc.ownerRespondedAt ? new Date(inc.ownerRespondedAt).toLocaleString() : ''})</p>
+                      <p className="mt-1">{inc.ownerResponse}</p>
+                    </div>
+                  )}
+
+                  {onRespondIncident && !['resolved_owner_liable', 'resolved_emergency', 'rejected'].includes(inc.status) && (
+                    <div className="space-y-3 border-t border-white/10 pt-3">
+                      <textarea
+                        rows={2}
+                        value={incidentResponses[inc.id] ?? inc.ownerResponse ?? ''}
+                        onChange={(e) =>
+                          setIncidentResponses((prev) => ({ ...prev, [inc.id]: e.target.value }))
+                        }
+                        placeholder="Submit your official explanation, check-in records, or emergency documentation..."
+                        className="vz-input w-full p-3 text-xs"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs text-[#c5cae3] cursor-pointer hover:border-[#f5c04a]">
+                          <Upload className="h-3.5 w-3.5 text-[#f5c04a]" />
+                          <span>
+                            Attach Counter-Evidence ({(incidentCounterImages[inc.id] || []).length})
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={async (e) => {
+                              const files = e.target.files ? Array.from(e.target.files).slice(0, 4) : [];
+                              const loaded: Array<{ fileName: string; imageUrl: string; caption: string }> = [];
+                              for (const file of files) {
+                                const imageUrl = await readAndCompressImageFile(file);
+                                loaded.push({
+                                  fileName: file.name,
+                                  imageUrl,
+                                  caption: `Owner counter-evidence (${file.name})`,
+                                });
+                              }
+                              setIncidentCounterImages((prev) => ({
+                                ...prev,
+                                [inc.id]: [...(prev[inc.id] || []), ...loaded].slice(0, 4),
+                              }));
+                              e.target.value = '';
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={busyActionId === `resp-${inc.id}`}
+                          onClick={async () => {
+                            setBusyActionId(`resp-${inc.id}`);
+                            setOwnerFeedback(null);
+                            const res = await onRespondIncident({
+                              incidentId: inc.id,
+                              responseText: incidentResponses[inc.id] || '',
+                              evidenceImages: incidentCounterImages[inc.id] || [],
+                            });
+                            setBusyActionId(null);
+                            if (!res.ok) {
+                              setOwnerFeedback({
+                                type: 'error',
+                                text: res.error || 'Could not submit owner response.',
+                              });
+                            } else {
+                              setOwnerFeedback({
+                                type: 'success',
+                                text: `Official response recorded for case ${inc.id}.`,
+                              });
+                            }
+                          }}
+                          className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs disabled:opacity-60"
+                        >
+                          Submit Official Response
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {(ownerRefunds.length > 0 || ownerClaims.length > 0) && (
+          <div className="vz-card rounded-2xl p-5 space-y-4">
+            <h2 className="font-display text-lg font-bold text-white">
+              Refund &amp; Option D Compensation Obligations
+            </h2>
+            <div className="space-y-3">
+              {ownerRefunds.map((ref) => (
+                <div
+                  key={ref.id}
+                  className="rounded-xl border border-white/10 bg-[#0a0b1e] p-3.5 space-y-2 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num font-bold text-[#f5c04a]">
+                      Refund {ref.id} · {formatMoney(ref.amount, ref.currency)}
+                    </span>
+                    <span className="uppercase font-semibold text-white">
+                      {ref.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <p className="text-[#c5cae3]">{ref.reason}</p>
+                  {onUpdateRefundStatus &&
+                    ['approved', 'awaiting_owner_payment'].includes(ref.status) && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={refundSettlementNotes[ref.id] || ''}
+                          onChange={(e) =>
+                            setRefundSettlementNotes((prev) => ({
+                              ...prev,
+                              [ref.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Enter bank/MoMo refund transfer reference..."
+                          className="vz-input flex-1 min-h-[36px] px-3 text-xs font-mono-num"
+                        />
+                        <button
+                          type="button"
+                          disabled={busyActionId === `ref-${ref.id}`}
+                          onClick={async () => {
+                            setBusyActionId(`ref-${ref.id}`);
+                            setOwnerFeedback(null);
+                            const res = await onUpdateRefundStatus(
+                              ref.id,
+                              'processing',
+                              refundSettlementNotes[ref.id] || 'Owner submitted settlement transfer reference.',
+                            );
+                            setBusyActionId(null);
+                            if (!res.ok) {
+                              setOwnerFeedback({
+                                type: 'error',
+                                text: res.error || 'Could not update refund settlement.',
+                              });
+                            } else {
+                              setOwnerFeedback({
+                                type: 'success',
+                                text: `Refund ${ref.id} marked as processing for administrator confirmation.`,
+                              });
+                            }
+                          }}
+                          className="vz-btn-primary min-h-[36px] rounded-lg px-3.5 text-xs"
+                        >
+                          Submit Refund Settlement Ref
+                        </button>
+                      </div>
+                    )}
+                </div>
+              ))}
+
+              {ownerClaims.map((clm) => (
+                <div
+                  key={clm.id}
+                  className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs space-y-1"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-white">Compensation Claim {clm.id}</span>
+                    <span className="font-mono-num font-bold text-[#f5c04a]">
+                      Total Payable: {formatMoney(clm.totalPayableByOwner, clm.currency)}
+                    </span>
+                  </div>
+                  <p className="text-[#c5cae3]">{clm.notes}</p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -1642,6 +2331,31 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         </button>
       </div>
 
+      {activeRestriction && (
+        <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-200">
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-white">
+                Account Standing Temporarily Restricted ({totalStrikes} strike{totalStrikes === 1 ? '' : 's'})
+              </p>
+              <p className="mt-0.5">
+                {'reason' in activeRestriction
+                  ? activeRestriction.reason
+                  : activeRestriction.restrictionReason}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('incidents')}
+            className="min-h-[36px] rounded-xl bg-red-500 px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0"
+          >
+            Respond to Incident
+          </button>
+        </div>
+      )}
+
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="vz-card rounded-2xl p-4">
@@ -1655,17 +2369,16 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           </p>
         </div>
         <div className="vz-card rounded-2xl p-4">
-          <span className="text-xs text-[#848ab0]">Confirmed Dates</span>
+          <span className="text-xs text-[#848ab0]">Active Confirmed</span>
           <p className="font-mono-num text-2xl font-bold text-emerald-400 mt-1">
-            {ownerBookings.filter((b) => b.status === 'confirmed').length}
+            {ownerBookings.filter((b) => OWNER_CONFIRMED_STATUSES.includes(b.status)).length}
           </p>
         </div>
         <div className="vz-card rounded-2xl p-4">
-          <span className="text-xs text-[#848ab0]">Plan Status</span>
-          <p className="text-sm font-semibold text-white mt-2">
-            {subscription.plan === 'super_package'
-              ? 'Super Package'
-              : `Trial (${subscription.trialDaysRemaining}d left)`}
+          <span className="text-xs text-[#848ab0]">Standing &amp; Strikes</span>
+          <p className={`text-sm font-semibold mt-2 ${activeRestriction ? 'text-red-400' : 'text-emerald-400'}`}>
+            {activeRestriction ? 'Restricted' : 'Active'} ·{' '}
+            <span className="font-mono-num text-white">{totalStrikes} strikes</span>
           </p>
         </div>
       </div>

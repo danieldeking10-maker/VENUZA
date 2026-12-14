@@ -50,34 +50,35 @@ export const VENUZA_TERMS_SECTIONS: TermsSection[] = [
     number: '04',
     title: 'Bookings, Live Calendars & Double-Booking Guard',
     summary:
-      'Venuza enforces strict single-booking date locking so two confirmed events cannot occupy the same venue on the same date.',
+      'Venuza enforces strict single-booking date and schedule locking so two confirmed events cannot occupy the same venue with overlapping setup or cleanup windows.',
     clauses: [
-      'Availability calendars distinguish open green dates from locked red dates. A venue date becomes unavailable to other bookers once a payment reservation is pending, payment proof is uploaded, or a booking is confirmed.',
-      'Centre Owners are responsible for keeping blocked and manually reserved dates current in their Calendar Manager to prevent off-platform scheduling conflicts.',
-      'Once a booking reaches Confirmed status, the corresponding event date cannot be unlocked on the venue calendar while that confirmed reservation remains active.',
+      'Availability calendars distinguish open green dates from locked red dates. A venue slot becomes unavailable to other bookers once a payment reservation is pending, payment proof is uploaded, or a booking is confirmed.',
+      'Centre Owners must keep blocked dates current in their Calendar Manager and cannot silently delete or override confirmed paid reservations.',
+      'Any change to a confirmed booking requires an auditable reschedule or cancellation log entry through Venuza, with corresponding refund tracking where applicable.',
     ],
   },
   {
     number: '05',
-    title: 'Payments, Mobile Money & Checkout Rules',
+    title: 'Non-Custodial Payment Verification & Digital Receipts',
     summary:
-      'Bookings may be settled through integrated Paystack checkout or verified Mobile Money and Bank Transfer workflows depending on venue and regional configuration.',
+      'Venuza verifies payments sent directly to verified Centre Owner settlement accounts; Venuza does not hold customer funds in escrow custody.',
     clauses: [
-      'Listed daily charges may be displayed in your selected display currency (GHS, USD, GBP, NGN, or EUR) using indicative conversion rates; however, settlement and checkout charges follow the venue listing currency and verified payment amount.',
-      'Online Paystack reservations hold the requested date temporarily (up to 30 minutes) pending gateway confirmation. Unpaid or expired holds automatically release the date back to open availability.',
-      'If a delayed payment succeeds after its temporary hold expired and another confirmed booking has already locked the date, the transaction is flagged for administrator refund review.',
-      'When uploading Mobile Money (MTN MoMo, Telecel Cash) or Bank Transfer proof, Bookers must provide a genuine transaction reference and unaltered receipt image matching the full booking charge.',
+      'Listed daily charges may be displayed in your selected display currency (GHS, USD, GBP, NGN, or EUR) using indicative conversion rates; settlement and verified checkout follow the venue listing currency.',
+      'An uploaded payment screenshot alone is never sufficient to confirm a booking. Payment confirmation requires independent payment provider verification (e.g., Paystack webhook/callback) or confirmed owner/administrator ledger reconciliation.',
+      'Upon verified payment, Venuza issues an official Verified Digital Payment Receipt showing the booking ID, venue, amount paid, outstanding balance, transaction reference, and confirmed event window, along with a unique event-day QR/check-in verification pass.',
+      'Payment verification, booking date-lock verification, and event-day check-in/completion verification remain strictly separate evidence records.',
     ],
   },
   {
     number: '06',
-    title: 'Cancellations, Refunds & Payment Disputes',
+    title: 'Event-Day Verification, Venue Failure Protection (Option D) & Refunds',
     summary:
-      'Disputes over unverified transfers, duplicate holds, or listing discrepancies can be escalated directly to Venuza Administrators.',
+      'Under Venuza’s Combined Protection Policy (Option D), a confirmed and paid booking is a binding commitment backed by incident reporting, account restrictions, refunds, and alternative venue support.',
     clauses: [
-      'Either a Booker or Centre Owner may flag a booking as Disputed and submit an explanation for administrator review. Verified transaction logs, uploaded receipt images, and calendar lock timestamps govern resolution.',
-      'Platform Administrators may resolve a dispute as Confirmed (locking the event date) or Rejected (releasing the date and documenting the audit outcome).',
-      'Event rescheduling, security deposits, overtime fees, and event-specific cancellation windows are governed by the terms agreed between the Booker and the Centre Owner desk.',
+      'On event day, the Booker presents the Venuza QR/check-in code (`VNZ-XXXXXX`) for gate verification, followed by dual Booker and Owner event completion confirmation.',
+      'If a Centre Owner fails to honor a confirmed paid booking (double-booking, denied access, unauthorized price hike, or unavailability), the Booker may immediately file a Booking Problem report with supporting evidence.',
+      'Upon a confirmed-booking failure report, Venuza may temporarily restrict the Centre Owner’s privilege to accept new bookings while investigating under a 2-hour event-day owner response target, match comparable alternative venues, and require full refund plus documented replacement cost differences and agreed compensation where owner liability is established.',
+      'Because Venuza does not hold funds in custody, refund orders establish verified owner settlement obligations tracked through Venuza’s refund and compensation ledger rather than promising automatic platform-funded payouts.',
     ],
   },
   {
@@ -113,13 +114,14 @@ export const VENUZA_TERMS_SECTIONS: TermsSection[] = [
   },
   {
     number: '10',
-    title: 'Limitation of Liability & Updates to Terms',
+    title: 'Owner Accountability, Limitation of Liability & Updates to Terms',
     summary:
-      'Event Centre Owners remain independent venue operators responsible for physical hospitality, safety, and event execution.',
+      'Event Centre Owners remain independent venue operators directly accountable for honoring confirmed paid reservations, hospitality, safety, and event execution.',
     clauses: [
-      'Venuza provides software infrastructure for venue discovery, calendar protection, verification checks, and payment facilitation. Venuza does not own or operate listed venues and is not liable for on-site event execution, force majeure disruptions, or third-party vendor performance.',
-      'To the fullest extent permitted by applicable law, Venuza’s aggregate liability arising from platform use is limited to the platform fees received by Venuza for the specific transaction giving rise to the claim.',
-      'We may update these Terms & Conditions as platform capabilities expand. Continued use of the Venuza website or app after an updated effective date constitutes acceptance of the revised terms.',
+      'Venuza provides software infrastructure for venue discovery, schedule locking, non-custodial payment verification, check-in evidence, and dispute adjudication. Venuza does not own listed venues or hold booking funds in escrow custody.',
+      'Confirmed policy violations, deliberate double-bookings, or bad-faith refusal of paid bookings incur violation strikes and may result in temporary booking restrictions or permanent account suspension.',
+      'To the fullest extent permitted by applicable law, Venuza’s aggregate platform liability is limited to the platform fees received by Venuza for the specific transaction giving rise to the claim.',
+      'We may update these Terms & Conditions as platform safeguards expand. Continued use of the Venuza website or app after an updated effective date constitutes acceptance of the revised terms.',
     ],
   },
 ];

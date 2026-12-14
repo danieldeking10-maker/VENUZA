@@ -13,6 +13,10 @@ import type {
   VerificationBotReport,
   VerifiedReview,
 } from '../src/types/venuza.js';
+import {
+  LOCKING_BOOKING_STATUSES,
+  normalizeProtectionDatabase,
+} from './protection.js';
 
 const DATA_DIR = process.env.VERCEL
   ? '/tmp/venuza-data'
@@ -983,19 +987,21 @@ function loadLocalDatabase(): VenuzaDatabase {
       if (process.env.VERCEL && fs.existsSync(SEED_DB_PATH)) {
         const rawSeed = fs.readFileSync(SEED_DB_PATH, 'utf-8');
         fs.writeFileSync(DB_PATH, rawSeed, 'utf-8');
-        return JSON.parse(rawSeed) as VenuzaDatabase;
+        return normalizeProtectionDatabase(JSON.parse(rawSeed) as VenuzaDatabase);
       }
-      const seed = createSeedDatabase();
+      const seed = normalizeProtectionDatabase(createSeedDatabase());
       fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
       return seed;
     }
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
-    return JSON.parse(raw) as VenuzaDatabase;
+    return normalizeProtectionDatabase(JSON.parse(raw) as VenuzaDatabase);
   } catch {
     if (fs.existsSync(SEED_DB_PATH)) {
-      return JSON.parse(fs.readFileSync(SEED_DB_PATH, 'utf-8')) as VenuzaDatabase;
+      return normalizeProtectionDatabase(
+        JSON.parse(fs.readFileSync(SEED_DB_PATH, 'utf-8')) as VenuzaDatabase,
+      );
     }
-    return createSeedDatabase();
+    return normalizeProtectionDatabase(createSeedDatabase());
   }
 }
 
@@ -1054,6 +1060,12 @@ async function saveSupabaseDatabase(
     owner_id: venue.ownerId,
     owner_user_id: venue.ownerUserId ?? null,
     owner_name: venue.ownerName,
+    verification_status: venue.verificationStatus ?? 'verified_property',
+    payout_account_verified: venue.payoutAccountVerified ?? true,
+    account_standing: venue.accountStanding ?? 'active',
+    restriction_reason: venue.restrictionReason ?? null,
+    setup_buffer_hours: venue.setupBufferHours ?? 2,
+    cleanup_buffer_hours: venue.cleanupBufferHours ?? 2,
     created_at: venue.createdAt,
   }));
   await upsertWithOptionalColumns(
@@ -1061,7 +1073,15 @@ async function saveSupabaseDatabase(
     'venues',
     venueRows,
     'id',
-    ['owner_user_id'],
+    [
+      'owner_user_id',
+      'verification_status',
+      'payout_account_verified',
+      'account_standing',
+      'restriction_reason',
+      'setup_buffer_hours',
+      'cleanup_buffer_hours',
+    ],
     'venue save',
   );
 
@@ -1074,7 +1094,7 @@ async function saveSupabaseDatabase(
           (candidate) =>
             candidate.venueId === venue.id &&
             candidate.eventDate === eventDate &&
-            ['payment_pending', 'payment_uploaded', 'confirmed'].includes(candidate.status),
+            LOCKING_BOOKING_STATUSES.includes(candidate.status),
         );
         return {
           venue_id: venue.id,
@@ -1115,15 +1135,34 @@ async function saveSupabaseDatabase(
     booker_name: booking.bookerName,
     booker_contact: booking.bookerContact,
     event_date: booking.eventDate,
+    event_start_time: booking.eventStartTime ?? '09:00',
+    event_end_time: booking.eventEndTime ?? '22:00',
+    setup_buffer_hours: booking.setupBufferHours ?? 2,
+    cleanup_buffer_hours: booking.cleanupBufferHours ?? 2,
     event_type: booking.eventType,
     guest_count: booking.guestCount,
     amount: booking.amount,
+    outstanding_balance: booking.outstandingBalance ?? 0,
     currency: booking.currency,
     payment_method: booking.paymentMethod,
     payment_reference: booking.paymentReference,
     proof_image: booking.proofImage,
     proof_file_name: booking.proofFileName,
     status: booking.status,
+    agreement_id: booking.agreementId ?? null,
+    agreement_accepted_at: booking.agreementAcceptedAt ?? null,
+    digital_receipt: booking.receipt ?? null,
+    checkin_code: booking.checkinCode ?? null,
+    qr_token: booking.qrToken ?? null,
+    checked_in_at: booking.checkedInAt ?? null,
+    checked_in_by: booking.checkedInBy ?? null,
+    booker_confirmed_completion_at: booking.bookerConfirmedCompletionAt ?? null,
+    owner_confirmed_completion_at: booking.ownerConfirmedCompletionAt ?? null,
+    reservation_expires_at: booking.reservationExpiresAt ?? null,
+    amended_at: booking.amendedAt ?? null,
+    amendment_reason: booking.amendmentReason ?? null,
+    cancelled_at: booking.cancelledAt ?? null,
+    cancellation_reason: booking.cancellationReason ?? null,
     dispute_reason: booking.disputeReason ?? null,
     resolution_note: booking.resolutionNote ?? null,
     created_at: booking.createdAt,
@@ -1133,7 +1172,29 @@ async function saveSupabaseDatabase(
     'bookings',
     bookingRows,
     'id',
-    ['owner_user_id', 'booker_user_id'],
+    [
+      'owner_user_id',
+      'booker_user_id',
+      'event_start_time',
+      'event_end_time',
+      'setup_buffer_hours',
+      'cleanup_buffer_hours',
+      'outstanding_balance',
+      'agreement_id',
+      'agreement_accepted_at',
+      'digital_receipt',
+      'checkin_code',
+      'qr_token',
+      'checked_in_at',
+      'checked_in_by',
+      'booker_confirmed_completion_at',
+      'owner_confirmed_completion_at',
+      'reservation_expires_at',
+      'amended_at',
+      'amendment_reason',
+      'cancelled_at',
+      'cancellation_reason',
+    ],
     'booking save',
   );
 
@@ -1198,6 +1259,72 @@ async function saveSupabaseDatabase(
       .from('owner_subscriptions')
       .upsert(subscriptionRows, { onConflict: 'owner_id' });
     assertSupabaseSuccess('subscription save', result);
+  }
+
+  // Persist Protection Engine state to relational tables when migrated + JSON overlay fallback
+  const protectionOverlay = {
+    venueOverrides: Object.fromEntries(
+      db.venues.map((v) => [
+        v.id,
+        {
+          verificationStatus: v.verificationStatus,
+          payoutAccountVerified: v.payoutAccountVerified,
+          accountStanding: v.accountStanding,
+          restrictionReason: v.restrictionReason,
+          setupBufferHours: v.setupBufferHours,
+          cleanupBufferHours: v.cleanupBufferHours,
+          cancellationPolicy: v.cancellationPolicy,
+        },
+      ]),
+    ),
+    bookingOverrides: Object.fromEntries(
+      db.bookings.map((b) => [
+        b.id,
+        {
+          eventStartTime: b.eventStartTime,
+          eventEndTime: b.eventEndTime,
+          setupBufferHours: b.setupBufferHours,
+          cleanupBufferHours: b.cleanupBufferHours,
+          outstandingBalance: b.outstandingBalance,
+          agreementId: b.agreementId,
+          agreementAcceptedAt: b.agreementAcceptedAt,
+          receipt: b.receipt,
+          checkinCode: b.checkinCode,
+          qrToken: b.qrToken,
+          checkedInAt: b.checkedInAt,
+          checkedInBy: b.checkedInBy,
+          bookerConfirmedCompletionAt: b.bookerConfirmedCompletionAt,
+          ownerConfirmedCompletionAt: b.ownerConfirmedCompletionAt,
+          reservationExpiresAt: b.reservationExpiresAt,
+          amendedAt: b.amendedAt,
+          amendmentReason: b.amendmentReason,
+          cancelledAt: b.cancelledAt,
+          cancellationReason: b.cancellationReason,
+          status: b.status,
+        },
+      ]),
+    ),
+    agreements: db.agreements ?? [],
+    payments: db.payments ?? [],
+    paymentEvents: db.paymentEvents ?? [],
+    incidents: db.incidents ?? [],
+    incidentEvidence: db.incidentEvidence ?? [],
+    refunds: db.refunds ?? [],
+    compensationClaims: db.compensationClaims ?? [],
+    ownerViolations: db.ownerViolations ?? [],
+    accountRestrictions: db.accountRestrictions ?? [],
+    completionConfirmations: db.completionConfirmations ?? [],
+  };
+  const overlayResult = await supabase.from(SUPABASE_TABLE).upsert(
+    {
+      id: 'protection-overlay',
+      data: protectionOverlay,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  );
+  if (overlayResult.error && !isMissingSupabaseSchemaError(overlayResult.error)) {
+    console.warn('Could not save protection overlay state:', overlayResult.error.message);
   }
 }
 
@@ -1267,6 +1394,15 @@ async function loadSupabaseDatabase(supabase: SupabaseClient): Promise<VenuzaDat
       ownerId: row.owner_id,
       ...(row.owner_user_id ? { ownerUserId: row.owner_user_id } : {}),
       ownerName: row.owner_name,
+      ...(row.verification_status ? { verificationStatus: row.verification_status } : {}),
+      ...(typeof row.payout_account_verified === 'boolean'
+        ? { payoutAccountVerified: row.payout_account_verified }
+        : {}),
+      ...(row.account_standing ? { accountStanding: row.account_standing } : {}),
+      ...(row.restriction_reason ? { restrictionReason: row.restriction_reason } : {}),
+      ...(row.setup_buffer_hours != null ? { setupBufferHours: Number(row.setup_buffer_hours) } : {}),
+      ...(row.cleanup_buffer_hours != null ? { cleanupBufferHours: Number(row.cleanup_buffer_hours) } : {}),
+      ...(row.cancellation_policy ? { cancellationPolicy: row.cancellation_policy } : {}),
       createdAt: row.created_at,
     })),
     bookings: (bookingsResult.data ?? []).map((row): Booking => ({
@@ -1281,15 +1417,38 @@ async function loadSupabaseDatabase(supabase: SupabaseClient): Promise<VenuzaDat
       bookerName: row.booker_name,
       bookerContact: row.booker_contact,
       eventDate: String(row.event_date),
+      ...(row.event_start_time ? { eventStartTime: String(row.event_start_time) } : {}),
+      ...(row.event_end_time ? { eventEndTime: String(row.event_end_time) } : {}),
+      ...(row.setup_buffer_hours != null ? { setupBufferHours: Number(row.setup_buffer_hours) } : {}),
+      ...(row.cleanup_buffer_hours != null ? { cleanupBufferHours: Number(row.cleanup_buffer_hours) } : {}),
       eventType: row.event_type,
       guestCount: row.guest_count,
       amount: Number(row.amount),
+      ...(row.outstanding_balance != null ? { outstandingBalance: Number(row.outstanding_balance) } : {}),
       currency: row.currency,
       paymentMethod: row.payment_method,
       paymentReference: row.payment_reference,
       proofImage: row.proof_image,
       proofFileName: row.proof_file_name,
       status: row.status,
+      ...(row.agreement_id ? { agreementId: row.agreement_id } : {}),
+      ...(row.agreement_accepted_at ? { agreementAcceptedAt: row.agreement_accepted_at } : {}),
+      ...(row.digital_receipt ? { receipt: row.digital_receipt } : {}),
+      ...(row.checkin_code ? { checkinCode: row.checkin_code } : {}),
+      ...(row.qr_token ? { qrToken: row.qr_token } : {}),
+      ...(row.checked_in_at ? { checkedInAt: row.checked_in_at } : {}),
+      ...(row.checked_in_by ? { checkedInBy: row.checked_in_by } : {}),
+      ...(row.booker_confirmed_completion_at
+        ? { bookerConfirmedCompletionAt: row.booker_confirmed_completion_at }
+        : {}),
+      ...(row.owner_confirmed_completion_at
+        ? { ownerConfirmedCompletionAt: row.owner_confirmed_completion_at }
+        : {}),
+      ...(row.reservation_expires_at ? { reservationExpiresAt: row.reservation_expires_at } : {}),
+      ...(row.amended_at ? { amendedAt: row.amended_at } : {}),
+      ...(row.amendment_reason ? { amendmentReason: row.amendment_reason } : {}),
+      ...(row.cancelled_at ? { cancelledAt: row.cancelled_at } : {}),
+      ...(row.cancellation_reason ? { cancellationReason: row.cancellation_reason } : {}),
       ...(row.dispute_reason ? { disputeReason: row.dispute_reason } : {}),
       ...(row.resolution_note ? { resolutionNote: row.resolution_note } : {}),
       createdAt: row.created_at,
@@ -1331,7 +1490,7 @@ async function loadSupabaseDatabase(supabase: SupabaseClient): Promise<VenuzaDat
     })),
   };
 
-  const hasRelationalData = Object.values(db).some((rows) => rows.length > 0);
+  const hasRelationalData = Object.values(db).some((rows) => Array.isArray(rows) && rows.length > 0);
   if (!hasRelationalData) {
     const { data: legacyState, error } = await supabase
       .from(SUPABASE_TABLE)
@@ -1342,14 +1501,55 @@ async function loadSupabaseDatabase(supabase: SupabaseClient): Promise<VenuzaDat
       throw new Error(`Supabase legacy-state load failed: ${error.message}`);
     }
 
-    const initialData = legacyState?.data
-      ? (legacyState.data as VenuzaDatabase)
-      : loadLocalDatabase();
+    const initialData = normalizeProtectionDatabase(
+      legacyState?.data ? (legacyState.data as VenuzaDatabase) : loadLocalDatabase(),
+    );
     await saveSupabaseDatabase(supabase, initialData);
     return initialData;
   }
 
-  return db;
+  // Merge protection overlay fields if present in venuza_app_state
+  const { data: overlayRow, error: overlayError } = await supabase
+    .from(SUPABASE_TABLE)
+    .select('data')
+    .eq('id', 'protection-overlay')
+    .maybeSingle();
+
+  if (!overlayError && overlayRow?.data && typeof overlayRow.data === 'object') {
+    const overlay = overlayRow.data as Record<string, unknown>;
+    const venueOverrides = (overlay.venueOverrides || {}) as Record<string, Partial<Venue>>;
+    const bookingOverrides = (overlay.bookingOverrides || {}) as Record<string, Partial<Booking>>;
+
+    db.venues = db.venues.map((v) => ({ ...v, ...(venueOverrides[v.id] || {}) }));
+    db.bookings = db.bookings.map((b) => {
+      const ov = bookingOverrides[b.id];
+      if (!ov) return b;
+      const postgresAdvanced =
+        (b.status === 'confirmed' || b.status === 'refund_pending' || b.status === 'completed') &&
+        (ov.status === 'payment_pending' || ov.status === 'awaiting_payment' || ov.status === 'pending');
+      return {
+        ...b,
+        ...ov,
+        status: postgresAdvanced ? b.status : (ov.status ?? b.status),
+        receipt: b.receipt ?? ov.receipt,
+        checkinCode: b.checkinCode ?? ov.checkinCode,
+        qrToken: b.qrToken ?? ov.qrToken,
+      };
+    });
+    db.agreements = (overlay.agreements as VenuzaDatabase['agreements']) ?? [];
+    db.payments = (overlay.payments as VenuzaDatabase['payments']) ?? [];
+    db.paymentEvents = (overlay.paymentEvents as VenuzaDatabase['paymentEvents']) ?? [];
+    db.incidents = (overlay.incidents as VenuzaDatabase['incidents']) ?? [];
+    db.incidentEvidence = (overlay.incidentEvidence as VenuzaDatabase['incidentEvidence']) ?? [];
+    db.refunds = (overlay.refunds as VenuzaDatabase['refunds']) ?? [];
+    db.compensationClaims = (overlay.compensationClaims as VenuzaDatabase['compensationClaims']) ?? [];
+    db.ownerViolations = (overlay.ownerViolations as VenuzaDatabase['ownerViolations']) ?? [];
+    db.accountRestrictions = (overlay.accountRestrictions as VenuzaDatabase['accountRestrictions']) ?? [];
+    db.completionConfirmations =
+      (overlay.completionConfirmations as VenuzaDatabase['completionConfirmations']) ?? [];
+  }
+
+  return normalizeProtectionDatabase(db);
 }
 
 export async function reservePaystackBooking(
@@ -1360,6 +1560,8 @@ export async function reservePaystackBooking(
     bookerName: string;
     bookerContact: string;
     eventDate: string;
+    eventStartTime?: string;
+    eventEndTime?: string;
     eventType: string;
     guestCount: number;
   },

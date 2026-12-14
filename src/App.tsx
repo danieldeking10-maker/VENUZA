@@ -17,11 +17,15 @@ import {
 import type {
   AuthUser,
   CurrencyCode,
+  OwnerAccountStanding,
+  PaymentMethod,
+  RefundStatus,
   SubscriptionPlan,
   UserRole,
   VenueImages,
   VenuzaDatabase,
 } from './types/venuza';
+import type { ReportProblemPayload } from './components/ProtectionModals';
 import demoDatabase from '../data/venuza-db.json';
 import {
   apiFetch,
@@ -515,8 +519,11 @@ export default function App() {
     venueId: string;
     bookerContact: string;
     eventDate: string;
+    eventStartTime: string;
+    eventEndTime: string;
     eventType: string;
     guestCount: number;
+    agreementAccepted: boolean;
   }) => {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
@@ -544,6 +551,211 @@ export default function App() {
       return { ok: false, error: 'Payment initialization did not return a checkout URL.' };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Booking failed.' };
+    }
+  };
+
+  const handleCreateManualBooking = async (payload: {
+    venueId: string;
+    bookerContact: string;
+    eventDate: string;
+    eventStartTime: string;
+    eventEndTime: string;
+    eventType: string;
+    guestCount: number;
+    paymentMethod: PaymentMethod;
+    paymentReference: string;
+    proofImage: string;
+    proofFileName: string;
+    agreementAccepted: boolean;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not submit payment proof.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not submit payment proof.' };
+    }
+  };
+
+  const handleCheckInBooking = async (bookingId: string, code: string) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/checkin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Check-in verification failed.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Check-in verification failed.' };
+    }
+  };
+
+  const handleConfirmCompletion = async (
+    bookingId: string,
+    confirmedCleanly: boolean,
+    notes: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/completion`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: user?.role === 'owner' ? 'owner' : 'booker',
+          confirmedCleanly,
+          notes,
+        }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not record event completion.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not record event completion.' };
+    }
+  };
+
+  const handleAmendBooking = async (payload: {
+    bookingId: string;
+    action: 'reschedule' | 'cancel';
+    reason: string;
+    eventDate?: string;
+    eventStartTime?: string;
+    eventEndTime?: string;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${payload.bookingId}/amend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not amend booking.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not amend booking.' };
+    }
+  };
+
+  const handleReportIncident = async (payload: ReportProblemPayload) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch('/api/incidents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe<{ alternatives?: unknown[]; error?: string }>(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not report incident.') };
+      await fetchDatabase();
+      return { ok: true, alternativesCount: Array.isArray(data?.alternatives) ? data.alternatives.length : 0 };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not report incident.' };
+    }
+  };
+
+  const handleRespondIncident = async (payload: {
+    incidentId: string;
+    responseText: string;
+    evidenceImages?: Array<{ fileName: string; imageUrl: string; caption: string }>;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/incidents/${payload.incidentId}/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          responseText: payload.responseText,
+          evidenceImages: payload.evidenceImages,
+        }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not submit response.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not submit response.' };
+    }
+  };
+
+  const handleDecideIncident = async (payload: {
+    incidentId: string;
+    outcome: 'owner_liable' | 'genuine_emergency' | 'reject_complaint';
+    notes: string;
+    approvedReplacementCost?: number;
+    agreedCompensationFee?: number;
+    replacementVenueId?: string;
+    keepOwnerRestricted?: boolean;
+    strikePoints?: number;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/incidents/${payload.incidentId}/decide`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not adjudicate incident.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not adjudicate incident.' };
+    }
+  };
+
+  const handleUpdateRefundStatus = async (
+    refundId: string,
+    status: RefundStatus,
+    note?: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/refunds/${refundId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, note }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not update refund status.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not update refund status.' };
+    }
+  };
+
+  const handleUpdateOwnerRestriction = async (
+    ownerId: string,
+    standing: OwnerAccountStanding,
+    reason: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/owners/${ownerId}/restriction`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ standing, reason }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not update owner standing.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not update owner standing.' };
     }
   };
 
@@ -912,7 +1124,18 @@ export default function App() {
                       : 'text-[#c5cae3] hover:text-white'
                   }`}
                 >
-                  Payment Proofs
+                  Proofs &amp; Check-In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOwnerTab('incidents')}
+                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                    ownerTab === 'incidents'
+                      ? 'text-[#f5c04a] underline underline-offset-8'
+                      : 'text-[#c5cae3] hover:text-white'
+                  }`}
+                >
+                  Protection
                 </button>
                 <button
                   type="button"
@@ -923,7 +1146,7 @@ export default function App() {
                       : 'text-[#c5cae3] hover:text-white'
                   }`}
                 >
-                  Plan & Billing
+                  Plan &amp; Billing
                 </button>
               </>
             )}
@@ -943,6 +1166,17 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setAdminTab('incidents')}
+                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                    adminTab === 'incidents'
+                      ? 'text-[#f5c04a] underline underline-offset-8'
+                      : 'text-[#c5cae3] hover:text-white'
+                  }`}
+                >
+                  Incidents
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAdminTab('disputes')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'disputes'
@@ -951,6 +1185,17 @@ export default function App() {
                   }`}
                 >
                   Disputes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('restrictions')}
+                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                    adminTab === 'restrictions'
+                      ? 'text-[#f5c04a] underline underline-offset-8'
+                      : 'text-[#c5cae3] hover:text-white'
+                  }`}
+                >
+                  Standings
                 </button>
                 <button
                   type="button"
@@ -1209,8 +1454,15 @@ export default function App() {
             venues={db.venues}
             bookings={db.bookings}
             reviews={db.reviews}
+            incidents={db.incidents}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
             activeSubTab={bookerTab}
+            onNavigateExplore={() => setBookerTab('explore')}
             onCreateBooking={handleCreateBooking}
+            onCreateManualBooking={handleCreateManualBooking}
+            onConfirmCompletion={handleConfirmCompletion}
+            onReportIncident={handleReportIncident}
             onSubmitReview={handleSubmitReview}
             onOpenTerms={openTermsModal}
           />
@@ -1220,12 +1472,23 @@ export default function App() {
             venues={db.venues}
             bookings={db.bookings}
             subscription={ownerSubscription}
+            incidents={db.incidents}
+            incidentEvidence={db.incidentEvidence}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
+            ownerViolations={db.ownerViolations}
+            accountRestrictions={db.accountRestrictions}
             activeSubTab={ownerTab}
             onChangeSubTab={setOwnerTab}
             onCreateVenue={handleCreateVenue}
             onUpdateVenue={handleUpdateVenue}
             onConfirmBooking={handleConfirmBooking}
             onDisputeBooking={handleDisputeBooking}
+            onCheckInBooking={handleCheckInBooking}
+            onConfirmCompletion={handleConfirmCompletion}
+            onAmendBooking={handleAmendBooking}
+            onRespondIncident={handleRespondIncident}
+            onUpdateRefundStatus={handleUpdateRefundStatus}
             onUpdateSubscription={handleUpdateSubscription}
             onOpenTerms={openTermsModal}
           />
@@ -1235,9 +1498,18 @@ export default function App() {
             bookings={db.bookings}
             auditLogs={db.auditLogs}
             subscriptions={db.subscriptions}
+            incidents={db.incidents}
+            incidentEvidence={db.incidentEvidence}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
+            ownerViolations={db.ownerViolations}
+            accountRestrictions={db.accountRestrictions}
             activeSubTab={adminTab}
             onReviewVenue={handleReviewVenue}
             onResolveDispute={handleResolveDispute}
+            onDecideIncident={handleDecideIncident}
+            onUpdateRefundStatus={handleUpdateRefundStatus}
+            onUpdateOwnerRestriction={handleUpdateOwnerRestriction}
           />
         )}
       </main>
@@ -1308,7 +1580,7 @@ export default function App() {
         )}
 
         {activeRole === 'owner' && (
-          <div className="grid grid-cols-4 h-16 items-center">
+          <div className="grid grid-cols-5 h-16 items-center">
             <button
               type="button"
               onClick={() => setOwnerTab('centres')}
@@ -1341,6 +1613,16 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setOwnerTab('incidents')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
+                ownerTab === 'incidents' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              }`}
+            >
+              <ShieldAlert className="h-5 w-5 mb-0.5" />
+              <span>Protect</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setOwnerTab('subscription')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 ownerTab === 'subscription' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
@@ -1353,7 +1635,7 @@ export default function App() {
         )}
 
         {activeRole === 'admin' && (
-          <div className="grid grid-cols-4 h-16 items-center">
+          <div className="grid grid-cols-6 h-16 items-center">
             <button
               type="button"
               onClick={() => setAdminTab('approvals')}
@@ -1366,13 +1648,33 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setAdminTab('incidents')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
+                adminTab === 'incidents' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              }`}
+            >
+              <ShieldAlert className="h-5 w-5 mb-0.5" />
+              <span>Incidents</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setAdminTab('disputes')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 adminTab === 'disputes' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
               }`}
             >
-              <ShieldAlert className="h-5 w-5 mb-0.5" />
+              <FileCheck className="h-5 w-5 mb-0.5" />
               <span>Disputes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminTab('restrictions')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
+                adminTab === 'restrictions' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              }`}
+            >
+              <ShieldCheck className="h-5 w-5 mb-0.5" />
+              <span>Standings</span>
             </button>
             <button
               type="button"
