@@ -84,14 +84,16 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
       <div className={`relative overflow-hidden bg-[#0e1026] ${className}`}>
         <img
           src={resolvedSrc}
-          alt={`${venueName} — ${angle}`}
+          alt={`${venueName}: ${angle}`}
+          width={800}
+          height={500}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className="h-full w-full object-cover"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0b1e]/75 via-transparent to-transparent"
+          className="pointer-events-none absolute inset-0 bg-[#0a0b1e]/25"
         />
       </div>
     );

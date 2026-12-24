@@ -185,7 +185,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
               Option D Combined Protection Adjudication
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -193,7 +193,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </h1>
           </div>
           <span className="font-mono-num text-xs text-[#848ab0]">
-            {incidents.length} incident(s) · {refunds.length} refund record(s)
+            {incidents.length} incident(s) / {refunds.length} refund record(s)
           </span>
         </div>
 
@@ -231,14 +231,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
                     <div>
                       <p className="text-xs font-mono-num text-[#f5c04a]">
-                        Case {inc.id} · Booking {inc.bookingId} · Severity: {inc.severity.toUpperCase()}
+                        Case {inc.id} / Booking {inc.bookingId} / Severity: {inc.severity.toUpperCase()}
                       </p>
                       <h2 className="font-display text-xl font-bold text-white mt-0.5">
-                        {inc.venueName} — {inc.type.replace(/_/g, ' ')}
+                        {inc.venueName}: {inc.type.replace(/_/g, ' ')}
                       </h2>
                       <p className="text-xs text-[#c5cae3]">
-                        Booker: <strong className="text-white">{inc.bookerName}</strong> · Owner:{' '}
-                        <strong className="text-white">{inc.ownerName}</strong> · Date:{' '}
+                        Booker: <strong className="text-white">{inc.bookerName}</strong> / Owner:{' '}
+                        <strong className="text-white">{inc.ownerName}</strong> / Date:{' '}
                         <span className="font-mono-num">{inc.incidentDate}</span>
                       </p>
                     </div>
@@ -252,7 +252,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <p className="font-semibold text-white">Booker Complaint &amp; Claim</p>
                       <p className="text-[#e2e6f5] leading-relaxed">{inc.description}</p>
                       <p className="font-mono-num text-[#f5c04a] pt-1">
-                        Paid: {booking ? formatMoney(booking.amount, booking.currency) : '—'} · Claimed Extra Cost:{' '}
+                        Paid: {booking ? formatMoney(booking.amount, booking.currency) : 'N/A'} / Claimed Extra Cost:{' '}
                         {formatMoney(inc.documentedAdditionalExpense, inc.currency)}
                       </p>
                     </div>
@@ -273,8 +273,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {evList.map((ev) => (
                         <div key={ev.id} className="rounded-lg border border-white/10 bg-[#0a0b1e] overflow-hidden">
-                          <img src={ev.imageUrl} alt={ev.caption} className="h-24 w-full object-cover" />
-                          <p className="p-1.5 text-[10px] text-[#c5cae3] truncate">
+                          <img src={ev.imageUrl} alt={ev.caption} width={240} height={96} className="h-24 w-full object-cover" />
+                          <p className="p-1.5 text-xs text-[#c5cae3] truncate">
                             {ev.uploadedByRole.toUpperCase()}: {ev.fileName}
                           </p>
                         </div>
@@ -285,7 +285,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   {inc.adminDecision && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
                       <strong>Adjudication:</strong> {inc.adminDecision}
-                      {inc.adminNotes ? ` — ${inc.adminNotes}` : ''}
+                      {inc.adminNotes ? `: ${inc.adminNotes}` : ''}
                     </p>
                   )}
 
@@ -294,7 +294,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <p className="font-semibold text-[#f5c04a]">Option D Decision Panel</p>
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <div>
-                          <label className="text-[11px] text-[#848ab0] block mb-1">
+                          <label className="text-xs text-[#848ab0] block mb-1">
                             Approved Extra Cost ({inc.currency})
                           </label>
                           <input
@@ -311,7 +311,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-[#848ab0] block mb-1">
+                          <label className="text-xs text-[#848ab0] block mb-1">
                             Agreed Comp. Fee ({inc.currency})
                           </label>
                           <input
@@ -328,7 +328,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-[#848ab0] block mb-1">Strike Points</label>
+                          <label className="text-xs text-[#848ab0] block mb-1">Strike Points</label>
                           <input
                             type="number"
                             min={0}
@@ -344,7 +344,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-[#848ab0] block mb-1">
+                          <label className="text-xs text-[#848ab0] block mb-1">
                             Matched Alternative Venue
                           </label>
                           <select
@@ -418,7 +418,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             if (!res.ok) setActionError(res.error || 'Could not record decision.');
                             else setActionSuccess(`Case ${inc.id} resolved as Owner Liable.`);
                           }}
-                          className="min-h-[38px] rounded-xl bg-red-500 px-4 text-xs font-semibold text-white hover:bg-red-400 disabled:opacity-60"
+                          className="min-h-[44px] rounded-xl bg-red-500 px-4 text-xs font-semibold text-white hover:bg-red-400 disabled:opacity-60"
                         >
                           Owner Liable (Refund + Comp)
                         </button>
@@ -445,7 +445,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             if (!res.ok) setActionError(res.error || 'Could not record decision.');
                             else setActionSuccess(`Case ${inc.id} resolved as Genuine Emergency.`);
                           }}
-                          className="min-h-[38px] rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-60"
+                          className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-60"
                         >
                           Genuine Emergency (Refund + Alt Venue)
                         </button>
@@ -468,7 +468,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             if (!res.ok) setActionError(res.error || 'Could not reject complaint.');
                             else setActionSuccess(`Case ${inc.id} claim rejected & owner restored.`);
                           }}
-                          className="min-h-[38px] rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
+                          className="min-h-[44px] rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
                         >
                           Reject Claim &amp; Restore Owner
                         </button>
@@ -494,7 +494,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 >
                   <div className="space-y-1">
                     <p className="font-mono-num font-bold text-[#f5c04a]">
-                      {ref.id} · Booking {ref.bookingId} · {formatMoney(ref.amount, ref.currency)}
+                      {ref.id} / Booking {ref.bookingId} / {formatMoney(ref.amount, ref.currency)}
                     </p>
                     <p className="text-[#c5cae3]">{ref.reason}</p>
                     {ref.ownerSettlementNote && (
@@ -545,7 +545,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Accountability &amp; Platform Safeguards
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -599,7 +599,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-sm font-bold text-white">{owner.ownerName}</span>
-                    <span className="text-[#848ab0]"> · {owner.venuesCount} centre(s) · </span>
+                    <span className="text-[#848ab0]"> / {owner.venuesCount} centre(s) / </span>
                     <span className="font-mono-num text-[#f5c04a]">{owner.strikes} strikes</span>
                   </div>
                   <span
@@ -624,7 +624,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         setOwnerStandReason((prev) => ({ ...prev, [owner.ownerId]: e.target.value }))
                       }
                       placeholder="Audit reason for standing update..."
-                      className="vz-input flex-1 min-h-[36px] px-3 text-xs"
+                      className="vz-input flex-1 min-h-[44px] px-3 text-xs"
                     />
                     {(['active', 'restricted', 'suspended'] as OwnerAccountStanding[]).map((st) => (
                       <button
@@ -644,7 +644,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           if (!res.ok) setActionError(res.error || 'Could not update owner standing.');
                           else setActionSuccess(`${owner.ownerName} standing updated to ${st}.`);
                         }}
-                        className={`min-h-[36px] rounded-lg px-3 font-semibold capitalize disabled:opacity-40 ${
+                        className={`min-h-[44px] rounded-lg px-3 font-semibold capitalize disabled:opacity-40 ${
                           st === 'active'
                             ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
                             : st === 'restricted'
@@ -673,7 +673,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div key={vio.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold text-white">
-                      {vio.ownerName} · {vio.violationType.replace(/_/g, ' ')}
+                      {vio.ownerName} / {vio.violationType.replace(/_/g, ' ')}
                     </p>
                     <p className="text-[#c5cae3] mt-0.5">{vio.summary}</p>
                   </div>
@@ -693,7 +693,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Escrow & Payment Evidence
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -728,7 +728,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <div>
                     <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
                     <p className="text-xs text-[#c5cae3]">
-                      Booker: {b.bookerName} · Date:{' '}
+                      Booker: {b.bookerName} / Date:{' '}
                       <span className="font-mono-num">{b.eventDate}</span>
                     </p>
                   </div>
@@ -743,6 +743,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <img
                     src={b.proofImage}
                     alt={`Disputed proof ${b.paymentReference}`}
+                    width={480}
+                    height={192}
                     referrerPolicy="no-referrer"
                     className="max-h-48 w-full rounded-xl object-contain bg-[#0a0b1e] border border-white/10"
                   />
@@ -755,7 +757,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setDisputeNotes((prev) => ({ ...prev, [b.id]: e.target.value }))
                   }
                   placeholder="Resolution note for audit log..."
-                  className="vz-input w-full min-h-[42px] px-3 text-xs"
+                  className="vz-input w-full min-h-[44px] px-3 text-xs"
                 />
 
                 <div className="flex flex-wrap gap-2.5">
@@ -769,7 +771,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         disputeNotes[b.id] || 'Payment verified against evidence; date locked.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-emerald-400 disabled:opacity-60"
+                    className="flex-1 min-h-[44px] rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-[#0a0b1e] hover:bg-emerald-400 disabled:opacity-60"
                   >
                     Approve Payment & Lock Date
                   </button>
@@ -783,7 +785,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         disputeNotes[b.id] || 'Invalid payment evidence; date released.',
                       )
                     }
-                    className="flex-1 min-h-[42px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
+                    className="flex-1 min-h-[44px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60"
                   >
                     Reject & Release Date
                   </button>
@@ -800,7 +802,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Platform Directory
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -877,7 +879,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return (
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Security & Compliance
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -894,13 +896,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-mono-num font-semibold text-[#f5c04a]">{entry.action}</span>
-                  <span className="text-[#848ab0]">·</span>
+                  <span className="text-[#848ab0]"> / </span>
                   <span className="font-semibold text-white">{entry.target}</span>
                   <span className="text-[#848ab0]">by {entry.actor}</span>
                 </div>
                 <p className="mt-1 text-xs text-[#c5cae3]">{entry.detail}</p>
               </div>
-              <span className="font-mono-num text-[11px] text-[#848ab0] shrink-0">
+              <span className="font-mono-num text-xs text-[#848ab0] shrink-0">
                 {new Date(entry.createdAt).toLocaleString()}
               </span>
             </div>
@@ -917,7 +919,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Administration & Bot Moderation
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -964,7 +966,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {venue.city}, {venue.region}, {venue.country}
                   </p>
                   <p className="font-mono-num text-[#f5c04a]">
-                    {formatMoney(venue.bookingCharge, venue.currency)} · Cap {venue.capacity}
+                    {formatMoney(venue.bookingCharge, venue.currency)} / Cap {venue.capacity}
                   </p>
                 </div>
               </div>
@@ -995,7 +997,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                 {/* Verification Bot 4-Check Breakdown */}
                 <div className="vz-well rounded-xl p-4 space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                  <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                     Automated Verification Bot Pre-Check
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1008,7 +1010,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         )}
                         <div>
                           <p className="font-medium text-white">{chk.label}</p>
-                          <p className="text-[11px] text-[#848ab0]">{chk.detail}</p>
+                          <p className="text-xs text-[#848ab0]">{chk.detail}</p>
                         </div>
                       </div>
                     ))}
@@ -1024,7 +1026,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setAdminNotes((prev) => ({ ...prev, [venue.id]: e.target.value }))
                     }
                     placeholder="Optional note to centre owner (required when requesting changes or rejecting)..."
-                    className="vz-input w-full min-h-[42px] px-3.5 text-xs"
+                    className="vz-input w-full min-h-[44px] px-3.5 text-xs"
                   />
                   <div className="flex flex-wrap gap-2.5">
                     <button

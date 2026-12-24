@@ -57,19 +57,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
       role="dialog"
       aria-label="VENUZA Event Venue Booking Splash Screen"
     >
-      {/* 1. Background Atmospheric Blue Center Glow (GPU transform + opacity only) */}
-      <motion.div
-        aria-hidden="true"
-        initial={{ opacity: 0, scale: 0.75 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: prefersReducedMotion ? 0.4 : 1.25, ease: EASE_CINEMATIC }}
-        className="pointer-events-none absolute inset-0"
-        style={{
-          willChange: 'transform, opacity',
-          background:
-            'radial-gradient(circle 520px at 50% 50%, rgba(28, 78, 138, 0.34) 0%, rgba(18, 44, 78, 0.16) 45%, rgba(13, 27, 42, 0) 78%)',
-        }}
-      />
+      {/* Flat deep navy canvas */}
 
       {/* Centered 16:9 / 1024x558 Exact Logo Stage */}
       <div className="relative w-full max-w-[1024px] px-4 sm:px-8">
@@ -77,31 +65,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
           className="relative mx-auto w-full overflow-hidden"
           style={{ aspectRatio: '1024 / 558' }}
         >
-          {/* Gentle ambient emblem aura (static radial gradient, opacity-only animation) */}
-          <motion.div
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={
-              prefersReducedMotion
-                ? { opacity: 0.6, scale: 1 }
-                : { opacity: [0, 0.85, 0.55], scale: [0.9, 1.05, 1] }
-            }
-            transition={{
-              delay: prefersReducedMotion ? 0 : 4.0,
-              duration: prefersReducedMotion ? 0.4 : 1.4,
-              ease: 'easeInOut',
-            }}
-            className="pointer-events-none absolute rounded-full"
-            style={{
-              left: '21%',
-              top: '25%',
-              width: '25%',
-              height: '50%',
-              willChange: 'transform, opacity',
-              background:
-                'radial-gradient(circle, rgba(245,192,74,0.22) 0%, rgba(56,130,218,0.14) 50%, transparent 74%)',
-            }}
-          />
+          {/* Ambient emblem container */}
 
           {/* 2 & 3. Emblem Container with smooth GPU settle scale (1.06 -> 1.0) */}
           <motion.div
@@ -122,31 +86,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
-                <defs>
-                  <linearGradient id="vz-streak-gold" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#F59E0B" stopOpacity="0" />
-                    <stop offset="50%" stopColor="#FFE29A" stopOpacity="1" />
-                    <stop offset="100%" stopColor="#F5C04A" stopOpacity="0.9" />
-                  </linearGradient>
-                </defs>
-
-                {/* Soft outer halo + crisp inner V-shape trace */}
+                {/* Crisp inner V-shape trace */}
                 <motion.path
                   d="M 288 232 L 330 334 L 368 260"
                   fill="none"
                   stroke="#F5C04A"
-                  strokeOpacity="0.35"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: [0, 0.8, 0] }}
-                  transition={{ delay: 0.5, duration: 1.2, times: [0, 0.7, 1], ease: EASE_CINEMATIC }}
-                />
-                <motion.path
-                  d="M 288 232 L 330 334 L 368 260"
-                  fill="none"
-                  stroke="url(#vz-streak-gold)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -263,6 +207,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
             <img
               src={LOGO_SRC}
               alt=""
+              width={1024}
+              height={558}
               aria-hidden="true"
               className="h-full w-full object-contain"
               style={FEATHER_MASK}
@@ -280,25 +226,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
             )}
           </motion.div>
 
-          {/* Metallic glint on the gold accent of the letter V in VENUZA */}
-          {!prefersReducedMotion && (
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, x: '-20%' }}
-              animate={{ opacity: [0, 0.85, 0], x: ['-20%', '130%'] }}
-              transition={{ delay: 3.15, duration: 0.7, ease: 'easeInOut' }}
-              className="pointer-events-none absolute"
-              style={{
-                left: '45.6%',
-                top: '44%',
-                width: '4.2%',
-                height: '10%',
-                willChange: 'transform, opacity',
-                background:
-                  'linear-gradient(110deg, transparent 0%, rgba(255, 240, 194, 0.75) 50%, transparent 100%)',
-              }}
-            />
-          )}
+          {/* Wordmark reveal complete */}
 
           {/* 5. Tagline Reveal ("EVENT VENUE BOOKING") with warm champagne-gold illumination */}
           <motion.div
@@ -318,16 +246,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
             <img
               src={LOGO_SRC}
               alt=""
+              width={1024}
+              height={558}
               aria-hidden="true"
               className="h-full w-full object-contain"
               style={FEATHER_MASK}
             />
           </motion.div>
 
-          {/* 6. Full exact logo composite + final diagonal golden light sweep */}
+          {/* 6. Full exact logo composite */}
           <motion.img
             src={LOGO_SRC}
-            alt="VENUZA — EVENT VENUE BOOKING"
+            alt="VENUZA: Event Venue Booking"
+            width={1024}
+            height={558}
             initial={{ opacity: prefersReducedMotion ? 1 : 0 }}
             animate={{ opacity: 1 }}
             transition={{
@@ -337,21 +269,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
             style={{ ...FEATHER_MASK, willChange: 'opacity' }}
           />
-
-          {!prefersReducedMotion && (
-            <motion.div
-              aria-hidden="true"
-              initial={{ x: '-35%', opacity: 0 }}
-              animate={{ x: ['-35%', '125%'], opacity: [0, 0.7, 0] }}
-              transition={{ delay: 4.0, duration: 0.9, ease: [0.4, 0, 0.2, 1] }}
-              className="pointer-events-none absolute inset-y-[26%] w-[24%]"
-              style={{
-                willChange: 'transform, opacity',
-                background:
-                  'linear-gradient(105deg, transparent 0%, rgba(255, 224, 145, 0.28) 48%, rgba(255, 255, 255, 0.4) 50%, rgba(245, 192, 74, 0.2) 54%, transparent 100%)',
-              }}
-            />
-          )}
         </div>
       </div>
 
@@ -359,9 +276,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
       <button
         type="button"
         onClick={handleSkip}
-        className="absolute bottom-6 right-6 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium tracking-wider text-slate-300/80 transition-colors hover:border-[#f5c04a]/45 hover:text-[#f5c04a]"
+        className="absolute bottom-6 right-6 min-h-[44px] rounded-lg border border-white/20 bg-[#0d1024] px-5 text-xs font-semibold text-[#cbd5e1] transition-colors hover:border-[#f5c04a] hover:text-white"
       >
-        Skip
+        Skip intro
       </button>
     </motion.div>
   );

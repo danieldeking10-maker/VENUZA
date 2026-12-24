@@ -234,7 +234,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
   const [regEmail, setRegEmail] = useState('events@myvenue.gh');
   const [regMomo, setRegMomo] = useState('024 510 8822');
   const [regMomoNet, setRegMomoNet] = useState<'MTN MoMo' | 'Telecel Cash'>('MTN MoMo');
-  const [regBank, setRegBank] = useState('Ecobank Ghana · 14410099182');
+  const [regBank, setRegBank] = useState('Ecobank Ghana / 14410099182');
   const [regPhotos, setRegPhotos] = useState<VenuePhoto[]>([]);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [photoDragActive, setPhotoDragActive] = useState(false);
@@ -363,19 +363,19 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         id: `sample-${Date.now()}-1`,
         url: AI_DEMO_IMAGES.aurumInterior,
         angle: 'interior',
-        caption: `${baseName} — Main Event Hall`,
+        caption: `${baseName}: Main Event Hall`,
       },
       {
         id: `sample-${Date.now()}-2`,
         url: AI_DEMO_IMAGES.aurumExterior,
         angle: 'exterior',
-        caption: `${baseName} — Architectural Entrance`,
+        caption: `${baseName}: Architectural Entrance`,
       },
       {
         id: `sample-${Date.now()}-3`,
         url: AI_DEMO_IMAGES.courtyardGrounds,
         angle: 'surroundings',
-        caption: `${baseName} — Courtyard & Grounds`,
+        caption: `${baseName}: Courtyard & Grounds`,
       },
     ]);
   };
@@ -406,7 +406,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               id: `default-${Date.now()}`,
               url: `preset:${regTheme}:interior`,
               angle: 'interior',
-              caption: `${regName.trim()} — Main Showcase`,
+              caption: `${regName.trim()}: Main Showcase`,
             },
           ];
 
@@ -463,7 +463,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <div className="vz-card rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+                <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                   VENUZA Verification Bot
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -503,7 +503,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
                       )
                     ) : active ? (
-                      <Loader2 className="h-5 w-5 text-[#f5c04a] animate-spin shrink-0 mt-0.5" />
+                      <Loader2 className="h-5 w-5 text-[#f5c04a] shrink-0 mt-0.5" />
                     ) : (
                       <Clock className="h-5 w-5 text-[#848ab0] shrink-0 mt-0.5" />
                     )}
@@ -540,7 +540,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       setRegStep(1);
                       onChangeSubTab('centres');
                     }}
-                    className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs"
+                    className="vz-btn-primary min-h-[44px] rounded-xl px-4 text-xs"
                   >
                     View My Centres
                   </button>
@@ -550,7 +550,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       setSubmittedBotVenue(null);
                       setRegStep(1);
                     }}
-                    className="vz-btn-secondary min-h-[42px] rounded-xl px-4 text-xs"
+                    className="vz-btn-secondary min-h-[44px] rounded-xl px-4 text-xs"
                   >
                     Register Another
                   </button>
@@ -587,19 +587,19 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           id: `demo-p1-${Date.now()}`,
           url: AI_DEMO_IMAGES.osuPavilion,
           angle: 'interior',
-          caption: 'Osu Velvet Glass Pavilion — Main Event Hall',
+          caption: 'Osu Velvet Glass Pavilion: Main Event Hall',
         },
         {
           id: `demo-p2-${Date.now()}`,
           url: AI_DEMO_IMAGES.aurumExterior,
           angle: 'exterior',
-          caption: 'Osu Velvet Glass Pavilion — Grand Entrance',
+          caption: 'Osu Velvet Glass Pavilion: Grand Entrance',
         },
         {
           id: `demo-p3-${Date.now()}`,
           url: AI_DEMO_IMAGES.courtyardGrounds,
           angle: 'surroundings',
-          caption: 'Osu Velvet Glass Pavilion — Botanical Terrace',
+          caption: 'Osu Velvet Glass Pavilion: Botanical Terrace',
         },
       ]);
       setRegResult(null);
@@ -610,7 +610,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-4xl px-4 sm:px-8 py-6 pb-24">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
               Centre Owner Onboarding
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -623,7 +623,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <button
             type="button"
             onClick={prefillSampleVenue}
-            className="vz-btn-secondary min-h-[40px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0"
+            className="vz-btn-secondary min-h-[44px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0"
           >
             Prefill Sample Venue
           </button>
@@ -636,7 +636,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               key={s.id}
               type="button"
               onClick={() => setRegStep(s.id)}
-              className={`min-h-[42px] rounded-xl px-3 text-xs font-semibold border transition-colors ${
+              className={`min-h-[44px] rounded-xl px-3 text-xs font-semibold border transition-colors ${
                 regStep === s.id
                   ? 'border-[#f5c04a] bg-[#f5c04a] text-[#0a0b1e]'
                   : regStep > s.id
@@ -735,7 +735,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 active ? prev.filter((x) => x !== et) : [...prev, et],
                               )
                             }
-                            className={`min-h-[36px] rounded-lg px-2.5 text-xs font-semibold border transition-colors ${
+                            className={`min-h-[44px] rounded-lg px-2.5 text-xs font-semibold border transition-colors ${
                               active
                                 ? 'border-[#f5c04a] bg-[#f5c04a]/25 text-white'
                                 : 'border-white/10 bg-[#0a0b1e] text-[#848ab0]'
@@ -963,7 +963,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <button
                     type="button"
                     onClick={loadArchitecturalSamples}
-                    className="min-h-[36px] rounded-xl border border-[#f5c04a]/50 bg-[#f5c04a]/15 px-3 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/25 transition-colors"
+                    className="min-h-[44px] rounded-xl border border-[#f5c04a]/50 bg-[#f5c04a]/15 px-3 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/25 transition-colors"
                   >
                     Load 3 AI Demo Photos
                   </button>
@@ -990,7 +990,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   }`}
                 >
                   {uploadingPhotos ? (
-                    <Loader2 className="h-7 w-7 text-[#f5c04a] animate-spin" />
+                    <Loader2 className="h-7 w-7 text-[#f5c04a]" />
                   ) : (
                     <Upload className="h-7 w-7 text-[#f5c04a]" />
                   )}
@@ -1031,10 +1031,10 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <span className="inline-flex items-center gap-2">
                     <Images className="h-4 w-4 shrink-0" />
                     {regPhotos.length > 1
-                      ? `${regPhotos.length} pictures ready — Bookers will experience a formally animated slideshow with slide controls and filmstrip.`
+                      ? `${regPhotos.length} pictures ready: Bookers will experience a formally animated slideshow with slide controls and filmstrip.`
                       : regPhotos.length === 1
-                        ? '1 picture uploaded — Bookers will see a clean single showcase image. Upload 1+ more to unlock the animated slideshow.'
-                        : 'No custom pictures uploaded yet — if left blank, 1 architectural sample frame will be attached.'}
+                        ? '1 picture uploaded: Bookers will see a clean single showcase image. Upload 1+ more to enable the animated slideshow.'
+                        : 'No custom pictures uploaded yet: if left blank, 1 architectural sample frame will be attached.'}
                   </span>
                   <span className="font-mono-num font-bold shrink-0">
                     {regPhotos.length} {regPhotos.length === 1 ? 'photo' : 'photos'}
@@ -1057,7 +1057,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             venueName={regName || 'Venue Preview'}
                             className="h-full w-full"
                           />
-                          <span className="absolute top-2 left-2 rounded-md bg-[#0a0b1e]/85 border border-white/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#f5c04a]">
+                          <span className="absolute top-2 left-2 rounded-md bg-[#0a0b1e]/85 border border-white/15 px-2 py-0.5 font-mono-num text-xs font-semibold text-[#f5c04a]">
                             #{String(idx + 1).padStart(2, '0')}
                           </span>
                           <button
@@ -1106,7 +1106,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 )
                               }
-                              className="vz-input px-2 py-1 text-[11px]"
+                              className="vz-input px-2 py-1 text-xs"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>
@@ -1165,7 +1165,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               active ? prev.filter((x) => x !== fac) : [...prev, fac],
                             )
                           }
-                          className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
+                          className={`min-h-[44px] rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
                             active
                               ? 'border-[#f5c04a] bg-[#f5c04a]/15 text-[#f5c04a]'
                               : 'border-white/10 bg-[#0a0b1e] text-[#c5cae3]'
@@ -1269,7 +1269,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 disabled={submittingVenue}
                 className="vz-btn-primary min-h-[46px] rounded-xl px-6 py-2.5 text-sm disabled:opacity-60"
               >
-                {submittingVenue ? 'Running Verification Bot...' : 'Submit to Verification Bot'}
+                {submittingVenue ? 'Running Verification Bot...' : 'Run Verification Check'}
               </button>
             )}
           </div>
@@ -1319,7 +1319,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
               Double-Booking Protection
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1375,7 +1375,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             <div className="vz-card rounded-2xl p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-semibold text-white">
-                  {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} —{' '}
+                  {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} /{' '}
                   {activeCalendarVenue.name}
                 </h2>
                 <span className="text-xs text-[#c5cae3]">
@@ -1405,7 +1405,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       <span className="font-mono-num text-sm font-bold block">
                         {Number(dateStr.slice(-2))}
                       </span>
-                      <span className="text-[10px] block mt-0.5 truncate">
+                      <span className="text-xs block mt-0.5 truncate">
                         {isLockedByBooking ? 'Locked' : isBooked ? 'Blocked' : 'Open'}
                       </span>
                     </button>
@@ -1417,7 +1417,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             {venueActiveBookings.length > 0 && (
               <div className="vz-card rounded-2xl p-5 sm:p-6 space-y-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                  <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                     Auditable Schedule Amendments
                   </p>
                   <p className="text-xs text-[#c5cae3] mt-0.5">
@@ -1431,9 +1431,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div>
                           <span className="font-semibold text-white">{b.bookerName}</span>
-                          <span className="text-[#848ab0]"> · </span>
+                          <span className="text-[#848ab0]"> / </span>
                           <span className="font-mono-num text-[#f5c04a]">{b.eventDate}</span>
-                          <span className="text-[#848ab0]"> · </span>
+                          <span className="text-[#848ab0]"> / </span>
                           <span className="font-mono-num text-[#c5cae3]">
                             {b.eventStartTime || '09:00'}–{b.eventEndTime || '22:00'}
                           </span>
@@ -1453,7 +1453,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 setAmendReason('');
                               }
                             }}
-                            className="min-h-[34px] rounded-lg border border-white/15 px-3 text-xs font-semibold text-[#f5c04a] hover:border-[#f5c04a]"
+                            className="min-h-[44px] rounded-lg border border-white/15 px-3 text-xs font-semibold text-[#f5c04a] hover:border-[#f5c04a]"
                           >
                             {amendBookingId === b.id ? 'Close' : 'Amend / Cancel'}
                           </button>
@@ -1466,7 +1466,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setAmendAction('reschedule')}
-                              className={`min-h-[32px] rounded-lg px-3 font-semibold ${
+                              className={`min-h-[44px] rounded-lg px-3 font-semibold ${
                                 amendAction === 'reschedule'
                                   ? 'bg-[#f5c04a] text-[#0a0b1e]'
                                   : 'border border-white/15 text-[#c5cae3]'
@@ -1477,7 +1477,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setAmendAction('cancel')}
-                              className={`min-h-[32px] rounded-lg px-3 font-semibold ${
+                              className={`min-h-[44px] rounded-lg px-3 font-semibold ${
                                 amendAction === 'cancel'
                                   ? 'bg-red-500 text-white'
                                   : 'border border-white/15 text-[#c5cae3]'
@@ -1550,7 +1550,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 });
                               }
                             }}
-                            className="vz-btn-primary min-h-[36px] rounded-lg px-4 text-xs disabled:opacity-60"
+                            className="vz-btn-primary min-h-[44px] rounded-lg px-4 text-xs disabled:opacity-60"
                           >
                             Commit Audited {amendAction === 'reschedule' ? 'Reschedule' : 'Cancellation'}
                           </button>
@@ -1574,7 +1574,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     return (
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Payment Verification &amp; Event-Day Check-In
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1613,7 +1613,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     <div>
                       <h2 className="font-display text-lg font-bold text-white">{b.venueName}</h2>
                       <p className="text-xs text-[#c5cae3]">
-                        Booker: <strong className="text-white">{b.bookerName}</strong> ·{' '}
+                        Booker: <strong className="text-white">{b.bookerName}</strong> / {' '}
                         {b.bookerContact}
                       </p>
                     </div>
@@ -1634,7 +1634,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     <div>
                       <span className="text-[#848ab0] block">Event Date</span>
                       <span className="font-mono-num text-white font-semibold">{b.eventDate}</span>
-                      <span className="font-mono-num text-[11px] text-[#848ab0] block">
+                      <span className="font-mono-num text-xs text-[#848ab0] block">
                         {b.eventStartTime || '09:00'}–{b.eventEndTime || '22:00'}
                       </span>
                     </div>
@@ -1652,12 +1652,14 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
 
                   {b.proofImage && (
                     <div className="vz-well rounded-xl p-3">
-                      <p className="text-[11px] text-[#848ab0] mb-2">
+                      <p className="text-xs text-[#848ab0] mb-2">
                         Uploaded Receipt ({b.proofFileName})
                       </p>
                       <img
                         src={b.proofImage}
                         alt={`Receipt ${b.paymentReference}`}
+                        width={480}
+                        height={192}
                         referrerPolicy="no-referrer"
                         className="max-h-48 w-full rounded-lg object-contain bg-[#111827] border border-white/10"
                       />
@@ -1734,7 +1736,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 setCheckinInputs((prev) => ({ ...prev, [b.id]: e.target.value }))
                               }
                               placeholder="Enter booker VNZ-XXXXXX or QR token"
-                              className="vz-input flex-1 min-h-[38px] px-3 text-xs font-mono-num"
+                              className="vz-input flex-1 min-h-[44px] px-3 text-xs font-mono-num"
                             />
                             <button
                               type="button"
@@ -1756,7 +1758,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   });
                                 }
                               }}
-                              className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs whitespace-nowrap disabled:opacity-60"
+                              className="vz-btn-primary min-h-[44px] rounded-xl px-4 text-xs whitespace-nowrap disabled:opacity-60"
                             >
                               Verify Check-In
                             </button>
@@ -1764,7 +1766,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         )
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[#c5cae3]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-[#c5cae3]">
                         <span>
                           Booker Confirm:{' '}
                           <strong className={b.bookerConfirmedCompletionAt ? 'text-emerald-400' : 'text-white'}>
@@ -1799,7 +1801,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   });
                                 }
                               }}
-                              className="min-h-[34px] rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
+                              className="min-h-[44px] rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
                             >
                               Confirm Event Completed
                             </button>
@@ -1844,14 +1846,14 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               });
                             }
                           }}
-                          className="min-h-[36px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white disabled:opacity-60"
+                          className="min-h-[44px] rounded-lg bg-red-500 px-3 text-xs font-semibold text-white disabled:opacity-60"
                         >
                           Escalate to Admin
                         </button>
                         <button
                           type="button"
                           onClick={() => setDisputeBookingId(null)}
-                          className="min-h-[36px] px-3 text-xs text-[#c5cae3]"
+                          className="min-h-[44px] px-3 text-xs text-[#c5cae3]"
                         >
                           Cancel
                         </button>
@@ -1877,7 +1879,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
               Protection &amp; Accountability Desk
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -1890,8 +1892,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
               {activeRestriction
                 ? ('standing' in activeRestriction ? activeRestriction.standing : activeRestriction.accountStanding) || 'restricted'
                 : 'active'}
-            </strong>{' '}
-            · Strikes: <strong className="text-[#f5c04a]">{totalStrikes}</strong>
+            </strong>{' '} / Strikes: <strong className="text-[#f5c04a]">{totalStrikes}</strong>
           </span>
         </div>
 
@@ -1920,7 +1921,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   ? activeRestriction.reason
                   : activeRestriction.restrictionReason}
               </p>
-              <p className="mt-1 text-[11px] text-amber-200">
+              <p className="mt-1 text-xs text-amber-200">
                 Submit your written response and supporting evidence below within the 2-hour event-day SLA so administrators can complete investigation.
               </p>
             </div>
@@ -1944,14 +1945,14 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-mono-num text-[#f5c04a]">
-                        Case {inc.id} · SLA Response Target: {new Date(inc.slaOwnerResponseTarget).toLocaleString()}
+                        Case {inc.id} / SLA Response Target: {new Date(inc.slaOwnerResponseTarget).toLocaleString()}
                       </p>
                       <h2 className="font-display text-xl font-bold text-white mt-0.5">
-                        {inc.venueName} — {inc.type.replace(/_/g, ' ')}
+                        {inc.venueName}: {inc.type.replace(/_/g, ' ')}
                       </h2>
                       <p className="text-xs text-[#c5cae3]">
-                        Booker: {inc.bookerName} · Date:{' '}
-                        <span className="font-mono-num">{inc.incidentDate}</span> · Requested:{' '}
+                        Booker: {inc.bookerName} / Date:{' '}
+                        <span className="font-mono-num">{inc.incidentDate}</span> / Requested:{' '}
                         {inc.requestedRemedy.replace(/_/g, ' ')}
                       </p>
                     </div>
@@ -1968,8 +1969,8 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {evList.map((ev) => (
                         <div key={ev.id} className="rounded-lg border border-white/10 bg-[#0a0b1e] overflow-hidden">
-                          <img src={ev.imageUrl} alt={ev.caption} className="h-20 w-full object-cover" />
-                          <p className="p-1.5 text-[10px] text-[#c5cae3] truncate">
+                          <img src={ev.imageUrl} alt={ev.caption} width={200} height={80} className="h-20 w-full object-cover" />
+                          <p className="p-1.5 text-xs text-[#c5cae3] truncate">
                             {ev.uploadedByRole}: {ev.fileName}
                           </p>
                         </div>
@@ -1996,7 +1997,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         className="vz-input w-full p-3 text-xs"
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs text-[#c5cae3] cursor-pointer hover:border-[#f5c04a]">
+                        <label className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs text-[#c5cae3] cursor-pointer hover:border-[#f5c04a]">
                           <Upload className="h-3.5 w-3.5 text-[#f5c04a]" />
                           <span>
                             Attach Counter-Evidence ({(incidentCounterImages[inc.id] || []).length})
@@ -2049,9 +2050,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               });
                             }
                           }}
-                          className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs disabled:opacity-60"
+                          className="vz-btn-primary min-h-[44px] rounded-xl px-4 text-xs disabled:opacity-60"
                         >
-                          Submit Official Response
+                          Send Official Response
                         </button>
                       </div>
                     </div>
@@ -2075,7 +2076,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono-num font-bold text-[#f5c04a]">
-                      Refund {ref.id} · {formatMoney(ref.amount, ref.currency)}
+                      Refund {ref.id} / {formatMoney(ref.amount, ref.currency)}
                     </span>
                     <span className="uppercase font-semibold text-white">
                       {ref.status.replace(/_/g, ' ')}
@@ -2095,7 +2096,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             }))
                           }
                           placeholder="Enter bank/MoMo refund transfer reference..."
-                          className="vz-input flex-1 min-h-[36px] px-3 text-xs font-mono-num"
+                          className="vz-input flex-1 min-h-[44px] px-3 text-xs font-mono-num"
                         />
                         <button
                           type="button"
@@ -2121,9 +2122,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                               });
                             }
                           }}
-                          className="vz-btn-primary min-h-[36px] rounded-lg px-3.5 text-xs"
+                          className="vz-btn-primary min-h-[44px] rounded-lg px-3.5 text-xs"
                         >
-                          Submit Refund Settlement Ref
+                          Save Refund Reference
                         </button>
                       </div>
                     )}
@@ -2164,7 +2165,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
       <section className="mx-auto max-w-5xl px-4 sm:px-8 py-6 pb-24 space-y-6">
         <div className="vz-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
               Owner Subscription
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -2205,7 +2206,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             }`}
           >
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+              <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                 For Single-Season & Growing Centres
               </p>
               <h2 className="font-display text-2xl font-bold text-white mt-1">Standard Plan</h2>
@@ -2217,9 +2218,9 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 10% of your listed booking fee per month, starting with a 14-day free trial.
               </p>
               <ul className="mt-5 space-y-2 text-xs text-[#c5cae3]">
-                <li>· 14-day free trial before first billing</li>
-                <li>· Unlimited booking proof confirmations</li>
-                <li>· Real-time calendar double-booking lock</li>
+                <li>14-day free trial before first billing</li>
+                <li>Unlimited booking proof confirmations</li>
+                <li>Real-time calendar double-booking lock</li>
               </ul>
             </div>
             <button
@@ -2252,7 +2253,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
             }`}
           >
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+              <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                 For Multi-Quarter High-Volume Venues
               </p>
               <h2 className="font-display text-2xl font-bold text-white mt-1">
@@ -2263,16 +2264,16 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 <span className="text-sm font-normal text-[#848ab0]"> / 15 months</span>
               </p>
               <p className="mt-2 text-xs text-[#c5cae3]">
-                15 months upfront (10% × 15 − 10% discount) — saves{' '}
+                15 months upfront (10% × 15 − 10% discount): saves{' '}
                 <strong className="font-mono-num text-white">
                   {formatMoney(pricing.superPackageDiscount, sampleCurrency)}
                 </strong>{' '}
                 ({formatMoney(pricing.superPackageEffectiveMonthly, sampleCurrency)}/mo effective).
               </p>
               <ul className="mt-5 space-y-2 text-xs text-[#c5cae3]">
-                <li>· 10% total discount on 15-month commitment</li>
-                <li>· Priority placement in regional city search</li>
-                <li>· Dedicated verification & dispute fast-track</li>
+                <li>10% total discount on 15-month commitment</li>
+                <li>Priority placement in regional city search</li>
+                <li>Dedicated verification & dispute fast-track</li>
               </ul>
             </div>
             <button
@@ -2314,7 +2315,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
     <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+          <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
             Centre Owner Workspace
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
@@ -2349,7 +2350,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
           <button
             type="button"
             onClick={() => onChangeSubTab('incidents')}
-            className="min-h-[36px] rounded-xl bg-red-500 px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0"
+            className="min-h-[44px] rounded-xl bg-red-500 px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0"
           >
             Respond to Incident
           </button>
@@ -2377,7 +2378,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
         <div className="vz-card rounded-2xl p-4">
           <span className="text-xs text-[#848ab0]">Standing &amp; Strikes</span>
           <p className={`text-sm font-semibold mt-2 ${activeRestriction ? 'text-red-400' : 'text-emerald-400'}`}>
-            {activeRestriction ? 'Restricted' : 'Active'} ·{' '}
+            {activeRestriction ? 'Restricted' : 'Active'} / {' '}
             <span className="font-mono-num text-white">{totalStrikes} strikes</span>
           </p>
         </div>
@@ -2434,7 +2435,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                     venueName={venue.name}
                     className="h-36 w-full rounded-xl border border-white/10"
                   />
-                  <span className="absolute bottom-2 right-2 rounded-md border border-white/15 bg-[#0a0b1e]/85 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#f5c04a] backdrop-blur-sm">
+                  <span className="absolute bottom-2 right-2 rounded-md border border-white/15 bg-[#0a0b1e]/85 px-2 py-0.5 font-mono-num text-xs font-semibold text-[#f5c04a]">
                     {currentPhotos.length} {currentPhotos.length === 1 ? 'photo' : 'slides'}
                   </span>
                 </div>
@@ -2465,7 +2466,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             ? 'Changes Requested'
                             : 'Rejected'}
                     </span>
-                    <span className="text-[#848ab0]">·</span>
+                    <span className="text-[#848ab0]"> / </span>
                     <span className="text-[#c5cae3]">
                       {venue.city}, {venue.country}
                     </span>
@@ -2499,7 +2500,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                       onChange={(e) =>
                         setPriceDrafts((prev) => ({ ...prev, [venue.id]: Number(e.target.value) }))
                       }
-                      className="vz-input w-full min-h-[42px] px-3 text-sm font-mono-num"
+                      className="vz-input w-full min-h-[44px] px-3 text-sm font-mono-num"
                     />
                     <button
                       type="button"
@@ -2519,7 +2520,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                         setPriceSavedId(venue.id);
                         setTimeout(() => setPriceSavedId(null), 2000);
                       }}
-                      className="vz-btn-primary min-h-[42px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
+                      className="vz-btn-primary min-h-[44px] rounded-xl px-4 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
                     >
                       {priceSavedId === venue.id ? 'Saved' : 'Update'}
                     </button>
@@ -2567,17 +2568,17 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                 <div className="border-t border-white/10 pt-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                      <p className="text-xs font-semibold tracking-normal text-[#f5c04a]">
                         Gallery & Slideshow Manager
                       </p>
                       <p className="text-xs text-[#c5cae3] mt-0.5">
                         {draftPhotos.length > 1
-                          ? `${draftPhotos.length} pictures active — bookers see a formally animated slideshow.`
-                          : '1 picture active — upload another picture to enable the animated slideshow.'}
+                          ? `${draftPhotos.length} pictures active: bookers see a formally animated slideshow.`
+                          : '1 picture active: upload another picture to enable the animated slideshow.'}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="min-h-[38px] cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[#f5c04a]/40 bg-[#f5c04a]/10 px-3.5 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/20">
+                      <label className="min-h-[44px] cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[#f5c04a]/40 bg-[#f5c04a]/10 px-3.5 text-xs font-semibold text-[#f5c04a] hover:bg-[#f5c04a]/20">
                         <Upload className="h-3.5 w-3.5" />
                         <span>Upload Pictures</span>
                         <input
@@ -2613,7 +2614,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                           setGallerySavedId(venue.id);
                           setTimeout(() => setGallerySavedId(null), 2000);
                         }}
-                        className="vz-btn-primary min-h-[38px] rounded-xl px-4 text-xs disabled:opacity-60"
+                        className="vz-btn-primary min-h-[44px] rounded-xl px-4 text-xs disabled:opacity-60"
                       >
                         {gallerySavedId === venue.id ? 'Gallery Saved' : 'Save Gallery'}
                       </button>
@@ -2634,7 +2635,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                             venueName={venue.name}
                             className="h-full w-full"
                           />
-                          <span className="absolute top-2 left-2 rounded bg-[#0a0b1e]/85 border border-white/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#f5c04a]">
+                          <span className="absolute top-2 left-2 rounded bg-[#0a0b1e]/85 border border-white/15 px-1.5 py-0.5 font-mono-num text-xs font-semibold text-[#f5c04a]">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           {draftPhotos.length > 1 && (
@@ -2669,7 +2670,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                 ),
                               }))
                             }
-                            className="vz-input w-full px-2 py-1 text-[11px]"
+                            className="vz-input w-full px-2 py-1 text-xs"
                           />
                           <div className="flex items-center justify-between gap-1">
                             <select
@@ -2690,7 +2691,7 @@ export const OwnerView: React.FC<OwnerViewProps> = ({
                                   ),
                                 }))
                               }
-                              className="vz-input px-1.5 py-0.5 text-[10px]"
+                              className="vz-input px-1.5 py-0.5 text-xs"
                             >
                               <option value="interior">Interior</option>
                               <option value="exterior">Exterior</option>

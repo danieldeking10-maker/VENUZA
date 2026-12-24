@@ -318,13 +318,13 @@ export function createMarqueeSignTexture(): THREE.CanvasTexture {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 108px "Playfair Display", Georgia, serif';
+  ctx.font = '700 108px "Cormorant Garamond", Georgia, serif';
   ctx.fillStyle = '#f5c04a';
   ctx.fillText('V E N U Z A', w / 2, h / 2 - 12);
 
-  ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '600 22px "IBM Plex Sans", system-ui, sans-serif';
   ctx.fillStyle = '#c5cae3';
-  ctx.fillText('PREMIER EVENT & CONFERENCE CENTRE', w / 2, h / 2 + 64);
+  ctx.fillText('EVENT & CONFERENCE CENTRE', w / 2, h / 2 + 64);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

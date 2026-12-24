@@ -6,11 +6,11 @@ import {
   Compass,
   CreditCard,
   FileCheck,
+  Layers,
   LogOut,
   PlusCircle,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserCircle2,
   X,
 } from 'lucide-react';
@@ -94,6 +94,11 @@ export default function App() {
   const [isTermsRoute, setIsTermsRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.location.pathname === '/terms',
   );
+  const [isNotFoundRoute, setIsNotFoundRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname;
+    return p !== '/' && p !== '/index.html' && p !== '/terms';
+  });
 
   const blockDemoMutation = () => {
     if (!user?.isDemo) return false;
@@ -966,11 +971,36 @@ export default function App() {
     );
   }
 
+  if (isNotFoundRoute) {
+    return (
+      <main className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center px-6">
+        <div className="max-w-md w-full space-y-5">
+          <h1 className="font-display text-4xl font-semibold text-[var(--text)]">
+            Page not found
+          </h1>
+          <p className="text-base text-[var(--text-soft)]">
+            The address you opened does not exist in Venuza. Return to the main directory to browse verified event centres or manage bookings.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setIsNotFoundRoute(false);
+              window.history.replaceState({}, '', '/');
+            }}
+            className="min-h-[44px] rounded-xl bg-[var(--accent)] px-6 text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors"
+          >
+            Back to Venuza
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (!user && loadingAuth && !showSplash) {
     return (
-      <div className="min-h-screen bg-[#0D1B2A] flex flex-col items-center justify-center gap-3 text-slate-300">
-        <div className="h-8 w-8 rounded-full border-2 border-[#f5c04a]/30 border-t-[#f5c04a] animate-spin" />
-        <p className="text-xs tracking-wider uppercase text-[#f5c04a]">Restoring Venuza session…</p>
+      <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center justify-center gap-3 text-[var(--text-soft)]">
+        <p className="text-sm font-semibold text-[var(--text)]">Restoring your Venuza session</p>
+        <p className="text-xs text-[var(--text-muted)]">Checking account verification.</p>
       </div>
     );
   }
@@ -1045,17 +1075,19 @@ export default function App() {
         />
       )}
       {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-14 sm:h-16">
+      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-16">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => setShowWelcome3D(true)}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 min-h-[44px] font-display text-xl font-bold tracking-[0.14em] text-[var(--text)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
           >
             <img
               src="/venuza-favicon.jpg"
               alt=""
+              width={36}
+              height={36}
               aria-hidden="true"
               className="h-9 w-9 rounded-full border border-white/15 object-cover"
             />
@@ -1063,27 +1095,29 @@ export default function App() {
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-sm font-medium">
             {activeRole === 'booker' && (
               <>
                 <button
                   type="button"
+                  aria-current={bookerTab === 'explore' ? 'page' : undefined}
                   onClick={() => setBookerTab('explore')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'explore'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Explore Centres
                 </button>
                 <button
                   type="button"
+                  aria-current={bookerTab === 'bookings' ? 'page' : undefined}
                   onClick={() => setBookerTab('bookings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'bookings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   My Bookings
@@ -1095,55 +1129,60 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'centres' ? 'page' : undefined}
                   onClick={() => setOwnerTab('centres')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'centres'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   My Centres
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'calendar' ? 'page' : undefined}
                   onClick={() => setOwnerTab('calendar')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'calendar'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Calendar
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'bookings' ? 'page' : undefined}
                   onClick={() => setOwnerTab('bookings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'bookings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Proofs &amp; Check-In
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'incidents' ? 'page' : undefined}
                   onClick={() => setOwnerTab('incidents')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'incidents'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Protection
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'subscription' ? 'page' : undefined}
                   onClick={() => setOwnerTab('subscription')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'subscription'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Plan &amp; Billing
@@ -1155,66 +1194,72 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  aria-current={adminTab === 'approvals' ? 'page' : undefined}
                   onClick={() => setAdminTab('approvals')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'approvals'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Approvals
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'incidents' ? 'page' : undefined}
                   onClick={() => setAdminTab('incidents')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'incidents'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Incidents
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'disputes' ? 'page' : undefined}
                   onClick={() => setAdminTab('disputes')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'disputes'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Disputes
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'restrictions' ? 'page' : undefined}
                   onClick={() => setAdminTab('restrictions')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'restrictions'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Standings
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'listings' ? 'page' : undefined}
                   onClick={() => setAdminTab('listings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'listings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Listings
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'audit' ? 'page' : undefined}
                   onClick={() => setAdminTab('audit')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'audit'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
                   Audit Log
@@ -1236,7 +1281,7 @@ export default function App() {
                     void handleBecomeOwner();
                   }
                 }}
-                className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] rounded-lg bg-[var(--accent)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap shrink-0"
               >
                 List a Venue
               </button>
@@ -1244,7 +1289,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setOwnerTab('register')}
-                className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] rounded-lg bg-[var(--accent)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap shrink-0"
               >
                 Register Centre
               </button>
@@ -1252,7 +1297,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => switchRole('booker')}
-                className="min-h-[40px] rounded-xl border border-white/20 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:border-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] rounded-lg border border-[var(--line-strong)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text)] hover:border-[var(--text-soft)] transition-colors whitespace-nowrap shrink-0"
               >
                 View Live Site
               </button>
@@ -1262,9 +1307,9 @@ export default function App() {
       </header>
 
       {/* Workspace Control Toolbar (Role Switcher, Notifications, 3D Stage Link) */}
-      <div className="border-b border-white/10 bg-[#0d0f27]">
+      <div className="bg-[var(--well)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-2.5">
-          <div className="flex items-center gap-1 rounded-xl bg-[#0a0b1e] p-1 border border-white/10">
+          <div className="flex items-center gap-1 rounded-lg bg-[var(--bg)] p-1 border border-[var(--line)]">
             {(
               [
                 { id: 'booker', label: 'Booker' },
@@ -1275,6 +1320,7 @@ export default function App() {
               <button
                 key={r.id}
                 type="button"
+                aria-pressed={activeRole === r.id}
                 onClick={() => {
                   if (r.id === 'owner' && !user.roles?.includes('owner')) {
                     void handleBecomeOwner();
@@ -1282,10 +1328,10 @@ export default function App() {
                     switchRole(r.id);
                   }
                 }}
-                className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[44px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   activeRole === r.id
-                    ? 'bg-[#f5c04a] text-[#0a0b1e]'
-                    : 'text-[#c5cae3] hover:text-white'
+                    ? 'bg-[var(--surface-raised)] text-[var(--text)] border border-[var(--line-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
                 }`}
               >
                 {r.label}
@@ -1295,8 +1341,8 @@ export default function App() {
 
           <div className="flex items-center gap-3">
             {user.isDemo && (
-              <span className="hidden sm:inline rounded-lg border border-[#f5c04a]/30 bg-[#f5c04a]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#f5c04a]">
-                Demo · Read only
+              <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)]">
+                Demo mode (read only)
               </span>
             )}
             <button
@@ -1307,12 +1353,12 @@ export default function App() {
                   markNotificationsRead();
                 }
               }}
-              className="relative min-h-[38px] inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:text-white"
+              className="relative min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-soft)] hover:text-[var(--text)]"
             >
-              <Bell className="h-4 w-4 text-[#f5c04a]" />
+              <Bell className="h-4 w-4 text-[var(--text-muted)]" />
               <span>Alerts</span>
               {unreadCount > 0 && (
-                <span className="font-mono-num text-[11px] font-bold text-[#f5c04a]">
+                <span className="font-mono-num text-xs font-semibold text-[var(--accent)]">
                   ({unreadCount})
                 </span>
               )}
@@ -1321,14 +1367,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowWelcome3D(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:text-[#f5c04a]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-soft)] hover:text-[var(--text)]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#f5c04a]" />
+              <Layers className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span className="hidden sm:inline">3D Welcome</span>
             </button>
 
-            <div className="hidden sm:flex items-center gap-2 text-xs text-[#c5cae3]">
-              <UserCircle2 className="h-4 w-4 text-[#f5c04a]" />
+            <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-soft)]">
+              <UserCircle2 className="h-4 w-4 text-[var(--text-muted)]" />
               <span className="truncate max-w-[140px]">{user.name}</span>
             </div>
 
@@ -1336,7 +1382,7 @@ export default function App() {
               type="button"
               onClick={() => void handleSignOut()}
               aria-label={user.isDemo ? 'Exit demo' : 'Sign out'}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:border-red-400/50 hover:text-red-300"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-soft)] hover:border-red-400/50 hover:text-red-300"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{user.isDemo ? 'Exit Demo' : 'Sign Out'}</span>
@@ -1348,34 +1394,34 @@ export default function App() {
       {/* Notifications Drawer */}
       {notifOpen && (
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-4">
-          <div className="rounded-2xl border border-[#f5c04a]/30 bg-[#111827] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+              <h3 className="text-sm font-semibold text-[var(--text)]">
                 Notifications ({activeRole})
-              </p>
+              </h3>
               <button
                 type="button"
                 onClick={() => setNotifOpen(false)}
                 aria-label="Close notifications"
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#848ab0] hover:text-white"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {roleNotifications.length === 0 ? (
-              <p className="text-xs text-[#848ab0]">No notifications for this workspace yet.</p>
+              <p className="text-sm text-[var(--text-muted)]">No notifications for this workspace yet.</p>
             ) : (
-              <div className="divide-y divide-white/10">
+              <div className="space-y-2">
                 {roleNotifications.slice(0, 5).map((n) => (
-                  <div key={n.id} className="py-2.5 flex items-start justify-between gap-4 text-xs">
+                  <div key={n.id} className="rounded-lg bg-[var(--well)] px-3.5 py-2.5 flex items-start justify-between gap-4 text-xs">
                     <div>
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-[var(--text)]">
                         {n.title}{' '}
-                        <span className="font-normal text-[#848ab0]">· {n.channel}</span>
+                        <span className="font-normal text-[var(--text-muted)]">({n.channel})</span>
                       </p>
-                      <p className="text-[#c5cae3] mt-0.5">{n.message}</p>
+                      <p className="text-[var(--text-soft)] mt-0.5">{n.message}</p>
                     </div>
-                    <span className="font-mono-num text-[11px] text-[#848ab0] shrink-0">
+                    <span className="font-mono-num text-xs text-[var(--text-muted)] shrink-0">
                       {new Date(n.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -1433,7 +1479,8 @@ export default function App() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 rounded-2xl border border-white/10 bg-[#111827] animate-pulse"
+                aria-hidden="true"
+                className="h-80 rounded-xl border border-[var(--line)] bg-[var(--surface)]"
               />
             ))}
           </div>
@@ -1514,16 +1561,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-white/10 bg-[#0a0b1e] pb-20 md:pb-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 text-xs text-[#848ab0]">
+      <footer className="bg-[var(--bg)] pb-20 md:pb-8 pt-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 text-xs text-[var(--text-muted)]">
           <span>© 2026 Venuza Event Centres</span>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => openTermsModal()}
-              className="text-[#c5cae3] hover:text-[#f5c04a] underline underline-offset-4 transition-colors"
+              className="min-h-[44px] text-[var(--text-soft)] hover:text-[var(--text)] underline underline-offset-4 transition-colors"
             >
-              Terms & Conditions
+              Terms &amp; Conditions
             </button>
           </div>
         </div>
@@ -1535,18 +1582,19 @@ export default function App() {
         onAccept={termsModal.onAccept}
       />
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% Viewport Height) */}
+      {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--line)] bg-[var(--bg)]"
       >
         {activeRole === 'booker' && (
           <div className="grid grid-cols-3 h-16 items-center">
             <button
               type="button"
+              aria-current={bookerTab === 'explore' ? 'page' : undefined}
               onClick={() => setBookerTab('explore')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
-                bookerTab === 'explore' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                bookerTab === 'explore' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Compass className="h-5 w-5 mb-0.5" />
@@ -1554,9 +1602,10 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={bookerTab === 'bookings' ? 'page' : undefined}
               onClick={() => setBookerTab('bookings')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
-                bookerTab === 'bookings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                bookerTab === 'bookings' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Calendar className="h-5 w-5 mb-0.5" />
@@ -1571,10 +1620,10 @@ export default function App() {
                   void handleBecomeOwner();
                 }
               }}
-              className="flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium text-[#848ab0]"
+              className="flex flex-col items-center justify-center min-h-[44px] text-xs font-medium text-[var(--text-muted)]"
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Owner Mode</span>
+              <span>Owner</span>
             </button>
           </div>
         )}
@@ -1583,29 +1632,32 @@ export default function App() {
           <div className="grid grid-cols-5 h-16 items-center">
             <button
               type="button"
+              aria-current={ownerTab === 'centres' ? 'page' : undefined}
               onClick={() => setOwnerTab('centres')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'centres' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'centres' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Centres</span>
+              <span>Halls</span>
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'calendar' ? 'page' : undefined}
               onClick={() => setOwnerTab('calendar')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'calendar' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'calendar' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Calendar className="h-5 w-5 mb-0.5" />
-              <span>Calendar</span>
+              <span>Dates</span>
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'bookings' ? 'page' : undefined}
               onClick={() => setOwnerTab('bookings')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'bookings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'bookings' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <FileCheck className="h-5 w-5 mb-0.5" />
@@ -1613,19 +1665,21 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'incidents' ? 'page' : undefined}
               onClick={() => setOwnerTab('incidents')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'incidents' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'incidents' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <ShieldAlert className="h-5 w-5 mb-0.5" />
-              <span>Protect</span>
+              <span>Cases</span>
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'subscription' ? 'page' : undefined}
               onClick={() => setOwnerTab('subscription')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'subscription' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'subscription' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <CreditCard className="h-5 w-5 mb-0.5" />
@@ -1638,63 +1692,69 @@ export default function App() {
           <div className="grid grid-cols-6 h-16 items-center">
             <button
               type="button"
+              aria-current={adminTab === 'approvals' ? 'page' : undefined}
               onClick={() => setAdminTab('approvals')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'approvals' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'approvals' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <ShieldCheck className="h-5 w-5 mb-0.5" />
-              <span>Approvals</span>
+              <span>OK</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'incidents' ? 'page' : undefined}
               onClick={() => setAdminTab('incidents')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'incidents' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'incidents' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <ShieldAlert className="h-5 w-5 mb-0.5" />
-              <span>Incidents</span>
+              <span>Cases</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'disputes' ? 'page' : undefined}
               onClick={() => setAdminTab('disputes')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'disputes' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'disputes' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <FileCheck className="h-5 w-5 mb-0.5" />
-              <span>Disputes</span>
+              <span>Claims</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'restrictions' ? 'page' : undefined}
               onClick={() => setAdminTab('restrictions')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'restrictions' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'restrictions' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <ShieldCheck className="h-5 w-5 mb-0.5" />
-              <span>Standings</span>
+              <span>Status</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'listings' ? 'page' : undefined}
               onClick={() => setAdminTab('listings')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'listings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'listings' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Listings</span>
+              <span>List</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'audit' ? 'page' : undefined}
               onClick={() => setAdminTab('audit')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'audit' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'audit' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <PlusCircle className="h-5 w-5 mb-0.5" />
-              <span>Audit</span>
+              <span>Log</span>
             </button>
           </div>
         )}

@@ -12,6 +12,8 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@google/genai": "^2.4.0",
     "@react-three/drei": "^10",
     "@react-three/fiber": "^9",

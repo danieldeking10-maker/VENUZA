@@ -144,7 +144,7 @@ const TermsBody: React.FC<TermsContentProps> = ({
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
           <p className="text-xs font-medium text-[#f5c04a]">
-            Venuza Legal · Effective {TERMS_EFFECTIVE_DATE} · Website & App
+            Venuza Legal / Effective {TERMS_EFFECTIVE_DATE} / Website & App
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-white mt-1.5 text-balance">
             Terms & Conditions
@@ -158,7 +158,7 @@ const TermsBody: React.FC<TermsContentProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="vz-btn-secondary min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs whitespace-nowrap shrink-0"
+          className="vz-btn-secondary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{closeLabel}</span>
@@ -277,9 +277,9 @@ export const TermsModal: React.FC<TermsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Venuza Terms and Conditions"
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0a0b1e]/95 backdrop-blur-md"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0a0b1e]/95"
     >
-      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0a0b1e]/95">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 sm:px-8 h-14">
           <span className="font-display text-base font-bold tracking-[0.2em] text-white">
             VENUZA
@@ -288,7 +288,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Terms and Conditions"
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/15 text-[#c5cae3] hover:text-white hover:border-[#f5c04a] transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-white/15 text-[#c5cae3] hover:text-white hover:border-[#f5c04a] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -308,7 +308,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 export const TermsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
     <div className="min-h-screen bg-[#0a0b1e] text-white">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 sm:px-8 h-14">
           <button
             type="button"
@@ -320,7 +320,7 @@ export const TermsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
           >
             Return to App
           </button>

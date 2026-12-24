@@ -29,7 +29,7 @@ import { setStoredLocalToken } from '../utils/api';
 export const WELCOME_CONFIG = {
   brandName: 'VENUZA',
   headline: 'Step Inside Extraordinary Venues',
-  tagline: 'Find the perfect venue for every moment — conferences, shows, weddings, and grand galas.',
+  tagline: 'Find the right venue for conferences, shows, weddings, and grand galas.',
   primaryCta: 'Sign In / Get Started',
   guestCta: 'Preview the Demo',
   colors: {
@@ -747,18 +747,12 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   };
 
   const glassSurface = isSoftwareGl
-    ? 'bg-[#0B0F19]/95 border border-white/15 shadow-2xl'
-    : 'bg-[#0B0F19]/75 backdrop-blur-md border border-white/15 shadow-2xl';
+    ? 'bg-[#0e1326] border border-[var(--line-strong)]'
+    : 'bg-[#0e1326]/95 border border-[var(--line-strong)]';
 
   const staticFallback = (
-    <div
-      className="h-full w-full flex items-center justify-center"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 42%, rgba(245,192,74,0.22), transparent 46%), radial-gradient(circle at 75% 20%, rgba(245,192,74,0.14), transparent 42%), #0B0F19',
-      }}
-    >
-      <div className="w-72 h-72 rounded-t-full border-2 border-[#F59E0B]/40 bg-gradient-to-b from-[#F59E0B]/10 to-transparent" />
+    <div className="h-full w-full flex items-center justify-center bg-[var(--bg)]">
+      <div className="w-72 h-72 rounded-t-full border border-[var(--line-strong)] bg-[var(--surface)]" />
     </div>
   );
 
@@ -799,30 +793,28 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
         )}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0F19]/35 via-transparent to-[#0B0F19]/80"
+          className="pointer-events-none absolute inset-0 bg-[#0a0b1e]/45"
         />
       </div>
 
       {/* ==================================================================== */}
       {/* TOP NAVIGATION BAR (3-Zone Contract)                                 */}
       {/* ==================================================================== */}
-      <header
-        className={`fixed top-0 left-0 right-0 z-30 border-b border-white/10 ${
-          isSoftwareGl ? 'bg-[#0B0F19]/92' : 'bg-[#0B0F19]/75 backdrop-blur-md'
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 py-3.5">
+      <header className="fixed top-0 left-0 right-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]/95">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-16">
           <button
             type="button"
             onClick={() => {
               setGateStage('hero');
               setDoorsPreviewOpen(false);
             }}
-            className="inline-flex items-center gap-2.5 font-display text-lg sm:text-xl font-bold tracking-[0.22em] text-white hover:text-[#F59E0B] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 min-h-[44px] font-display text-xl font-bold tracking-[0.14em] text-[var(--text)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
           >
             <img
               src="/venuza-favicon.jpg"
               alt=""
+              width={36}
+              height={36}
               aria-hidden="true"
               className="h-9 w-9 rounded-full border border-white/15 object-cover"
             />
@@ -830,17 +822,17 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
           </button>
 
           {gateStage === 'hero' && (
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-              <a href="#entrance-booker" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
+            <nav aria-label="Welcome navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-soft)]">
+              <a href="#entrance-booker" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0">
                 Bookers
               </a>
-              <a href="#entrance-owner" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
+              <a href="#entrance-owner" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0">
                 Centre Owners
               </a>
-              <a href="#entrance-verification" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
+              <a href="#entrance-verification" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0">
                 Verification
               </a>
-              <a href="#entrance-plans" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
+              <a href="#entrance-plans" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0">
                 Plans
               </a>
             </nav>
@@ -851,7 +843,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => openSignInGate('signin')}
-                className="min-h-[40px] rounded-xl bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] rounded-lg bg-[var(--accent)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors whitespace-nowrap shrink-0"
               >
                 {activeUser ? 'Return to Workspace' : WELCOME_CONFIG.primaryCta}
               </button>
@@ -862,7 +854,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   setGateStage('hero');
                   setDoorsPreviewOpen(false);
                 }}
-                className="min-h-[40px] rounded-xl border border-white/20 px-4 py-2 text-xs sm:text-sm font-medium text-white hover:border-[#F59E0B] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] rounded-lg border border-[var(--line-strong)] px-4 py-2 text-xs sm:text-sm font-medium text-[var(--text)] hover:border-[var(--text-soft)] transition-colors whitespace-nowrap shrink-0"
               >
                 Back to Entrance
               </button>
@@ -877,73 +869,65 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       {gateStage === 'hero' && (
         <main className="relative z-10">
           <section className="relative flex min-h-screen flex-col justify-between pt-24 pb-12 px-4 sm:px-8 mx-auto max-w-7xl">
-            {/* Floating Glassmorphic Preview Cards flanking the Grand Entrance */}
+            {/* Floating Preview Cards flanking the Grand Entrance */}
             <div className="hidden lg:flex items-start justify-between gap-6 pt-4 pointer-events-none">
               <motion.div
-                initial={reducedMotion ? false : { opacity: 0, x: -24 }}
+                initial={reducedMotion ? false : { opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, delay: 0.25 }}
-                className={`pointer-events-auto w-64 rounded-2xl p-4 ${glassSurface}`}
+                transition={{ duration: 0.35, delay: 0.15 }}
+                className={`pointer-events-auto w-64 rounded-xl p-4 ${glassSurface}`}
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#F59E0B]">
-                  Featured Hall · Accra
-                </p>
-                <p className="font-display text-base font-bold text-white mt-1">Aurum Grand Dome</p>
-                <p className="mt-1 text-xs text-slate-300 flex items-center gap-2">
+                <p className="text-xs text-[var(--text-muted)]">Accra featured hall</p>
+                <p className="font-display text-xl font-semibold text-[var(--text)] mt-1">Aurum Grand Dome</p>
+                <p className="mt-1 text-xs text-[var(--text-soft)] flex items-center gap-3">
                   <span className="font-mono-num">1,200 cap</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 text-[#FBBF24]">
-                    <Star className="h-3 w-3 fill-[#FBBF24]" /> 4.9
+                  <span className="inline-flex items-center gap-1 text-[var(--text)]">
+                    <Star className="h-3.5 w-3.5 fill-[var(--accent)] text-[var(--accent)]" /> 4.9
                   </span>
                 </p>
               </motion.div>
 
               <motion.div
-                initial={reducedMotion ? false : { opacity: 0, x: 24 }}
+                initial={reducedMotion ? false : { opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, delay: 0.35 }}
-                className={`pointer-events-auto w-64 rounded-2xl p-4 ${glassSurface}`}
+                transition={{ duration: 0.35, delay: 0.22 }}
+                className={`pointer-events-auto w-64 rounded-xl p-4 ${glassSurface}`}
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#F5C04A]">
-                  Double-Booking Guard
+                <p className="text-xs text-[var(--text-muted)]">Date protection</p>
+                <p className="font-display text-xl font-semibold text-[var(--text)] mt-1">
+                  Live calendar &amp; verified receipts
                 </p>
-                <p className="font-display text-base font-bold text-white mt-1">
-                  Live Calendar & MoMo Proof
-                </p>
-                <p className="mt-1 text-xs text-slate-300">
-                  Booked dates lock automatically upon owner confirmation.
+                <p className="mt-1 text-xs text-[var(--text-soft)]">
+                  Confirmed dates lock automatically after payment verification.
                 </p>
               </motion.div>
             </div>
 
             {/* Center-Bottom Hero Headline & Entrance CTAs */}
             <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 28 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
               className="mt-auto mx-auto max-w-3xl text-center"
             >
-              <p className="text-xs sm:text-sm font-medium uppercase tracking-[0.22em] text-[#F59E0B] mb-2">
-                Grand Event Centres · Conferences · Shows · Weddings
-              </p>
-              <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white text-balance leading-[1.06]">
+              <h1 className="font-display text-5xl sm:text-6xl font-semibold tracking-tight text-[var(--text)] text-balance leading-[1.04]">
                 {WELCOME_CONFIG.headline}
               </h1>
-              <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl mx-auto text-balance">
-                {WELCOME_CONFIG.tagline}
+              <p className="mt-4 text-base sm:text-lg text-[var(--text-soft)] max-w-xl mx-auto">
+                {WELCOME_CONFIG.tagline} Conferences, shows, weddings, and grand galas with locked dates and direct payment receipts.
               </p>
 
               {initialAuthError && (
                 <div
                   role="alert"
-                  className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-400/35 bg-red-950/80 px-4 py-3 text-left text-xs text-red-200"
+                  className="mb-4 mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-400/35 bg-red-950/90 px-4 py-3 text-left text-xs text-red-200"
                 >
                   <span>{initialAuthError}</span>
                   <button
                     type="button"
                     onClick={() => onClearAuthError?.()}
                     aria-label="Dismiss sign-in error"
-                    className="text-red-300 hover:text-white"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-red-300 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -956,7 +940,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   onMouseEnter={() => setDoorsPreviewOpen(true)}
                   onMouseLeave={() => setDoorsPreviewOpen(false)}
                   onClick={() => openSignInGate('signin')}
-                  className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-7 py-3 text-sm sm:text-base font-semibold text-[#0B0F19] shadow-lg shadow-[#F59E0B]/25 hover:bg-[#FBBF24] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-7 py-3 text-sm sm:text-base font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-colors transition-transform whitespace-nowrap shrink-0"
                 >
                   <DoorOpen className="h-4 w-4" />
                   <span>{activeUser ? 'Enter Your Workspace' : WELCOME_CONFIG.primaryCta}</span>
@@ -965,7 +949,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   <button
                     type="button"
                     onClick={() => openSignInGate('signin')}
-                    className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl border border-white/20 bg-white px-6 py-3 text-sm sm:text-base font-semibold text-slate-900 shadow-lg hover:bg-slate-100 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-lg border border-white/20 bg-white px-6 py-3 text-sm sm:text-base font-semibold text-slate-900 hover:bg-slate-100 active:scale-[0.98] transition-colors transition-transform whitespace-nowrap shrink-0"
                   >
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
                       <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.28 6.61l3.66 2.84C5.81 6.86 8.66 5 12 5Z" />
@@ -979,7 +963,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => onEnterDemo('booker')}
-                  className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#111827]/85 px-6 py-3 text-sm sm:text-base font-medium text-white hover:border-[#F59E0B] transition-all whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-6 py-3 text-sm sm:text-base font-medium text-[var(--text)] hover:border-[var(--text-soft)] transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>{WELCOME_CONFIG.guestCta}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -988,10 +972,10 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
               <a
                 href="#entrance-booker"
-                className="mt-7 inline-flex flex-col items-center gap-1 text-xs text-slate-300 hover:text-[#F59E0B] transition-colors"
+                className="mt-7 min-h-[44px] inline-flex flex-col items-center justify-center gap-1 text-xs text-[var(--text-soft)] hover:text-[var(--text)] transition-colors"
               >
                 <span>Scroll to walk inside</span>
-                <ChevronDown className="h-4 w-4 animate-bounce" />
+                <ChevronDown className="h-4 w-4" />
               </a>
             </motion.div>
           </section>
@@ -1006,21 +990,18 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
               transition={{ duration: 0.5 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
-              <div className={`lg:col-span-6 rounded-2xl p-6 sm:p-8 ${glassSurface}`}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                  01 · Booker Discovery
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-                  Filter by Country, Region & Event Type
+              <div className={`lg:col-span-6 rounded-xl p-6 sm:p-8 ${glassSurface}`}>
+                <h2 className="font-display text-3xl font-semibold text-[var(--text)]">
+                  Filter by country, region, and event type
                 </h2>
-                <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-                  Browse verified venues across Accra, Kumasi, Lagos, and London. Toggle interior and
-                  exterior views, inspect green available dates versus red booked dates, and upload payment proof securely.
+                <p className="mt-3 text-base text-[var(--text-soft)] leading-relaxed">
+                  Browse verified venues across Accra, Kumasi, Lagos, and London. Inspect interior and
+                  exterior views, check open green dates versus locked red booked dates, and verify payment directly.
                 </p>
                 <button
                   type="button"
                   onClick={() => onEnterDemo('booker')}
-                  className="mt-5 min-h-[44px] rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24]"
+                  className="mt-5 min-h-[44px] rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
                 >
                   Open Booker Feed
                 </button>
@@ -1029,96 +1010,90 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
             <motion.section
               id="entrance-owner"
-              initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.5 }}
+              transition={{ duration: 0.35 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
-              <div className={`lg:col-start-7 lg:col-span-6 rounded-2xl p-6 sm:p-8 ${glassSurface}`}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#F5C04A]">
-                  02 · Centre Owner Studio
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-                  List Your Venue & Control Rates Live
+              <div className={`lg:col-start-7 lg:col-span-6 rounded-xl p-6 sm:p-8 ${glassSurface}`}>
+                <h2 className="font-display text-3xl font-semibold text-[var(--text)]">
+                  List your venue and lock bookings live
                 </h2>
-                <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-                  Complete our multi-step registration with your MoMo or bank settlement details,
-                  track the VENUZA Verification Bot in real time, update daily rates, and lock dates on your calendar.
+                <p className="mt-3 text-base text-[var(--text-soft)] leading-relaxed">
+                  Register with your MoMo or bank settlement details, review verification checks,
+                  update daily rates, and prevent double-bookings across your calendar.
                 </p>
                 <button
                   type="button"
                   onClick={() => onEnterDemo('owner')}
-                  className="mt-5 min-h-[44px] rounded-xl border border-[#F5C04A] bg-[#F5C04A]/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F5C04A]/35"
+                  className="mt-5 min-h-[44px] rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-5 py-2.5 text-sm font-semibold text-[var(--text)] hover:border-[var(--text-soft)]"
                 >
                   Open Owner Dashboard
                 </button>
               </div>
             </motion.section>
 
-            <section id="entrance-verification" className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className={`rounded-2xl p-6 ${glassSurface}`}>
-                <CalendarCheck className="h-6 w-6 text-[#F59E0B] mb-3" />
-                <h3 className="font-display text-lg font-semibold text-white">Green vs. Red Availability</h3>
-                <p className="mt-2 text-sm text-slate-300">
-                  Color-coded availability calendars clearly distinguish free green dates from locked red booked dates.
+            <section id="entrance-verification" className="grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div className={`md:col-span-5 rounded-xl p-6 ${glassSurface}`}>
+                <CalendarCheck className="h-5 w-5 text-[var(--text-soft)] mb-3" />
+                <h3 className="font-display text-2xl font-semibold text-[var(--text)]">Green vs. red availability</h3>
+                <p className="mt-2 text-sm text-[var(--text-soft)]">
+                  Color-coded calendars separate open dates from permanently locked confirmed bookings.
                 </p>
               </div>
-              <div className={`rounded-2xl p-6 ${glassSurface}`}>
-                <ShieldCheck className="h-6 w-6 text-[#F5C04A] mb-3" />
-                <h3 className="font-display text-lg font-semibold text-white">Bot & Admin Verification</h3>
-                <p className="mt-2 text-sm text-slate-300">
-                  Every new centre undergoes automated bot validation before website admin approval.
+              <div className={`md:col-span-4 rounded-xl p-6 ${glassSurface}`}>
+                <ShieldCheck className="h-5 w-5 text-[var(--text-soft)] mb-3" />
+                <h3 className="font-display text-2xl font-semibold text-[var(--text)]">Direct payment verification</h3>
+                <p className="mt-2 text-sm text-[var(--text-soft)]">
+                  Every listing undergoes review, and receipts issue only after independent payment confirmation.
                 </p>
               </div>
-              <div className={`rounded-2xl p-6 ${glassSurface}`}>
-                <MapPin className="h-6 w-6 text-[#F59E0B] mb-3" />
-                <h3 className="font-display text-lg font-semibold text-white">Exact Location Pins</h3>
-                <p className="mt-2 text-sm text-slate-300">
-                  Inspect street addresses, map coordinates, and verified booker reviews before committing.
+              <div className={`md:col-span-3 rounded-xl p-6 ${glassSurface}`}>
+                <MapPin className="h-5 w-5 text-[var(--text-soft)] mb-3" />
+                <h3 className="font-display text-2xl font-semibold text-[var(--text)]">Exact location pins</h3>
+                <p className="mt-2 text-sm text-[var(--text-soft)]">
+                  Check street addresses, map pins, and verified reviews before booking.
                 </p>
               </div>
             </section>
 
             <section
               id="entrance-plans"
-              className={`rounded-2xl p-6 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${glassSurface}`}
+              className={`rounded-xl p-6 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${glassSurface}`}
             >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                  Standard & Super Packages
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-                  14-Day Free Trial for Every New Venue
+                <h2 className="font-display text-3xl font-semibold text-[var(--text)]">
+                  14-day free trial for every new venue
                 </h2>
-                <p className="text-sm text-slate-300 mt-2 max-w-xl">
-                  10% monthly booking fee after trial, or upgrade to the Super Package for featured placement and 15-month savings.
+                <p className="text-base text-[var(--text-soft)] mt-2 max-w-xl">
+                  Standard and Super packages start at 10% monthly booking fee after the trial, with 15-month savings available on the Super plan.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openSignInGate('signin')}
-                className="min-h-[48px] rounded-xl bg-[#F59E0B] px-6 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#FBBF24] whitespace-nowrap shrink-0"
+                className="min-h-[48px] rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
               >
                 {WELCOME_CONFIG.primaryCta}
               </button>
             </section>
 
-            <footer className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <footer className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
               <span>© 2026 Venuza Event Centres. All rights reserved.</span>
               <div className="flex items-center gap-4">
-                <a href="#entrance-booker" className="hover:text-white transition-colors">
+                <a href="#entrance-booker" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors">
                   Bookers
                 </a>
-                <a href="#entrance-owner" className="hover:text-white transition-colors">
+                <a href="#entrance-owner" className="min-h-[44px] inline-flex items-center hover:text-[var(--text)] transition-colors">
                   Owners
                 </a>
                 <button
                   type="button"
                   onClick={() => onOpenTerms?.()}
-                  className="text-slate-300 hover:text-[#F59E0B] underline underline-offset-4 transition-colors"
+                  className="min-h-[44px] inline-flex items-center text-[var(--text-soft)] hover:text-[var(--text)] underline underline-offset-4 transition-colors"
                 >
-                  Terms & Conditions
+                  Terms &amp; Conditions
                 </button>
               </div>
             </footer>
@@ -1147,11 +1122,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
             >
               <div className="flex items-start justify-between gap-4 mb-5">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                    {authMode === 'signin' ? 'Welcome inside' : 'Create your Venuza pass'}
-                  </p>
-                  <h2 className="font-display text-2xl font-bold text-white mt-1">
-                    {authMode === 'signin' ? 'Sign In to Venuza' : 'Create Account'}
+                  <h2 className="font-display text-3xl font-semibold text-[var(--text)]">
+                    {authMode === 'signin' ? 'Sign in to Venuza' : 'Create your account'}
                   </h2>
                 </div>
                 <button
@@ -1161,7 +1133,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     setDoorsPreviewOpen(false);
                   }}
                   aria-label="Close sign in"
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1174,8 +1146,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     setAuthMode('signin');
                     setFormErrors({});
                   }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                    authMode === 'signin' ? 'bg-[#F59E0B] text-[#0B0F19]' : 'text-slate-300'
+                  className={`min-h-[44px] rounded-lg text-xs font-semibold transition-colors ${
+                    authMode === 'signin' ? 'bg-[#f5c04a] text-[#0a0b1e]' : 'text-slate-300'
                   }`}
                 >
                   Sign In
@@ -1186,8 +1158,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     setAuthMode('signup');
                     setFormErrors({});
                   }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                    authMode === 'signup' ? 'bg-[#F59E0B] text-[#0B0F19]' : 'text-slate-300'
+                  className={`min-h-[44px] rounded-lg text-xs font-semibold transition-colors ${
+                    authMode === 'signup' ? 'bg-[#f5c04a] text-[#0a0b1e]' : 'text-slate-300'
                   }`}
                 >
                   Create Account
@@ -1235,13 +1207,13 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     </a>
                   )}
 
-                  <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
+                  <div className="my-4 flex items-center gap-3 text-xs text-[var(--text-muted)]">
                     <span className="h-px flex-1 bg-white/10" />
                     or continue with email
                     <span className="h-px flex-1 bg-white/10" />
                   </div>
 
-                  <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0B0F19]/60 p-1">
+                  <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1">
                     <button
                       type="button"
                       disabled={authBusy}
@@ -1250,10 +1222,10 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                         setFormErrors({});
                         setAuthError('');
                       }}
-                      className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                      className={`min-h-[44px] rounded-md text-xs font-medium transition-colors ${
                         emailMethod === 'password'
-                          ? 'bg-white/15 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--surface-raised)] text-[var(--text)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                       }`}
                     >
                       Password
@@ -1266,10 +1238,10 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                         setFormErrors({});
                         setAuthError('');
                       }}
-                      className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                      className={`min-h-[44px] rounded-md text-xs font-medium transition-colors ${
                         emailMethod === 'code'
-                          ? 'bg-white/15 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--surface-raised)] text-[var(--text)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                       }`}
                     >
                       Email Code / Link
@@ -1280,50 +1252,49 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
 
               <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">
                 {authMode === 'signup' && (
-                  <div className="relative">
+                  <div className="space-y-1.5">
+                    <label htmlFor="vz-fullname" className="block text-xs font-medium text-[var(--text-soft)]">
+                      Full name
+                    </label>
                     <input
                       id="vz-fullname"
                       type="text"
+                      autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder=" "
-                      className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
+                      placeholder="Ama Mensah"
+                      className="vz-input w-full min-h-[44px] px-4 py-2.5 text-sm"
                     />
-                    <label
-                      htmlFor="vz-fullname"
-                      className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
-                    >
-                      Full name
-                    </label>
                     {formErrors.fullName && (
                       <p className="mt-1 text-xs text-red-400">{formErrors.fullName}</p>
                     )}
                   </div>
                 )}
 
-                <div className="relative">
+                <div className="space-y-1.5">
+                  <label htmlFor="vz-id" className="block text-xs font-medium text-[var(--text-soft)]">
+                    Email address
+                  </label>
                   <input
                     id="vz-id"
                     type="email"
+                    autoComplete="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     disabled={authBusy}
-                    placeholder=" "
-                    className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
+                    placeholder="you@example.com"
+                    className="vz-input w-full min-h-[44px] px-4 py-2.5 text-sm"
                   />
-                  <label
-                    htmlFor="vz-id"
-                    className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
-                  >
-                    Email address
-                  </label>
                   {formErrors.identifier && (
                     <p className="mt-1 text-xs text-red-400">{formErrors.identifier}</p>
                   )}
                 </div>
 
                 {useSupabaseClient && emailMethod === 'password' && (
-                  <div className="relative">
+                  <div className="space-y-1.5">
+                    <label htmlFor="vz-password" className="block text-xs font-medium text-[var(--text-soft)]">
+                      Password
+                    </label>
                     <input
                       id="vz-password"
                       type="password"
@@ -1331,15 +1302,9 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={authBusy}
-                      placeholder=" "
-                      className="peer w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 pt-6 pb-2.5 text-sm text-white placeholder-transparent focus:border-[#F59E0B] focus:outline-none"
+                      placeholder="••••••••"
+                      className="vz-input w-full min-h-[44px] px-4 py-2.5 text-sm"
                     />
-                    <label
-                      htmlFor="vz-password"
-                      className="pointer-events-none absolute left-4 top-2 text-[11px] font-medium text-[#F59E0B] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#F59E0B]"
-                    >
-                      Password
-                    </label>
                     {formErrors.password && (
                       <p className="mt-1 text-xs text-red-400">{formErrors.password}</p>
                     )}
@@ -1356,9 +1321,9 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                           type="button"
                           disabled={authBusy}
                           onClick={() => setSelectedRole(role)}
-                          className={`min-h-[40px] rounded-xl border text-xs font-semibold ${
+                          className={`min-h-[44px] rounded-xl border text-xs font-semibold ${
                             selectedRole === role
-                              ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#FBBF24]'
+                              ? 'border-[#f5c04a] bg-[#f5c04a]/15 text-[#f5c04a]'
                               : 'border-white/10 bg-white/5 text-slate-300'
                           }`}
                         >
@@ -1451,12 +1416,9 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
             exit={{ opacity: 0 }}
             className="relative z-20 flex min-h-screen items-center justify-center px-4 pt-20 pb-12"
           >
-            <div className={`w-full max-w-md rounded-2xl p-8 ${glassSurface}`}>
+            <div className={`w-full max-w-md rounded-xl p-8 ${glassSurface}`}>
               <div className="text-center">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                  Verify your email
-                </p>
-                <h2 className="mt-2 font-display text-2xl font-bold text-white">
+                <h2 className="font-display text-3xl font-semibold text-[var(--text)]">
                   Enter your six-digit code
                 </h2>
                 <p className="mt-2 text-sm text-slate-300">
@@ -1489,7 +1451,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                   value={otp}
                   onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
                   aria-label="Six-digit email code"
-                  className="w-full rounded-xl border border-white/15 bg-[#0B0F19]/85 px-4 py-3 text-center font-mono-num text-xl tracking-[0.5em] text-white focus:border-[#F59E0B] focus:outline-none"
+                  className="vz-input w-full min-h-[48px] px-4 py-3 text-center font-mono-num text-xl tracking-[0.5em]"
                 />
                 {authError && <p role="alert" className="text-xs text-red-300">{authError}</p>}
                 <button
@@ -1522,8 +1484,8 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
                     ? 'Continue to Owner dashboard'
                     : 'Continue to Admin console'}
               </h2>
-              <p className="mt-2 text-sm text-slate-300">
-                The doors are open — step into your Venuza workspace.
+              <p className="mt-2 text-sm text-[var(--text-soft)]">
+                Your account is verified. Continue into your Venuza workspace.
               </p>
               <div className="mt-6 flex flex-col gap-3">
                 <button
