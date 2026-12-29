@@ -756,9 +756,9 @@ export default function App() {
 
   if (!user && loadingAuth && !showSplash) {
     return (
-      <div className="min-h-screen bg-[#0D1B2A] flex flex-col items-center justify-center gap-3 text-slate-300">
-        <div className="h-8 w-8 rounded-full border-2 border-[#f5c04a]/30 border-t-[#f5c04a] animate-spin" />
-        <p className="text-xs tracking-wider uppercase text-[#f5c04a]">Restoring Venuza session…</p>
+      <div className="min-h-screen bg-[#0e1110] flex flex-col items-center justify-center gap-3 text-slate-300">
+        <div className="h-8 w-8 rounded-full border-2 border-[#e2542c]/30 border-t-[#e2542c] animate-spin" />
+        <p className="text-sm font-medium text-[#c9c4b6]">Restoring Venuza session…</p>
       </div>
     );
   }
@@ -768,7 +768,7 @@ export default function App() {
   // ============================================================================
   if (showWelcome3D || !user) {
     return (
-      <div className="min-h-screen bg-[#0D1B2A]">
+      <div className="min-h-screen bg-[#0e1110]">
         {showSplash && (
           <SplashScreen
             onExiting={() => setMountWelcomeScene(true)}
@@ -782,7 +782,7 @@ export default function App() {
           <Suspense
             fallback={
               <div
-                className="min-h-screen bg-[#0D1B2A]"
+                className="min-h-screen bg-[#0e1110]"
                 aria-busy="true"
                 aria-label="Loading Venuza experience"
               />
@@ -822,7 +822,7 @@ export default function App() {
     };
 
   return (
-    <div className="min-h-screen bg-[#0a0b1e] text-white flex flex-col">
+    <div className="min-h-screen bg-[#0e1110] text-white flex flex-col">
       {showSplash && (
         <SplashScreen
           onExiting={() => setMountWelcomeScene(true)}
@@ -833,19 +833,19 @@ export default function App() {
         />
       )}
       {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0e1110]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 sm:px-8 h-14 sm:h-16">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => setShowWelcome3D(true)}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#e2542c] transition-colors whitespace-nowrap shrink-0"
           >
             <img
               src="/venuza-favicon.jpg"
               alt=""
               aria-hidden="true"
-              className="h-9 w-9 rounded-full border border-white/15 object-cover"
+              className="h-9 w-9 rounded border border-white/15 object-cover"
             />
             <span>VENUZA</span>
           </button>
@@ -859,8 +859,8 @@ export default function App() {
                   onClick={() => setBookerTab('explore')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'explore'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Explore Centres
@@ -870,8 +870,8 @@ export default function App() {
                   onClick={() => setBookerTab('bookings')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'bookings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   My Bookings
@@ -886,8 +886,8 @@ export default function App() {
                   onClick={() => setOwnerTab('centres')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'centres'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   My Centres
@@ -897,8 +897,8 @@ export default function App() {
                   onClick={() => setOwnerTab('calendar')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'calendar'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Calendar
@@ -908,8 +908,8 @@ export default function App() {
                   onClick={() => setOwnerTab('bookings')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'bookings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Payment Proofs
@@ -919,8 +919,8 @@ export default function App() {
                   onClick={() => setOwnerTab('subscription')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'subscription'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Plan & Billing
@@ -935,8 +935,8 @@ export default function App() {
                   onClick={() => setAdminTab('approvals')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'approvals'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Approvals
@@ -946,8 +946,8 @@ export default function App() {
                   onClick={() => setAdminTab('disputes')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'disputes'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Disputes
@@ -957,8 +957,8 @@ export default function App() {
                   onClick={() => setAdminTab('listings')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'listings'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Listings
@@ -968,8 +968,8 @@ export default function App() {
                   onClick={() => setAdminTab('audit')}
                   className={`transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'audit'
-                      ? 'text-[#f5c04a] underline underline-offset-8'
-                      : 'text-[#c5cae3] hover:text-white'
+                      ? 'text-[#e2542c] underline underline-offset-8'
+                      : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
                   Audit Log
@@ -991,7 +991,7 @@ export default function App() {
                     void handleBecomeOwner();
                   }
                 }}
-                className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] rounded-xl bg-[#e2542c] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors whitespace-nowrap shrink-0"
               >
                 List a Venue
               </button>
@@ -999,7 +999,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setOwnerTab('register')}
-                className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] rounded-xl bg-[#e2542c] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors whitespace-nowrap shrink-0"
               >
                 Register Centre
               </button>
@@ -1007,7 +1007,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => switchRole('booker')}
-                className="min-h-[40px] rounded-xl border border-white/20 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:border-[#f5c04a] transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] rounded-xl border border-white/20 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:border-[#e2542c] transition-colors whitespace-nowrap shrink-0"
               >
                 View Live Site
               </button>
@@ -1017,9 +1017,9 @@ export default function App() {
       </header>
 
       {/* Workspace Control Toolbar (Role Switcher, Notifications, 3D Stage Link) */}
-      <div className="border-b border-white/10 bg-[#0d0f27]">
+      <div className="border-b border-white/10 bg-[#141916]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-2.5">
-          <div className="flex items-center gap-1 rounded-xl bg-[#0a0b1e] p-1 border border-white/10">
+          <div className="flex items-center gap-1 rounded-xl bg-[#0e1110] p-1 border border-white/10">
             {(
               [
                 { id: 'booker', label: 'Booker' },
@@ -1039,8 +1039,8 @@ export default function App() {
                 }}
                 className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeRole === r.id
-                    ? 'bg-[#f5c04a] text-[#0a0b1e]'
-                    : 'text-[#c5cae3] hover:text-white'
+                    ? 'bg-[#e2542c] text-[#0e1110]'
+                    : 'text-[#c9c4b6] hover:text-white'
                 }`}
               >
                 {r.label}
@@ -1050,8 +1050,8 @@ export default function App() {
 
           <div className="flex items-center gap-3">
             {user.isDemo && (
-              <span className="hidden sm:inline rounded-lg border border-[#f5c04a]/30 bg-[#f5c04a]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#f5c04a]">
-                Demo · Read only
+              <span className="hidden sm:inline border-l-2 border-[#e2542c] pl-2 text-xs text-[#e3b562]">
+                Demo read only
               </span>
             )}
             <button
@@ -1062,12 +1062,12 @@ export default function App() {
                   markNotificationsRead();
                 }
               }}
-              className="relative min-h-[38px] inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:text-white"
+              className="relative min-h-[38px] inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0e1110] px-3 text-xs font-medium text-[#c9c4b6] hover:text-white"
             >
-              <Bell className="h-4 w-4 text-[#f5c04a]" />
+              <Bell className="h-4 w-4 text-[#e2542c]" />
               <span>Alerts</span>
               {unreadCount > 0 && (
-                <span className="font-mono-num text-[11px] font-bold text-[#f5c04a]">
+                <span className="font-mono-num text-[11px] font-bold text-[#e2542c]">
                   ({unreadCount})
                 </span>
               )}
@@ -1076,14 +1076,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowWelcome3D(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:text-[#f5c04a]"
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0e1110] px-3 text-xs font-medium text-[#c9c4b6] hover:text-[#e2542c]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#f5c04a]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#e2542c]" />
               <span className="hidden sm:inline">3D Welcome</span>
             </button>
 
-            <div className="hidden sm:flex items-center gap-2 text-xs text-[#c5cae3]">
-              <UserCircle2 className="h-4 w-4 text-[#f5c04a]" />
+            <div className="hidden sm:flex items-center gap-2 text-xs text-[#c9c4b6]">
+              <UserCircle2 className="h-4 w-4 text-[#e2542c]" />
               <span className="truncate max-w-[140px]">{user.name}</span>
             </div>
 
@@ -1091,7 +1091,7 @@ export default function App() {
               type="button"
               onClick={() => void handleSignOut()}
               aria-label={user.isDemo ? 'Exit demo' : 'Sign out'}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0a0b1e] px-3 text-xs font-medium text-[#c5cae3] hover:border-red-400/50 hover:text-red-300"
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0e1110] px-3 text-xs font-medium text-[#c9c4b6] hover:border-red-400/50 hover:text-red-300"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{user.isDemo ? 'Exit Demo' : 'Sign Out'}</span>
@@ -1103,22 +1103,22 @@ export default function App() {
       {/* Notifications Drawer */}
       {notifOpen && (
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-4">
-          <div className="rounded-2xl border border-[#f5c04a]/30 bg-[#111827] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#e2542c]/30 bg-[#161c18] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+              <p className="text-sm font-medium text-[#e2542c]">
                 Notifications ({activeRole})
               </p>
               <button
                 type="button"
                 onClick={() => setNotifOpen(false)}
                 aria-label="Close notifications"
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#848ab0] hover:text-white"
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#a39e90] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {roleNotifications.length === 0 ? (
-              <p className="text-xs text-[#848ab0]">No notifications for this workspace yet.</p>
+              <p className="text-xs text-[#a39e90]">No notifications for this workspace yet.</p>
             ) : (
               <div className="divide-y divide-white/10">
                 {roleNotifications.slice(0, 5).map((n) => (
@@ -1126,11 +1126,11 @@ export default function App() {
                     <div>
                       <p className="font-semibold text-white">
                         {n.title}{' '}
-                        <span className="font-normal text-[#848ab0]">· {n.channel}</span>
+                        <span className="font-normal text-[#a39e90]">· {n.channel}</span>
                       </p>
-                      <p className="text-[#c5cae3] mt-0.5">{n.message}</p>
+                      <p className="text-[#c9c4b6] mt-0.5">{n.message}</p>
                     </div>
-                    <span className="font-mono-num text-[11px] text-[#848ab0] shrink-0">
+                    <span className="font-mono-num text-[11px] text-[#a39e90] shrink-0">
                       {new Date(n.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -1143,7 +1143,7 @@ export default function App() {
 
       {user.isDemo && (
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-3">
-          <div className="rounded-xl border border-[#f5c04a]/20 bg-[#f5c04a]/5 px-4 py-3 text-xs text-[#e7d8ac]">
+          <div className="rounded-xl border border-[#e2542c]/20 bg-[#e2542c]/5 px-4 py-3 text-xs text-[#c9c4b6]">
             Sample venues, reviews, and bookings with illustrative photography. Changes are not saved.
           </div>
         </div>
@@ -1188,7 +1188,7 @@ export default function App() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 rounded-2xl border border-white/10 bg-[#111827] animate-pulse"
+                className="h-80 rounded-2xl border border-white/10 bg-[#161c18] animate-pulse"
               />
             ))}
           </div>
@@ -1198,7 +1198,7 @@ export default function App() {
             <button
               type="button"
               onClick={fetchDatabase}
-              className="mt-4 min-h-[44px] rounded-xl bg-[#f5c04a] px-5 text-sm font-semibold text-[#0a0b1e]"
+              className="mt-4 min-h-[44px] rounded-xl bg-[#e2542c] px-5 text-sm font-semibold text-[#0e1110]"
             >
               Retry Connection
             </button>
@@ -1242,14 +1242,14 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-white/10 bg-[#0a0b1e] pb-20 md:pb-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 text-xs text-[#848ab0]">
+      <footer className="border-t border-white/10 bg-[#0e1110] pb-20 md:pb-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 text-xs text-[#a39e90]">
           <span>© 2026 Venuza Event Centres</span>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => openTermsModal()}
-              className="text-[#c5cae3] hover:text-[#f5c04a] underline underline-offset-4 transition-colors"
+              className="text-[#c9c4b6] hover:text-[#e2542c] underline underline-offset-4 transition-colors"
             >
               Terms & Conditions
             </button>
@@ -1266,7 +1266,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% Viewport Height) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0e1110]/95"
       >
         {activeRole === 'booker' && (
           <div className="grid grid-cols-3 h-16 items-center">
@@ -1274,7 +1274,7 @@ export default function App() {
               type="button"
               onClick={() => setBookerTab('explore')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
-                bookerTab === 'explore' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                bookerTab === 'explore' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Compass className="h-5 w-5 mb-0.5" />
@@ -1284,7 +1284,7 @@ export default function App() {
               type="button"
               onClick={() => setBookerTab('bookings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
-                bookerTab === 'bookings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                bookerTab === 'bookings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Calendar className="h-5 w-5 mb-0.5" />
@@ -1299,7 +1299,7 @@ export default function App() {
                   void handleBecomeOwner();
                 }
               }}
-              className="flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium text-[#848ab0]"
+              className="flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium text-[#a39e90]"
             >
               <Building2 className="h-5 w-5 mb-0.5" />
               <span>Owner Mode</span>
@@ -1313,7 +1313,7 @@ export default function App() {
               type="button"
               onClick={() => setOwnerTab('centres')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'centres' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                ownerTab === 'centres' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
@@ -1323,7 +1323,7 @@ export default function App() {
               type="button"
               onClick={() => setOwnerTab('calendar')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'calendar' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                ownerTab === 'calendar' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Calendar className="h-5 w-5 mb-0.5" />
@@ -1333,7 +1333,7 @@ export default function App() {
               type="button"
               onClick={() => setOwnerTab('bookings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'bookings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                ownerTab === 'bookings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <FileCheck className="h-5 w-5 mb-0.5" />
@@ -1343,7 +1343,7 @@ export default function App() {
               type="button"
               onClick={() => setOwnerTab('subscription')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                ownerTab === 'subscription' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                ownerTab === 'subscription' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <CreditCard className="h-5 w-5 mb-0.5" />
@@ -1358,7 +1358,7 @@ export default function App() {
               type="button"
               onClick={() => setAdminTab('approvals')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'approvals' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                adminTab === 'approvals' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <ShieldCheck className="h-5 w-5 mb-0.5" />
@@ -1368,7 +1368,7 @@ export default function App() {
               type="button"
               onClick={() => setAdminTab('disputes')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'disputes' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                adminTab === 'disputes' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <ShieldAlert className="h-5 w-5 mb-0.5" />
@@ -1378,7 +1378,7 @@ export default function App() {
               type="button"
               onClick={() => setAdminTab('listings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'listings' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                adminTab === 'listings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
@@ -1388,7 +1388,7 @@ export default function App() {
               type="button"
               onClick={() => setAdminTab('audit')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'audit' ? 'text-[#f5c04a]' : 'text-[#848ab0]'
+                adminTab === 'audit' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <PlusCircle className="h-5 w-5 mb-0.5" />

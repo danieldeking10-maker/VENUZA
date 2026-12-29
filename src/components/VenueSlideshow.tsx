@@ -189,7 +189,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
   if (variant === 'card') {
     return (
       <div
-        className={`relative overflow-hidden bg-[#0a0b1e] ${className}`}
+        className={`relative overflow-hidden bg-[#0e1110] ${className}`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -215,8 +215,8 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
 
         {isMulti && (
           <>
-            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0a0b1e]/80 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <Images className="h-3 w-3 text-[#f5c04a]" />
+            <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e1110] px-2 py-1 text-[11px] font-semibold text-white">
+              <Images className="h-3 w-3 text-[#e2542c]" />
               <span className="font-mono-num">
                 {String(index + 1).padStart(2, '0')}/{String(safePhotos.length).padStart(2, '0')}
               </span>
@@ -226,7 +226,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               type="button"
               onClick={handlePrev}
               aria-label={`Previous photo of ${venueName}`}
-              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/80 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#f5c04a] hover:text-[#f5c04a] transition-all backdrop-blur-md"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#e2542c] hover:text-[#e2542c] transition-all"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -234,13 +234,13 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               type="button"
               onClick={handleNext}
               aria-label={`Next photo of ${venueName}`}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/80 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#f5c04a] hover:text-[#f5c04a] transition-all backdrop-blur-md"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#e2542c] hover:text-[#e2542c] transition-all"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
 
             <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-center justify-between gap-2">
-              <span className="truncate rounded-md bg-[#0a0b1e]/75 px-2 py-0.5 text-[10px] font-medium capitalize text-[#c5cae3] backdrop-blur-sm">
+              <span className="truncate rounded-md bg-[#0e1110] px-2 py-0.5 text-[10px] font-medium capitalize text-[#c9c4b6]">
                 {activePhoto.angle}
               </span>
               <div className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                     }}
                     className={`h-1.5 rounded-full transition-all ${
                       idx === index
-                        ? 'w-5 bg-[#f5c04a]'
+                        ? 'w-5 bg-[#e2542c]'
                         : 'w-1.5 bg-white/45 hover:bg-white/80'
                     }`}
                   />
@@ -279,20 +279,17 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`${venueName} full gallery`}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#060811]/95 backdrop-blur-md p-4 sm:p-8"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#060811] p-4 sm:p-8"
         >
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f5c04a]">
-                {venueName}
-              </p>
-              <p className="text-sm text-[#c5cae3] mt-0.5">
+              <p className="text-sm text-[#c9c4b6] mt-0.5">
                 {activePhoto.caption || `${venueName} — ${activePhoto.angle}`}
               </p>
             </div>
             <div className="flex items-center gap-3">
               {isMulti && (
-                <span className="font-mono-num text-xs text-[#848ab0]">
+                <span className="font-mono-num text-xs text-[#a39e90]">
                   {String(index + 1).padStart(2, '0')} / {String(safePhotos.length).padStart(2, '0')}
                 </span>
               )}
@@ -300,14 +297,14 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 aria-label="Close fullscreen gallery"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white hover:border-[#f5c04a] hover:text-[#f5c04a]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white hover:border-[#e2542c] hover:text-[#e2542c]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
           </div>
 
-          <div className="relative my-4 flex-1 flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#0a0b1e]">
+          <div className="relative my-4 flex-1 flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#0e1110]">
             <AnimatePresence initial={false} custom={direction} mode="popLayout">
               <motion.div
                 key={`lb-${activePhoto.id || index}`}
@@ -334,7 +331,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous photo"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/80 text-white hover:border-[#f5c04a] hover:text-[#f5c04a]"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white hover:border-[#e2542c] hover:text-[#e2542c]"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -342,7 +339,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={handleNext}
                   aria-label="Next photo"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/80 text-white hover:border-[#f5c04a] hover:text-[#f5c04a]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white hover:border-[#e2542c] hover:text-[#e2542c]"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </button>
@@ -359,7 +356,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   onClick={() => goTo(idx)}
                   className={`h-14 w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
                     idx === index
-                      ? 'border-[#f5c04a] ring-2 ring-[#f5c04a]/40'
+                      ? 'border-[#e2542c] ring-2 ring-[#e2542c]/40'
                       : 'border-white/15 opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -415,10 +412,6 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
             </AnimatePresence>
           </motion.div>
 
-          {/* Architectural Vignette for Crisp Contrast */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#070817]/30 via-transparent to-[#070817]/48" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070817]/18 via-transparent to-[#070817]/18" />
-
           {/* Scroll-Reactive Deep Midnight Tint as Details Scroll Into View */}
           <motion.div
             style={{ opacity: scrollScrimOpacity }}
@@ -448,7 +441,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
                   aria-label={isPlaying ? 'Pause slideshow' : 'Play slideshow'}
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-transparent text-white/90 hover:text-[#f5c04a] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-transparent text-white/90 hover:text-[#e2542c] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
                 >
                   {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
                 </button>
@@ -476,7 +469,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous slide"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-transparent text-white/85 hover:text-[#f5c04a] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-transparent text-white/85 hover:text-[#e2542c] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -484,7 +477,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={handleNext}
                   aria-label="Next slide"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-transparent text-white/85 hover:text-[#f5c04a] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-transparent text-white/85 hover:text-[#e2542c] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </button>
@@ -523,8 +516,8 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                         }}
                         className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-semibold capitalize transition-colors ${
                           angleFilter === angle
-                            ? 'bg-[#f5c04a] text-[#0a0b1e]'
-                            : 'bg-[#0a0b1e]/35 border border-white/15 text-[#c5cae3] hover:border-[#f5c04a]/60 hover:text-white'
+                            ? 'bg-[#e2542c] text-[#0e1110]'
+                            : 'bg-[#0e1110] border border-white/15 text-[#c9c4b6] hover:border-[#e2542c]/60 hover:text-white'
                         }`}
                       >
                         {angle}
@@ -546,7 +539,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                         aria-label={`Select photo ${idx + 1}: ${photo.caption || photo.angle}`}
                         className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-all text-left ${
                           active
-                            ? 'border-[#f5c04a] ring-2 ring-[#f5c04a]/35'
+                            ? 'border-[#e2542c] ring-2 ring-[#e2542c]/35'
                             : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/35'
                         }`}
                       >
@@ -558,12 +551,12 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                           className="h-12 w-full"
                         />
                         <div className="bg-[#080a1b]/55 px-2 py-1 flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-medium capitalize text-[#c5cae3] truncate">
+                          <span className="text-[10px] font-medium capitalize text-[#c9c4b6] truncate">
                             {photo.angle}
                           </span>
                           <span
                             className={`font-mono-num text-[10px] ${
-                              active ? 'text-[#f5c04a] font-semibold' : 'text-[#848ab0]'
+                              active ? 'text-[#e2542c] font-semibold' : 'text-[#a39e90]'
                             }`}
                           >
                             {String(idx + 1).padStart(2, '0')}
@@ -583,7 +576,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                     animate={{ scaleX: 1 }}
                     transition={{ duration: SLIDE_INTERVAL_MS / 1000, ease: 'linear' }}
                     style={{ transformOrigin: 'left center' }}
-                    className="h-full w-full bg-[#f5c04a]"
+                    className="h-full w-full bg-[#e2542c]"
                   />
                 </div>
               )}
@@ -600,12 +593,12 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
   // DETAIL VARIANT (Single Showcase Frame OR Formally Animated Slideshow)
   // ============================================================================
   return (
-    <div className={`rounded-2xl border border-white/10 bg-[#111827] overflow-hidden ${className}`}>
+    <div className={`rounded-2xl border border-white/10 bg-[#161c18] overflow-hidden ${className}`}>
       {/* Angle Filter Header (Only shown if multi-photo spans 2+ distinct angles) */}
       {basePhotos.length > 1 && availableAngles.length > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d0f27] px-4 py-2.5">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#848ab0]">
-            Architectural Perspectives
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#141916] px-4 py-2.5">
+          <span className="text-xs font-medium text-[#c9c4b6]">
+            Architectural views
           </span>
           <div className="flex items-center gap-1.5">
             {(['all', ...availableAngles] as AngleFilter[]).map((angle) => (
@@ -618,8 +611,8 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                 }}
                 className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-semibold capitalize transition-colors ${
                   angleFilter === angle
-                    ? 'bg-[#f5c04a] text-[#0a0b1e]'
-                    : 'bg-[#111827] border border-white/10 text-[#c5cae3] hover:border-[#f5c04a]/60 hover:text-white'
+                    ? 'bg-[#e2542c] text-[#0e1110]'
+                    : 'bg-[#161c18] border border-white/10 text-[#c9c4b6] hover:border-[#e2542c]/60 hover:text-white'
                 }`}
               >
                 {angle}
@@ -641,7 +634,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
         onMouseLeave={() => setIsHovered(false)}
         aria-roledescription={isMulti ? 'carousel' : undefined}
         aria-label={`${venueName} photography showcase`}
-        className="relative h-64 sm:h-96 w-full overflow-hidden bg-[#0a0b1e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c04a]"
+        className="relative h-64 sm:h-96 w-full overflow-hidden bg-[#0e1110] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e2542c]"
       >
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
           <motion.div
@@ -673,10 +666,10 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
 
         {/* Top Metadata & Controls Bar */}
         <div className="pointer-events-none absolute top-0 left-0 right-0 z-10 flex items-center justify-between gap-3 p-3.5 sm:p-4">
-          <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0a0b1e]/75 px-3 py-1.5 text-xs backdrop-blur-md">
+          <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0e1110] px-3 py-1.5 text-xs">
             {isMulti && (
               <>
-                <span className="font-mono-num font-semibold text-[#f5c04a]">
+                <span className="font-mono-num font-semibold text-[#e2542c]">
                   {String(index + 1).padStart(2, '0')} / {String(safePhotos.length).padStart(2, '0')}
                 </span>
                 <span className="text-white/25" aria-hidden="true">
@@ -693,7 +686,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
                 aria-label={isPlaying ? 'Pause slideshow' : 'Play slideshow'}
-                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0a0b1e]/75 px-2.5 text-xs font-medium text-white hover:border-[#f5c04a] hover:text-[#f5c04a] transition-colors backdrop-blur-md"
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e1110] px-2.5 text-xs font-medium text-white hover:border-[#e2542c] hover:text-[#e2542c] transition-colors"
               >
                 {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 <span className="hidden sm:inline">{isPlaying ? 'Pause' : 'Autoplay'}</span>
@@ -703,7 +696,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label="Expand gallery view"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/75 text-white hover:border-[#f5c04a] hover:text-[#f5c04a] transition-colors backdrop-blur-md"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0e1110] text-white hover:border-[#e2542c] hover:text-[#e2542c] transition-colors"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -717,7 +710,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               type="button"
               onClick={handlePrev}
               aria-label="Previous slide"
-              className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/75 text-white hover:border-[#f5c04a] hover:text-[#f5c04a] transition-colors backdrop-blur-md"
+              className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white hover:border-[#e2542c] hover:text-[#e2542c] transition-colors"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -725,7 +718,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               type="button"
               onClick={handleNext}
               aria-label="Next slide"
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-[#0a0b1e]/75 text-white hover:border-[#f5c04a] hover:text-[#f5c04a] transition-colors backdrop-blur-md"
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-[#0e1110] text-white hover:border-[#e2542c] hover:text-[#e2542c] transition-colors"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -733,7 +726,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
         )}
 
         {/* Bottom Caption Bar + Formal Gold Progress Bar */}
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 bg-gradient-to-t from-[#08091a]/95 via-[#08091a]/65 to-transparent px-4 pt-8 pb-3.5">
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 bg-[#0e1110] px-4 pt-8 pb-3.5">
           <div className="flex items-end justify-between gap-4">
             <AnimatePresence mode="wait">
               <motion.p
@@ -757,7 +750,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                     aria-label={`Jump to slide ${idx + 1}`}
                     onClick={() => goTo(idx)}
                     className={`h-1.5 rounded-full transition-all ${
-                      idx === index ? 'w-6 bg-[#f5c04a]' : 'w-2 bg-white/35 hover:bg-white/65'
+                      idx === index ? 'w-6 bg-[#e2542c]' : 'w-2 bg-white/35 hover:bg-white/65'
                     }`}
                   />
                 ))}
@@ -773,7 +766,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                 animate={{ scaleX: 1 }}
                 transition={{ duration: SLIDE_INTERVAL_MS / 1000, ease: 'linear' }}
                 style={{ transformOrigin: 'left center' }}
-                className="h-full w-full bg-[#f5c04a]"
+                className="h-full w-full bg-[#e2542c]"
               />
             </div>
           )}
@@ -782,7 +775,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
 
       {/* Formal Thumbnail Filmstrip (Multi-Photo Only) */}
       {isMulti && (
-        <div className="border-t border-white/10 bg-[#0d0f27] p-3">
+        <div className="border-t border-white/10 bg-[#141916] p-3">
           <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5">
             {safePhotos.map((photo, idx) => {
               const active = idx === index;
@@ -794,7 +787,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   aria-label={`Select photo ${idx + 1}: ${photo.caption || photo.angle}`}
                   className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-all text-left ${
                     active
-                      ? 'border-[#f5c04a] ring-2 ring-[#f5c04a]/30'
+                      ? 'border-[#e2542c] ring-2 ring-[#e2542c]/30'
                       : 'border-white/10 opacity-70 hover:opacity-100 hover:border-white/30'
                   }`}
                 >
@@ -805,13 +798,13 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                     venueName={venueName}
                     className="h-14 w-full"
                   />
-                  <div className="bg-[#0a0b1e] px-2 py-1 flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-medium capitalize text-[#c5cae3] truncate">
+                  <div className="bg-[#0e1110] px-2 py-1 flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-medium capitalize text-[#c9c4b6] truncate">
                       {photo.angle}
                     </span>
                     <span
                       className={`font-mono-num text-[10px] ${
-                        active ? 'text-[#f5c04a] font-semibold' : 'text-[#848ab0]'
+                        active ? 'text-[#e2542c] font-semibold' : 'text-[#a39e90]'
                       }`}
                     >
                       {String(idx + 1).padStart(2, '0')}

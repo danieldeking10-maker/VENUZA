@@ -52,7 +52,7 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
   const [roughC, roughCtx] = makeCanvas(size);
   const [bumpC, bumpCtx] = makeCanvas(size);
 
-  colorCtx.fillStyle = '#12152e';
+  colorCtx.fillStyle = '#141916';
   colorCtx.fillRect(0, 0, size, size);
   roughCtx.fillStyle = '#5e5e5e';
   roughCtx.fillRect(0, 0, size, size);
@@ -85,7 +85,7 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
       bumpCtx.fillStyle = `rgb(${slabBump},${slabBump},${slabBump})`;
       bumpCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      colorCtx.strokeStyle = '#090b1d';
+      colorCtx.strokeStyle = '#0e1110';
       colorCtx.lineWidth = 3;
       colorCtx.strokeRect(x, y, colW, rowH);
 
@@ -129,7 +129,7 @@ export function createPlazaStoneTextures(repeat = 9): PbrTextureSet {
  * Midnight Obsidian & Gold-Veined Architectural Marble
  */
 export function createMarbleTextures(
-  baseHex = '#111827',
+  baseHex = '#161c18',
   veinRgba = 'rgba(245, 192, 74, 0.24)',
   repeatX = 2,
   repeatY = 2,
@@ -224,7 +224,7 @@ export function createCarpetTextures(repeatY = 3): PbrTextureSet {
   colorCtx.fillStyle = '#5b1328';
   colorCtx.fillRect(0, 0, size, size);
 
-  colorCtx.fillStyle = '#f5c04a';
+  colorCtx.fillStyle = '#e2542c';
   colorCtx.fillRect(8, 0, 6, size);
   colorCtx.fillRect(18, 0, 2, size);
   colorCtx.fillRect(size - 14, 0, 6, size);
@@ -272,10 +272,10 @@ export function createCurtainWallTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#0c1029');
-  bg.addColorStop(0.42, '#171d45');
-  bg.addColorStop(0.8, '#20183a');
-  bg.addColorStop(1, '#090b1d');
+  bg.addColorStop(0, '#101512');
+  bg.addColorStop(0.42, '#1b211c');
+  bg.addColorStop(0.8, '#2a2118');
+  bg.addColorStop(1, '#0e1110');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
@@ -318,12 +318,12 @@ export function createMarqueeSignTexture(): THREE.CanvasTexture {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 108px "Playfair Display", Georgia, serif';
-  ctx.fillStyle = '#f5c04a';
+  ctx.font = '700 108px "Fraunces", Georgia, serif';
+  ctx.fillStyle = '#e2542c';
   ctx.fillText('V E N U Z A', w / 2, h / 2 - 12);
 
-  ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillStyle = '#c5cae3';
+  ctx.font = '600 22px "Archivo", system-ui, sans-serif';
+  ctx.fillStyle = '#c9c4b6';
   ctx.fillText('PREMIER EVENT & CONFERENCE CENTRE', w / 2, h / 2 + 64);
 
   const tex = new THREE.CanvasTexture(canvas);

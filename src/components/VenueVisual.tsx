@@ -22,22 +22,22 @@ const PALETTES: Record<
 > = {
   grand_ballroom: {
     bgTop: '#161233',
-    bgBottom: '#0a0b1e',
-    primary: '#f5c04a',
-    secondary: '#f5c04a',
+    bgBottom: '#0e1110',
+    primary: '#e2542c',
+    secondary: '#e2542c',
     floor: '#231c42',
   },
   glass_pavilion: {
     bgTop: '#0d2238',
     bgBottom: '#081020',
     primary: '#38bdf8',
-    secondary: '#f5c04a',
+    secondary: '#e2542c',
     floor: '#112942',
   },
   auditorium_stage: {
     bgTop: '#241336',
     bgBottom: '#0c091a',
-    primary: '#f5c04a',
+    primary: '#e2542c',
     secondary: '#ec4899',
     floor: '#261438',
   },
@@ -45,14 +45,14 @@ const PALETTES: Record<
     bgTop: '#15203b',
     bgBottom: '#090d1c',
     primary: '#fb923c',
-    secondary: '#f5c04a',
+    secondary: '#e2542c',
     floor: '#1c2640',
   },
   courtyard_garden: {
     bgTop: '#0e2923',
     bgBottom: '#071312',
     primary: '#34d399',
-    secondary: '#f5c04a',
+    secondary: '#e2542c',
     floor: '#12332c',
   },
 };
@@ -89,20 +89,15 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
           onError={() => setImgError(true)}
           className="h-full w-full object-cover"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0b1e]/75 via-transparent to-transparent"
-        />
       </div>
     );
   }
 
   const p = PALETTES[theme] || PALETTES.grand_ballroom;
-  const uid = `${theme}-${angle}`.replace(/[^a-z0-9]/gi, '');
 
   return (
     <div
-      className={`relative overflow-hidden select-none bg-[#0d0f27] ${className}`}
+      className={`relative overflow-hidden select-none bg-[#141916] ${className}`}
       role="img"
       aria-label={`${venueName} architectural ${angle} view`}
     >
@@ -111,24 +106,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
         preserveAspectRatio="xMidYMid slice"
         className="h-full w-full block"
       >
-        <defs>
-          <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={p.bgTop} />
-            <stop offset="100%" stopColor={p.bgBottom} />
-          </linearGradient>
-          <radialGradient id={`glow-${uid}`} cx="50%" cy="38%" r="55%">
-            <stop offset="0%" stopColor={p.primary} stopOpacity="0.48" />
-            <stop offset="55%" stopColor={p.secondary} stopOpacity="0.16" />
-            <stop offset="100%" stopColor={p.bgBottom} stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={`beam-${uid}`} x1="0.5" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stopColor={p.primary} stopOpacity="0.55" />
-            <stop offset="100%" stopColor={p.primary} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        <rect width="800" height="500" fill={`url(#bg-${uid})`} />
-        <rect width="800" height="500" fill={`url(#glow-${uid})`} />
+        <rect width="800" height="500" fill={p.bgBottom} />
 
         {angle === 'interior' && (
           <>
@@ -156,9 +134,9 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
             />
 
             {/* Stage spot beams */}
-            <polygon points="260,30 160,360 340,360" fill={`url(#beam-${uid})`} />
-            <polygon points="400,20 300,360 500,360" fill={`url(#beam-${uid})`} />
-            <polygon points="540,30 460,360 640,360" fill={`url(#beam-${uid})`} />
+            <polygon points="260,30 160,360 340,360" fill={p.primary} fillOpacity="0.14" />
+            <polygon points="400,20 300,360 500,360" fill={p.primary} fillOpacity="0.14" />
+            <polygon points="540,30 460,360 640,360" fill={p.primary} fillOpacity="0.14" />
 
             {/* Stage LED Backdrop & Podium */}
             <rect
@@ -211,7 +189,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
                   cy={415 + (i % 2) * 18}
                   rx="28"
                   ry="9"
-                  fill="#181b40"
+                  fill="#1b211c"
                   stroke={p.primary}
                   strokeOpacity="0.55"
                 />
@@ -263,7 +241,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
             {/* Event Center Grand Entrance Facade */}
             <polygon
               points="140,330 180,145 620,145 660,330"
-              fill="#14183b"
+              fill="#1b211c"
               stroke={p.primary}
               strokeOpacity="0.6"
               strokeWidth="2"
@@ -322,7 +300,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
             ))}
             <path
               d="M 150 335 L 650 335 L 600 180 L 200 180 Z"
-              fill="#14183b"
+              fill="#1b211c"
               stroke={p.primary}
               strokeOpacity="0.45"
               strokeWidth="1.5"

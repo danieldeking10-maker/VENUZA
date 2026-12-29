@@ -33,7 +33,7 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     summary:
       'Inspect Aurum Grand Dome with its formally animated gallery, Interior/Exterior/Surroundings tabs, map pin, and verified reviews.',
     tryHint: 'Switch perspective tabs, drag slides, or open the fullscreen gallery.',
-    icon: <Images className="h-4 w-4 text-[#f5c04a]" />,
+    icon: <Images className="h-4 w-4 text-[#e2542c]" />,
   },
   {
     id: 'booker_checkout',
@@ -53,7 +53,7 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     summary:
       'Register a new centre with 1+ uploaded pictures, map coordinates, and watch the automated VENUZA Verification Bot run 4 live checks.',
     tryHint: 'Use "Prefill Sample Venue" on Step 1 to test the entire flow in seconds.',
-    icon: <Bot className="h-4 w-4 text-[#f5c04a]" />,
+    icon: <Bot className="h-4 w-4 text-[#e2542c]" />,
   },
   {
     id: 'owner_proofs_calendar',
@@ -63,7 +63,7 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     summary:
       'Review incoming Mobile Money payment evidence from bookers, confirm receipt to lock the calendar date, or adjust daily rates.',
     tryHint: 'Confirm a pending receipt or open Calendar to toggle open/booked dates.',
-    icon: <FileCheck className="h-4 w-4 text-[#f5c04a]" />,
+    icon: <FileCheck className="h-4 w-4 text-[#e2542c]" />,
   },
   {
     id: 'admin_moderation',
@@ -73,7 +73,7 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     summary:
       'Inspect Verification Bot scores on pending centres, approve or request changes, resolve payment disputes, and view the audit log.',
     tryHint: 'Approve the pending Kumasi listing to publish it straight to the Booker feed.',
-    icon: <ShieldCheck className="h-4 w-4 text-[#f5c04a]" />,
+    icon: <ShieldCheck className="h-4 w-4 text-[#e2542c]" />,
   },
   {
     id: 'welcome_3d',
@@ -83,7 +83,7 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     summary:
       'Return to the evening 3D architectural event hall entrance with mouse parallax, swinging doors, and account sign-in/registration.',
     tryHint: 'Hover over Sign In to watch the golden doors swing open and test Role Gate.',
-    icon: <DoorOpen className="h-4 w-4 text-[#f5c04a]" />,
+    icon: <DoorOpen className="h-4 w-4 text-[#e2542c]" />,
   },
 ];
 
@@ -116,23 +116,23 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-4">
       <section
         aria-label="Interactive feature demo explorer"
-        className="vz-glass-panel rounded-2xl border-[#f5c04a]/40 p-5 sm:p-6 space-y-5"
+        className="vz-glass-panel rounded-2xl border-[#e2542c]/40 p-5 sm:p-6 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#f5c04a]">
+            <div className="flex items-center gap-2 text-sm font-medium text-[#e2542c]">
               <Compass className="h-3.5 w-3.5" />
               <span>Interactive Feature Demo</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono-num text-[#c5cae3]">
+              <span className="font-mono-num text-[#c9c4b6]">
                 {exploredCount}/{DEMO_SCENARIOS.length} explored
               </span>
             </div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-              Try Every Feature of VENUZA in One Click
+              Try a live workflow
             </h2>
-            <p className="text-xs sm:text-sm text-[#c5cae3]">
-              Jump directly to any live workflow below. Changes persist to the server so you can test bookings, bot checks, and approvals end-to-end.
+            <p className="text-xs sm:text-sm text-[#c9c4b6]">
+              Choose a booking, approval, or dispute step. Changes persist so you can test the full flow.
             </p>
           </div>
 
@@ -143,14 +143,14 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
               onClick={onResetDemoData}
               className="vz-btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
             >
-              <RotateCcw className={`h-3.5 w-3.5 text-[#f5c04a] ${resetting ? 'animate-spin' : ''}`} />
+              <RotateCcw className={`h-3.5 w-3.5 text-[#e2542c] ${resetting ? 'animate-spin' : ''}`} />
               <span>{resetting ? 'Resetting...' : 'Reset Demo Data'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close feature demo panel"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-white/15 bg-[#0a0b1e] text-[#c5cae3] hover:text-white"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-white/15 bg-[#0e1110] text-[#c9c4b6] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -172,15 +172,15 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
                 key={item.id}
                 className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
                   isActive
-                    ? 'border-[#f5c04a] bg-[#0a0b1e]'
-                    : 'border-white/10 bg-[#0d0f27] hover:border-white/25'
+                    ? 'border-[#e2542c] bg-[#0e1110]'
+                    : 'border-white/10 bg-[#141916] hover:border-white/25'
                 }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#c5cae3]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#c9c4b6]">
                       {item.icon}
-                      <span className="font-mono-num text-[#f5c04a]">{item.index}.</span>
+                      <span className="font-mono-num text-[#e2542c]">{item.index}.</span>
                       <span>{item.roleLabel}</span>
                     </span>
                     {isVisited && (
@@ -194,8 +194,8 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
                   <h3 className="font-display text-base font-bold text-white">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-[#c5cae3] leading-relaxed">{item.summary}</p>
-                  <p className="text-[11px] font-medium text-[#f5c04a]">{item.tryHint}</p>
+                  <p className="text-xs text-[#c9c4b6] leading-relaxed">{item.summary}</p>
+                  <p className="text-[11px] font-medium text-[#e2542c]">{item.tryHint}</p>
                 </div>
 
                 <button
@@ -203,8 +203,8 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
                   onClick={() => onSelectScenario(item.id)}
                   className={`min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#f5c04a] text-[#0a0b1e] hover:bg-[#ffd269]'
-                      : 'border border-white/15 bg-[#111827] text-white hover:border-[#f5c04a] hover:text-[#f5c04a]'
+                      ? 'bg-[#e2542c] text-[#0e1110] hover:bg-[#ffd269]'
+                      : 'border border-white/15 bg-[#161c18] text-white hover:border-[#e2542c] hover:text-[#e2542c]'
                   }`}
                 >
                   <span>{isActive ? 'Re-open Feature' : 'Try Feature'}</span>

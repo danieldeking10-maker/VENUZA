@@ -141,13 +141,13 @@ const TermsBody: React.FC<TermsContentProps> = ({
     <div className="mx-auto max-w-4xl px-4 sm:px-8 py-8 pb-20">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
-          <p className="text-xs font-medium text-[#f5c04a]">
+          <p className="text-xs font-medium text-[#e2542c]">
             Venuza Legal · Effective {TERMS_EFFECTIVE_DATE} · Website & App
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-white mt-1.5 text-balance">
             Terms & Conditions
           </h1>
-          <p className="mt-2 text-sm text-[#c5cae3] max-w-2xl leading-relaxed">
+          <p className="mt-2 text-sm text-[#c9c4b6] max-w-2xl leading-relaxed">
             Rules governing venue discovery, double-booking calendar protection, Paystack and Mobile Money
             payments, owner verification, and platform accounts across Venuza.
           </p>
@@ -166,7 +166,7 @@ const TermsBody: React.FC<TermsContentProps> = ({
       {/* Quick Section Index */}
       <nav
         aria-label="Terms sections"
-        className="mb-8 rounded-2xl border border-white/10 bg-[#111827]/85 p-4 sm:p-5"
+        className="mb-8 rounded-2xl border border-white/10 bg-[#161c18]/85 p-4 sm:p-5"
       >
         <p className="text-xs font-semibold text-white mb-3">Contents</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -174,9 +174,9 @@ const TermsBody: React.FC<TermsContentProps> = ({
             <a
               key={sec.number}
               href={`#vz-terms-${sec.number}`}
-              className="text-[#c5cae3] hover:text-[#f5c04a] transition-colors truncate"
+              className="text-[#c9c4b6] hover:text-[#e2542c] transition-colors truncate"
             >
-              <span className="font-mono-num text-[#f5c04a] mr-2">{sec.number}.</span>
+              <span className="font-mono-num text-[#e2542c] mr-2">{sec.number}.</span>
               {sec.title}
             </a>
           ))}
@@ -189,14 +189,14 @@ const TermsBody: React.FC<TermsContentProps> = ({
           <article
             key={sec.number}
             id={`vz-terms-${sec.number}`}
-            className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7 space-y-3"
+            className="rounded-2xl border border-white/10 bg-[#161c18] p-5 sm:p-7 space-y-3"
           >
             <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-              <span className="font-mono-num text-[#f5c04a] mr-2.5 text-lg">{sec.number}.</span>
+              <span className="font-mono-num text-[#e2542c] mr-2.5 text-lg">{sec.number}.</span>
               {sec.title}
             </h2>
-            <p className="text-sm font-medium text-[#e2e6f5] leading-relaxed">{sec.summary}</p>
-            <ul className="space-y-2.5 pt-2 border-t border-white/10 text-sm text-[#c5cae3] leading-relaxed list-disc pl-5">
+            <p className="text-sm font-medium text-[#d8d2c4] leading-relaxed">{sec.summary}</p>
+            <ul className="space-y-2.5 pt-2 border-t border-white/10 text-sm text-[#c9c4b6] leading-relaxed list-disc pl-5">
               {sec.clauses.map((clause, idx) => (
                 <li key={idx}>{clause}</li>
               ))}
@@ -205,7 +205,7 @@ const TermsBody: React.FC<TermsContentProps> = ({
         ))}
       </div>
 
-      <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#f5c04a]/30 bg-[#f5c04a]/10 p-5">
+      <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#e2542c]/30 bg-[#e2542c]/10 p-5">
         <p className="text-xs sm:text-sm text-[#e7d8ac]">
           Questions about bookings, verification, or these Terms & Conditions can be raised through your Venuza
           workspace notifications or venue planning contact desk.
@@ -275,9 +275,9 @@ export const TermsModal: React.FC<TermsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Venuza Terms and Conditions"
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0a0b1e]/95 backdrop-blur-md"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0e1110]"
     >
-      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0e1110]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 sm:px-8 h-14">
           <span className="font-display text-base font-bold tracking-[0.2em] text-white">
             VENUZA
@@ -286,7 +286,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Terms and Conditions"
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/15 text-[#c5cae3] hover:text-white hover:border-[#f5c04a] transition-colors"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/15 text-[#c9c4b6] hover:text-white hover:border-[#e2542c] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -305,20 +305,20 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
 export const TermsPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
-    <div className="min-h-screen bg-[#0a0b1e] text-white">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0b1e]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#0e1110] text-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0e1110]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 sm:px-8 h-14">
           <button
             type="button"
             onClick={onBack}
-            className="font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#f5c04a] transition-colors"
+            className="font-display text-lg font-bold tracking-[0.2em] text-white hover:text-[#e2542c] transition-colors"
           >
             VENUZA
           </button>
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[40px] rounded-xl bg-[#e2542c] px-4 py-2 text-xs font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors whitespace-nowrap shrink-0"
           >
             Return to App
           </button>

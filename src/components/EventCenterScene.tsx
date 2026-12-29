@@ -47,11 +47,11 @@ function StanchionRopePair({ zPos }: { zPos: number }) {
         <group key={x} position={[x, 0, zPos]}>
           <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.17, 0.2, 0.05, 22]} />
-            <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+            <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
           </mesh>
           <mesh position={[0, 0.51, 0]} castShadow>
             <cylinderGeometry args={[0.028, 0.032, 0.88, 16]} />
-            <meshStandardMaterial color="#f5c04a" metalness={0.92} roughness={0.18} />
+            <meshStandardMaterial color="#e2542c" metalness={0.92} roughness={0.18} />
           </mesh>
           <mesh position={[0, 0.98, 0]} castShadow>
             <sphereGeometry args={[0.05, 16, 16]} />
@@ -65,7 +65,7 @@ function StanchionRopePair({ zPos }: { zPos: number }) {
           roughness={0.68}
           metalness={0.12}
           sheen={0.85}
-          sheenColor="#f5c04a"
+          sheenColor="#e2542c"
         />
       </mesh>
       <mesh geometry={ropeGeo} position={[3.7, 0, 0]} castShadow>
@@ -74,7 +74,7 @@ function StanchionRopePair({ zPos }: { zPos: number }) {
           roughness={0.68}
           metalness={0.12}
           sheen={0.85}
-          sheenColor="#f5c04a"
+          sheenColor="#e2542c"
         />
       </mesh>
     </group>
@@ -103,11 +103,11 @@ function OrnamentalPlanterTree({
     <group position={position}>
       <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.45, 0.68, 1.45]} />
-        <meshStandardMaterial color="#14183b" roughness={0.48} metalness={0.25} />
+        <meshStandardMaterial color="#1b211c" roughness={0.48} metalness={0.25} />
       </mesh>
       <mesh position={[0, 0.69, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.52, 0.055, 1.52]} />
-        <meshStandardMaterial color="#f5c04a" metalness={0.88} roughness={0.24} />
+        <meshStandardMaterial color="#e2542c" metalness={0.88} roughness={0.24} />
       </mesh>
       <mesh position={[0, 0.675, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[1.32, 1.32]} />
@@ -172,7 +172,7 @@ function PathBollard({
         <cylinderGeometry args={[0.06, 0.06, 0.12, 16]} />
         <meshStandardMaterial
           color="#ffe6a8"
-          emissive="#f5c04a"
+          emissive="#e2542c"
           emissiveIntensity={2.2}
           roughness={0.18}
         />
@@ -219,7 +219,7 @@ function MarqueeCrest() {
       <group position={[0, 5.75, -1.62]}>
         <mesh geometry={vGeo} castShadow>
           <meshPhysicalMaterial
-            color="#f5c04a"
+            color="#e2542c"
             emissive="#8a5a08"
             emissiveIntensity={0.35}
             metalness={0.94}
@@ -230,8 +230,8 @@ function MarqueeCrest() {
         <mesh rotation={[0.08, 0, 0]}>
           <torusGeometry args={[0.88, 0.022, 14, 56]} />
           <meshStandardMaterial
-            color="#f5c04a"
-            emissive="#f5c04a"
+            color="#e2542c"
+            emissive="#e2542c"
             emissiveIntensity={0.75}
             metalness={0.85}
             roughness={0.2}
@@ -258,11 +258,11 @@ export function EventCenterEntranceScene({
 
   const plazaStone = useMemo(() => createPlazaStoneTextures(10), []);
   const obsidianMarble = useMemo(
-    () => createMarbleTextures('#111827', 'rgba(245, 192, 74, 0.24)', 2, 2),
+    () => createMarbleTextures('#161c18', 'rgba(245, 192, 74, 0.24)', 2, 2),
     [],
   );
   const foyerMarble = useMemo(
-    () => createMarbleTextures('#181a42', 'rgba(245, 192, 74, 0.34)', 3, 2),
+    () => createMarbleTextures('#1b211c', 'rgba(245, 192, 74, 0.34)', 3, 2),
     [],
   );
   const carpetTex = useMemo(() => createCarpetTextures(3), []);
@@ -345,14 +345,14 @@ export function EventCenterEntranceScene({
 
   return (
     <>
-      <color attach="background" args={['#08091a']} />
-      <fogExp2 attach="fog" args={['#08091a', 0.022]} />
+      <color attach="background" args={['#0e1110']} />
+      <fogExp2 attach="fog" args={['#0e1110', 0.022]} />
 
       <Environment resolution={128}>
         <Lightformer
           form="rect"
           intensity={1.6}
-          color="#f5c04a"
+          color="#e2542c"
           position={[0, 12, 8]}
           scale={[24, 6, 1]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -360,7 +360,7 @@ export function EventCenterEntranceScene({
         <Lightformer
           form="rect"
           intensity={1.8}
-          color="#f5c04a"
+          color="#e2542c"
           position={[-10, 6, 3]}
           scale={[10, 6, 1]}
           rotation={[0, Math.PI / 2, 0]}
@@ -368,7 +368,7 @@ export function EventCenterEntranceScene({
         <Lightformer
           form="rect"
           intensity={1.5}
-          color="#ffdfa0"
+          color="#f2e2c4"
           position={[10, 7, 5]}
           scale={[10, 4, 1]}
           rotation={[Math.PI / 3, -Math.PI / 4, 0]}
@@ -380,7 +380,7 @@ export function EventCenterEntranceScene({
       <directionalLight
         position={[11, 15, 11]}
         intensity={1.55}
-        color="#ffe8b8"
+        color="#f2e2c4"
         castShadow={!isSoftwareGl}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={1}
@@ -394,7 +394,7 @@ export function EventCenterEntranceScene({
       />
 
       {/* Violet Rim Spotlight Accent */}
-      <pointLight position={[-8, 6, 4]} intensity={9} distance={22} decay={1.6} color="#f5c04a" />
+      <pointLight position={[-8, 6, 4]} intensity={9} distance={22} decay={1.6} color="#e2542c" />
 
       {/* Warm Golden Atrium Interior Glow */}
       <pointLight
@@ -403,7 +403,7 @@ export function EventCenterEntranceScene({
         intensity={8}
         distance={18}
         decay={1.4}
-        color="#f5c04a"
+        color="#e2542c"
       />
 
       {/* Distant Midnight Skyline Silhouette */}
@@ -442,13 +442,13 @@ export function EventCenterEntranceScene({
         {/* Architectural Cornice & Illuminated Gold Trim */}
         <mesh position={[0, 7.48, -0.15]} castShadow receiveShadow>
           <boxGeometry args={[17.8, 0.26, 1.15]} />
-          <meshStandardMaterial color="#16193d" roughness={0.4} metalness={0.35} />
+          <meshStandardMaterial color="#1b211c" roughness={0.4} metalness={0.35} />
         </mesh>
         <mesh position={[0, 7.34, 0.43]}>
           <boxGeometry args={[17.8, 0.045, 0.045]} />
           <meshStandardMaterial
-            color="#f5c04a"
-            emissive="#f5c04a"
+            color="#e2542c"
+            emissive="#e2542c"
             emissiveIntensity={0.65}
             metalness={0.85}
             roughness={0.2}
@@ -468,7 +468,7 @@ export function EventCenterEntranceScene({
         {[-6.8, -5.25, -3.75, 3.75, 5.25, 6.8].map((px) => (
           <mesh key={px} position={[px, 3.7, 0.06]} castShadow receiveShadow>
             <boxGeometry args={[0.32, 7.4, 0.16]} />
-            <meshStandardMaterial color="#191d47" roughness={0.45} metalness={0.35} />
+            <meshStandardMaterial color="#1b211c" roughness={0.45} metalness={0.35} />
           </mesh>
         ))}
 
@@ -491,7 +491,7 @@ export function EventCenterEntranceScene({
             {[-1.2, 0.1, 1.35].map((my) => (
               <mesh key={my} position={[0, my, 0.025]} castShadow>
                 <boxGeometry args={[1.22, 0.055, 0.05]} />
-                <meshStandardMaterial color="#f5c04a" metalness={0.88} roughness={0.22} />
+                <meshStandardMaterial color="#e2542c" metalness={0.88} roughness={0.22} />
               </mesh>
             ))}
           </group>
@@ -502,7 +502,7 @@ export function EventCenterEntranceScene({
           <group key={cx} position={[cx, 0, 0.4]}>
             <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
               <boxGeometry args={[0.74, 0.44, 0.74]} />
-              <meshStandardMaterial color="#1a1e47" roughness={0.45} metalness={0.3} />
+              <meshStandardMaterial color="#1b211c" roughness={0.45} metalness={0.3} />
             </mesh>
             <mesh position={[0, 2.28, 0]} castShadow receiveShadow>
               <cylinderGeometry args={[0.25, 0.28, 3.68, 24]} />
@@ -517,11 +517,11 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[0, 0.5, 0]} castShadow>
               <cylinderGeometry args={[0.32, 0.32, 0.12, 24]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.92} roughness={0.2} />
+              <meshStandardMaterial color="#e2542c" metalness={0.92} roughness={0.2} />
             </mesh>
             <mesh position={[0, 4.05, 0]} castShadow>
               <cylinderGeometry args={[0.35, 0.28, 0.16, 24]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.92} roughness={0.2} />
+              <meshStandardMaterial color="#e2542c" metalness={0.92} roughness={0.2} />
             </mesh>
           </group>
         ))}
@@ -530,13 +530,13 @@ export function EventCenterEntranceScene({
         <group position={[0, 4.22, 1.38]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[6.6, 0.3, 2.9]} />
-            <meshStandardMaterial color="#14173c" roughness={0.38} metalness={0.35} />
+            <meshStandardMaterial color="#1a211c" roughness={0.38} metalness={0.35} />
           </mesh>
           <mesh position={[0, -0.155, 0]}>
             <boxGeometry args={[6.2, 0.02, 2.55]} />
             <meshStandardMaterial
-              color="#2d1d4f"
-              emissive="#f5c04a"
+              color="#3a2a1e"
+              emissive="#e2542c"
               emissiveIntensity={0.18}
               roughness={0.45}
             />
@@ -548,8 +548,8 @@ export function EventCenterEntranceScene({
           <mesh position={[0, 0, 1.46]}>
             <boxGeometry args={[6.62, 0.055, 0.03]} />
             <meshStandardMaterial
-              color="#f5c04a"
-              emissive="#f5c04a"
+              color="#e2542c"
+              emissive="#e2542c"
               emissiveIntensity={0.6}
               metalness={0.9}
               roughness={0.18}
@@ -565,7 +565,7 @@ export function EventCenterEntranceScene({
         <group position={[0, 0, -2.4]}>
           <mesh position={[0, 2.6, -2.0]} receiveShadow>
             <planeGeometry args={[7.0, 5.2]} />
-            <meshStandardMaterial color="#19163d" roughness={0.45} />
+            <meshStandardMaterial color="#1b211c" roughness={0.45} />
           </mesh>
           {[-2.1, 2.1].map((ix) => (
             <mesh key={ix} position={[ix, 2.5, -1.2]}>
@@ -590,15 +590,15 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[0, 1.06, 0]}>
               <boxGeometry args={[2.3, 0.05, 0.72]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.92} roughness={0.18} />
+              <meshStandardMaterial color="#e2542c" metalness={0.92} roughness={0.18} />
             </mesh>
           </group>
           <group position={[0, 3.65, -0.35]}>
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[1.18, 0.036, 12, 48]} />
               <meshStandardMaterial
-                color="#f5c04a"
-                emissive="#f5c04a"
+                color="#e2542c"
+                emissive="#e2542c"
                 emissiveIntensity={1.1}
                 metalness={0.9}
                 roughness={0.16}
@@ -607,8 +607,8 @@ export function EventCenterEntranceScene({
             <mesh position={[0, -0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.72, 0.028, 12, 40]} />
               <meshStandardMaterial
-                color="#ffe08a"
-                emissive="#f5c04a"
+                color="#f0c9a8"
+                emissive="#e2542c"
                 emissiveIntensity={1.25}
                 metalness={0.92}
                 roughness={0.14}
@@ -631,7 +631,7 @@ export function EventCenterEntranceScene({
           <mesh>
             <boxGeometry args={[3.35, 0.44, 0.06]} />
             <meshPhysicalMaterial
-              color="#9cb4ff"
+              color="#d8c9a8"
               transparent
               opacity={0.34}
               roughness={0.08}
@@ -640,7 +640,7 @@ export function EventCenterEntranceScene({
           </mesh>
           <mesh position={[0, -0.23, 0]}>
             <boxGeometry args={[3.42, 0.06, 0.1]} />
-            <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.2} />
+            <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.2} />
           </mesh>
         </group>
 
@@ -650,7 +650,7 @@ export function EventCenterEntranceScene({
             <mesh>
               <boxGeometry args={[1.58, 3.46, 0.06]} />
               <meshPhysicalMaterial
-                color="#a8beff"
+                color="#d8c9a8"
                 transparent
                 opacity={0.28}
                 roughness={0.06}
@@ -660,7 +660,7 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[0, 1.71, 0]}>
               <boxGeometry args={[1.62, 0.08, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[0, -1.66, 0]}>
               <boxGeometry args={[1.62, 0.2, 0.09]} />
@@ -668,15 +668,15 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[-0.78, 0, 0]}>
               <boxGeometry args={[0.07, 3.48, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[0.78, 0, 0]}>
               <boxGeometry args={[0.06, 3.48, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[0.62, 0, 0.09]}>
               <cylinderGeometry args={[0.024, 0.024, 1.38, 12]} />
-              <meshStandardMaterial color="#ffe08a" metalness={0.94} roughness={0.14} />
+              <meshStandardMaterial color="#f0c9a8" metalness={0.94} roughness={0.14} />
             </mesh>
           </group>
         </group>
@@ -687,7 +687,7 @@ export function EventCenterEntranceScene({
             <mesh>
               <boxGeometry args={[1.58, 3.46, 0.06]} />
               <meshPhysicalMaterial
-                color="#a8beff"
+                color="#d8c9a8"
                 transparent
                 opacity={0.28}
                 roughness={0.06}
@@ -697,7 +697,7 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[0, 1.71, 0]}>
               <boxGeometry args={[1.62, 0.08, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[0, -1.66, 0]}>
               <boxGeometry args={[1.62, 0.2, 0.09]} />
@@ -705,15 +705,15 @@ export function EventCenterEntranceScene({
             </mesh>
             <mesh position={[-0.78, 0, 0]}>
               <boxGeometry args={[0.06, 3.48, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[0.78, 0, 0]}>
               <boxGeometry args={[0.07, 3.48, 0.09]} />
-              <meshStandardMaterial color="#f5c04a" metalness={0.9} roughness={0.22} />
+              <meshStandardMaterial color="#e2542c" metalness={0.9} roughness={0.22} />
             </mesh>
             <mesh position={[-0.62, 0, 0.09]}>
               <cylinderGeometry args={[0.024, 0.024, 1.38, 12]} />
-              <meshStandardMaterial color="#ffe08a" metalness={0.94} roughness={0.14} />
+              <meshStandardMaterial color="#f0c9a8" metalness={0.94} roughness={0.14} />
             </mesh>
           </group>
         </group>
@@ -737,8 +737,8 @@ export function EventCenterEntranceScene({
             <mesh position={[0, 0.036, step.d / 2 + 0.004]}>
               <boxGeometry args={[step.w, 0.016, 0.01]} />
               <meshStandardMaterial
-                color="#f5c04a"
-                emissive="#f5c04a"
+                color="#e2542c"
+                emissive="#e2542c"
                 emissiveIntensity={0.4}
                 metalness={0.9}
                 roughness={0.2}
@@ -807,11 +807,11 @@ export function EventCenterEntranceScene({
       {/* Dark Granite Curb & Valet Driveway */}
       <mesh position={[0, 0.035, 6.2]} receiveShadow>
         <boxGeometry args={[42, 0.07, 0.28]} />
-        <meshStandardMaterial color="#181b40" roughness={0.5} metalness={0.25} />
+        <meshStandardMaterial color="#1b211c" roughness={0.5} metalness={0.25} />
       </mesh>
       <mesh position={[0, -0.015, 10.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[52, 8.6]} />
-        <meshStandardMaterial color="#0b0d24" roughness={0.62} />
+        <meshStandardMaterial color="#101512" roughness={0.62} />
       </mesh>
 
       {/* Glossy Reflective Arrival Forecourt */}
@@ -840,7 +840,7 @@ export function EventCenterEntranceScene({
             depthScale={0.8}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
-            color="#191d42"
+            color="#1b211c"
             metalness={0.32}
             mirror={0.42}
           />
@@ -855,7 +855,7 @@ export function EventCenterEntranceScene({
           size={isMobile ? 1.8 : 1.5}
           speed={0.22}
           opacity={0.65}
-          color="#f5c04a"
+          color="#e2542c"
           position={[0, 2.8, 1.5]}
         />
       )}

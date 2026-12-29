@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   ChevronLeft,
@@ -238,7 +239,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
   // ============================================================================
   // MY BOOKINGS SUB-TAB
   // ============================================================================
-  if (activeSubTab === 'bookings') {
+if (activeSubTab === 'bookings') {
     const myBookings = bookings.filter(
       (b) =>
         b.bookerUserId === user.id ||
@@ -248,51 +249,49 @@ export const BookerView: React.FC<BookerViewProps> = ({
     const displayBookings = user.isDemo ? bookings : myBookings;
 
     return (
-      <section className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-24">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <section className="mx-auto max-w-6xl px-4 py-6 pb-24 sm:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-[#f2ecdf]/20 pt-6">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
-              Reservations & Payment Evidence
+            <h1 className="font-display text-3xl sm:text-4xl">Your event bookings</h1>
+            <p className="mt-2 text-sm text-[#c9c4b6]">
+              Dates, amounts, payment methods, and the evidence you submitted.
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-              Your Event Bookings
-            </h1>
           </div>
-          <span className="font-mono-num text-xs text-[#848ab0]">
-            {displayBookings.length} active record(s)
-          </span>
+          <p className="font-mono-num text-sm text-[#a39e90]">
+            {displayBookings.length} {displayBookings.length === 1 ? 'record' : 'records'}
+          </p>
         </div>
 
         {displayBookings.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
-            <Calendar className="mx-auto h-10 w-10 text-[#f5c04a] mb-3" />
-            <h2 className="font-display text-xl font-semibold text-white">No bookings yet</h2>
-            <p className="mt-2 text-sm text-[#c5cae3]">
+          <div className="border-t border-[#f2ecdf]/20 py-16 text-center">
+            <Calendar className="mx-auto h-8 w-8 text-[#e2542c]" />
+            <h2 className="mt-4 font-display text-2xl">No bookings yet</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#c9c4b6]">
               Explore verified event centres and upload your payment proof to reserve a date.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="border-t border-[#f2ecdf]/15">
             {displayBookings.map((b) => (
-              <div
+              <article
                 key={b.id}
-                className="rounded-2xl border border-white/10 bg-[#111827] p-5 flex flex-col justify-between gap-4"
+                className="grid grid-cols-1 gap-6 border-b border-[#f2ecdf]/15 py-7 md:grid-cols-12 md:gap-6"
               >
-                <div>
+                <div className="md:col-span-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="font-display text-lg font-bold text-white">{b.venueName}</h3>
-                      <p className="text-xs text-[#c5cae3] mt-0.5">
+                      <h3 className="font-display text-xl">{b.venueName}</h3>
+                      <p className="mt-1 text-sm text-[#c9c4b6]">
                         {b.venueCity} · {b.eventType} · {b.guestCount} guests
                       </p>
                     </div>
                     <span
-                      className={`text-xs font-semibold ${
+                      className={`shrink-0 text-sm font-medium ${
                         b.status === 'confirmed'
-                          ? 'text-emerald-400'
+                          ? 'text-[#a7c09a]'
                           : b.status === 'disputed' || b.status === 'rejected'
-                            ? 'text-red-400'
-                            : 'text-[#f5c04a]'
+                            ? 'text-[#e98b7a]'
+                            : 'text-[#e3b562]'
                       }`}
                     >
                       {b.status === 'confirmed'
@@ -306,54 +305,54 @@ export const BookerView: React.FC<BookerViewProps> = ({
                               : 'Rejected'}
                     </span>
                   </div>
+                </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-xs">
-                    <div>
-                      <span className="text-[#848ab0] block">Event Date</span>
-                      <span className="font-mono-num text-white font-medium mt-0.5 block">
-                        {b.eventDate}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#848ab0] block">Booking Charge</span>
-                      <span className="font-mono-num text-[#f5c04a] font-medium mt-0.5 block">
-                        {formatMoney(b.amount, b.currency)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#848ab0] block">Payment Method</span>
-                      <span className="text-white mt-0.5 block">
-                        {b.paymentMethod === 'paystack'
-                          ? 'Paystack'
-                          : b.paymentMethod === 'mtn_momo'
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:col-span-4">
+                  <div>
+                    <dt className="text-[#a39e90]">Event date</dt>
+                    <dd className="mt-1 font-mono-num text-[#f2ecdf]">{b.eventDate}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#a39e90]">Booking charge</dt>
+                    <dd className="mt-1 font-mono-num font-medium text-[#f2ecdf]">
+                      {formatMoney(b.amount, b.currency)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#a39e90]">Payment method</dt>
+                    <dd className="mt-1">
+                      {b.paymentMethod === 'paystack'
+                        ? 'Paystack'
+                        : b.paymentMethod === 'mtn_momo'
                           ? 'MTN MoMo'
                           : b.paymentMethod === 'telecel_cash'
                             ? 'Telecel Cash'
                             : 'Bank Transfer'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#848ab0] block">Reference</span>
-                      <span className="font-mono-num text-white mt-0.5 block">{b.paymentReference}</span>
-                    </div>
+                    </dd>
                   </div>
-                </div>
+                  <div>
+                    <dt className="text-[#a39e90]">Reference</dt>
+                    <dd className="mt-1 font-mono-num">{b.paymentReference}</dd>
+                  </div>
+                </dl>
 
-                {b.proofImage && (
-                  <div className="rounded-xl border border-white/10 bg-[#0a0b1e] p-2.5 flex items-center gap-3">
-                    <img
-                      src={b.proofImage}
-                      alt={`Payment receipt ${b.paymentReference}`}
-                      referrerPolicy="no-referrer"
-                      className="h-14 w-24 rounded-lg object-cover border border-white/10"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-white truncate">{b.proofFileName}</p>
-                      <p className="text-[11px] text-[#848ab0]">Uploaded payment evidence</p>
+                <div className="flex items-start justify-end md:col-span-3">
+                  {b.proofImage && (
+                    <div className="flex w-full max-w-[240px] items-center gap-3 border border-[#f2ecdf]/15 p-2.5">
+                      <img
+                        src={b.proofImage}
+                        alt={`Payment receipt ${b.paymentReference}`}
+                        referrerPolicy="no-referrer"
+                        className="h-16 w-24 shrink-0 object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-[#f2ecdf]">{b.proofFileName}</p>
+                        <p className="text-xs text-[#a39e90]">Payment evidence</p>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </article>
             ))}
           </div>
         )}
@@ -406,7 +405,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                 setBookingFeedback(null);
               }}
               aria-label="Back to all event centres"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-transparent text-white/90 hover:text-[#f5c04a] transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-transparent text-white/90 hover:text-[#e2542c] transition-colors"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -414,23 +413,23 @@ export const BookerView: React.FC<BookerViewProps> = ({
           heroOverlay={
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#c5cae3] mb-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#c9c4b6] mb-1.5">
                   <span>{selectedVenue.country}</span>
                   <span aria-hidden="true">·</span>
                   <span>{selectedVenue.region}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#f5c04a] font-medium">{selectedVenue.city}</span>
+                  <span className="text-[#e2542c] font-medium">{selectedVenue.city}</span>
                 </div>
                 <h1 className="font-display text-2xl sm:text-4xl font-bold text-white text-balance">
                   {selectedVenue.name}
                 </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#c5cae3]">
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#c9c4b6]">
                   <span className="inline-flex items-center gap-1.5">
-                    <Users className="h-4 w-4 text-[#f5c04a]" />
+                    <Users className="h-4 w-4 text-[#e2542c]" />
                     <span className="font-mono-num">{selectedVenue.capacity.toLocaleString()}</span> guests
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Star className="h-4 w-4 text-[#f5c04a] fill-[#f5c04a]" />
+                    <Star className="h-4 w-4 text-[#e2542c] fill-[#e2542c]" />
                     <span className="font-mono-num">{selectedVenue.rating || 'New'}</span>
                     <span>({selectedVenue.reviewCount} verified reviews)</span>
                   </span>
@@ -439,17 +438,17 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
               <div className="flex items-end md:flex-col md:items-end justify-between gap-2 shrink-0">
                 <div className="md:text-right">
-                  <span className="text-[11px] uppercase tracking-wider text-[#c5cae3] block">
+                  <span className="text-sm text-[#c9c4b6]">
                     Booking Charge
                   </span>
-                  <span className="font-mono-num text-xl sm:text-2xl font-bold text-[#f5c04a]">
+                  <span className="font-mono-num text-xl sm:text-2xl font-bold text-[#e2542c]">
                     {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
-                    <span className="text-xs font-normal text-[#c5cae3]"> / day</span>
+                    <span className="text-xs font-normal text-[#c9c4b6]"> / day</span>
                   </span>
                 </div>
                 <a
                   href="#venue-detail-panels"
-                  className="min-h-[38px] inline-flex items-center justify-center rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap"
+                  className="min-h-[38px] inline-flex items-center justify-center rounded-xl bg-[#e2542c] px-4 py-2 text-xs font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors whitespace-nowrap"
                 >
                   Details &amp; Calendar
                 </a>
@@ -469,16 +468,16 @@ export const BookerView: React.FC<BookerViewProps> = ({
               <div className="vz-glass-panel rounded-2xl p-6 space-y-5">
                 <div>
                   <h2 className="font-display text-lg font-semibold text-white">About this centre</h2>
-                  <p className="mt-2 text-sm text-[#e2e6f5] leading-relaxed">{selectedVenue.description}</p>
+                  <p className="mt-2 text-sm text-[#d8d2c4] leading-relaxed">{selectedVenue.description}</p>
                 </div>
                 <div className="border-t border-white/10 pt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#c5cae3] mb-3">
+                  <h3 className="mb-3 text-sm font-medium text-[#c9c4b6]">
                     Facilities &amp; Production Readiness
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-white">
                     {selectedVenue.facilities.map((fac) => (
                       <div key={fac} className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-[#f5c04a] shrink-0" />
+                        <CheckCircle2 className="h-4 w-4 text-[#e2542c] shrink-0" />
                         <span>{fac}</span>
                       </div>
                     ))}
@@ -507,27 +506,27 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     <h2 className="font-display text-lg font-semibold text-white">
                       Verified Booker Reviews
                     </h2>
-                    <p className="text-xs text-[#c5cae3]">
+                    <p className="text-xs text-[#c9c4b6]">
                       Only bookers with a confirmed reservation can publish reviews.
                     </p>
                   </div>
-                  <ShieldCheck className="h-5 w-5 text-[#f5c04a] shrink-0" />
+                  <ShieldCheck className="h-5 w-5 text-[#e2542c] shrink-0" />
                 </div>
 
                 {venueReviews.length === 0 ? (
-                  <p className="text-sm text-[#c5cae3]">No verified reviews yet for this centre.</p>
+                  <p className="text-sm text-[#c9c4b6]">No verified reviews yet for this centre.</p>
                 ) : (
                   <div className="divide-y divide-white/10">
                     {venueReviews.map((rev) => (
                       <div key={rev.id} className="py-4 first:pt-0 last:pb-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-white">{rev.bookerName}</span>
-                          <span className="font-mono-num text-xs text-[#f5c04a]">
+                          <span className="font-mono-num text-xs text-[#e2542c]">
                             {rev.rating}.0 / 5.0
                           </span>
                         </div>
-                        <p className="text-xs text-[#c5cae3] mt-0.5">{rev.eventType}</p>
-                        <p className="mt-2 text-sm text-[#e2e6f5]">{rev.comment}</p>
+                        <p className="text-xs text-[#c9c4b6] mt-0.5">{rev.eventType}</p>
+                        <p className="mt-2 text-sm text-[#d8d2c4]">{rev.comment}</p>
                       </div>
                     ))}
                   </div>
@@ -554,7 +553,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     }}
                     className="border-t border-white/10 pt-4 space-y-3"
                   >
-                    <p className="text-xs font-medium text-[#f5c04a]">
+                    <p className="text-xs font-medium text-[#e2542c]">
                       Leave a verified review for your confirmed {eligibleBookingForReview.eventType}
                     </p>
                     <div className="flex items-center gap-2">
@@ -564,11 +563,11 @@ export const BookerView: React.FC<BookerViewProps> = ({
                           type="button"
                           onClick={() => setReviewRating(star)}
                           aria-label={`Rate ${star} stars`}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/40"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0e1110]/40"
                         >
                           <Star
                             className={`h-4 w-4 ${
-                              star <= reviewRating ? 'text-[#f5c04a] fill-[#f5c04a]' : 'text-[#848ab0]'
+                              star <= reviewRating ? 'text-[#e2542c] fill-[#e2542c]' : 'text-[#a39e90]'
                             }`}
                           />
                         </button>
@@ -579,12 +578,12 @@ export const BookerView: React.FC<BookerViewProps> = ({
                       value={reviewComment}
                       onChange={(e) => setReviewComment(e.target.value)}
                       placeholder="Share acoustic quality, hospitality, and power backup experience..."
-                      className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/45 p-3 text-sm text-white placeholder-[#848ab0] focus:border-[#f5c04a] focus:outline-none"
+                      className="w-full rounded-xl border border-white/15 bg-[#0e1110]/45 p-3 text-sm text-white placeholder-[#a39e90] focus:border-[#e2542c] focus:outline-none"
                     />
                     {reviewError && <p className="text-xs text-red-400">{reviewError}</p>}
                     <button
                       type="submit"
-                      className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
+                      className="min-h-[42px] rounded-xl bg-[#e2542c] px-4 py-2 text-xs font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors"
                     >
                       Publish Verified Review
                     </button>
@@ -598,14 +597,14 @@ export const BookerView: React.FC<BookerViewProps> = ({
               <div className="vz-glass-panel rounded-2xl p-6 space-y-5">
                 <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
                   <div>
-                    <span className="text-xs text-[#c5cae3] block">Venue Booking Charge</span>
-                    <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[#f5c04a]">
+                    <span className="text-xs text-[#c9c4b6] block">Venue Booking Charge</span>
+                    <span className="font-mono-num text-2xl sm:text-3xl font-bold text-[#e2542c]">
                       {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
                     </span>
                   </div>
                   {visitorCurrency !== selectedVenue.currency && (
                     <div className="text-right">
-                      <span className="text-[11px] text-[#c5cae3] block">Approx. in {visitorCurrency}</span>
+                      <span className="text-[11px] text-[#c9c4b6] block">Approx. in {visitorCurrency}</span>
                       <span className="font-mono-num text-sm font-semibold text-white">
                         {formatMoney(convertedCharge, visitorCurrency)}
                       </span>
@@ -625,7 +624,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                         onClick={() => setCalendarMonthOffset((m) => Math.max(0, m - 1))}
                         disabled={calendarMonthOffset === 0}
                         aria-label="Previous month"
-                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/35 text-white disabled:opacity-40"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0e1110]/35 text-white disabled:opacity-40"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -633,14 +632,14 @@ export const BookerView: React.FC<BookerViewProps> = ({
                         type="button"
                         onClick={() => setCalendarMonthOffset((m) => m + 1)}
                         aria-label="Next month"
-                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0a0b1e]/35 text-white"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-white/15 bg-[#0e1110]/35 text-white"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[#c5cae3] mb-1.5">
+                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[#c9c4b6] mb-1.5">
                     {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
                       <span key={d}>{d}</span>
                     ))}
@@ -669,7 +668,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                           }}
                           className={`min-h-[38px] rounded-lg font-mono-num text-xs font-medium transition-colors ${
                             isSelected
-                              ? 'bg-[#F59E0B] text-[#0B0F19] font-bold ring-2 ring-[#FBBF24]'
+                              ? 'bg-[#e2542c] text-[#0e1110] font-bold ring-2 ring-[#f06b45]'
                               : isBooked
                                 ? 'bg-red-500/20 text-red-300 border border-red-500/30 line-through cursor-not-allowed'
                                 : isPending
@@ -685,7 +684,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     })}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-[#c5cae3]">
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-[#c9c4b6]">
                     <span className="text-emerald-300">Free Date: Selectable Green</span>
                     <span className="text-red-300">Booked: Locked Red</span>
                     <span className="text-amber-300">Pending Proof: Amber</span>
@@ -694,17 +693,17 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
                 {/* Owner Contact for Planning */}
                 <div className="vz-glass-well rounded-xl p-4 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#f5c04a]">
+                  <p className="text-sm font-medium text-[#e2542c]">
                     Planning Contact
                   </p>
                   <p className="text-sm font-medium text-white">{selectedVenue.planningContact.name}</p>
-                  <div className="flex flex-col gap-1 text-xs text-[#c5cae3]">
+                  <div className="flex flex-col gap-1 text-xs text-[#c9c4b6]">
                     <span className="inline-flex items-center gap-2">
-                      <Phone className="h-3.5 w-3.5 text-[#f5c04a]" />
+                      <Phone className="h-3.5 w-3.5 text-[#e2542c]" />
                       <span className="font-mono-num">{selectedVenue.planningContact.phone}</span>
                     </span>
                     <span className="inline-flex items-center gap-2">
-                      <Mail className="h-3.5 w-3.5 text-[#f5c04a]" />
+                      <Mail className="h-3.5 w-3.5 text-[#e2542c]" />
                       <span>{selectedVenue.planningContact.email}</span>
                     </span>
                   </div>
@@ -714,7 +713,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCheckoutOpen(true)}
-                    className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors"
+                    className="w-full min-h-[48px] rounded-xl bg-[#e2542c] px-5 py-3 text-sm font-semibold text-[#0e1110] hover:bg-[#f06b45] transition-colors"
                   >
                     {chosenDate ? `Reserve ${chosenDate}` : 'Select a Date to Book'}
                   </button>
@@ -728,7 +727,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                         type="button"
                         onClick={() => setCheckoutOpen(false)}
                         aria-label="Close booking form"
-                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#c5cae3] hover:text-white"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#c9c4b6] hover:text-white"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -736,35 +735,35 @@ export const BookerView: React.FC<BookerViewProps> = ({
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] text-[#c5cae3] block mb-1">Selected Date</label>
+                        <label className="text-[11px] text-[#c9c4b6] block mb-1">Selected Date</label>
                         <input
                           type="date"
                           value={chosenDate}
                           min={todayStr}
                           onChange={(e) => setChosenDate(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white font-mono-num"
+                          className="w-full rounded-xl border border-white/15 bg-[#0e1110]/55 px-3 py-2 text-xs text-white font-mono-num"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-[#c5cae3] block mb-1">Guests</label>
+                        <label className="text-[11px] text-[#c9c4b6] block mb-1">Guests</label>
                         <input
                           type="number"
                           min={10}
                           max={selectedVenue.capacity}
                           value={guestCount}
                           onChange={(e) => setGuestCount(Number(e.target.value))}
-                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white font-mono-num"
+                          className="w-full rounded-xl border border-white/15 bg-[#0e1110]/55 px-3 py-2 text-xs text-white font-mono-num"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] text-[#c5cae3] block mb-1">Event Type</label>
+                        <label className="text-[11px] text-[#c9c4b6] block mb-1">Event Type</label>
                         <select
                           value={eventType}
                           onChange={(e) => setEventType(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white"
+                          className="w-full rounded-xl border border-white/15 bg-[#0e1110]/55 px-3 py-2 text-xs text-white"
                         >
                           {selectedVenue.eventTypes.map((et) => (
                             <option key={et} value={et}>
@@ -774,21 +773,21 @@ export const BookerView: React.FC<BookerViewProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="text-[11px] text-[#c5cae3] block mb-1">Your Contact</label>
+                        <label className="text-[11px] text-[#c9c4b6] block mb-1">Your Contact</label>
                         <input
                           type="text"
                           value={bookerContact}
                           onChange={(e) => setBookerContact(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-[#0a0b1e]/55 px-3 py-2 text-xs text-white"
+                          className="w-full rounded-xl border border-white/15 bg-[#0e1110]/55 px-3 py-2 text-xs text-white"
                         />
                       </div>
                     </div>
 
-                    <div className="vz-glass-well rounded-xl border border-[#f5c04a]/35 p-4 text-xs text-[#e2e6f5]">
+                    <div className="vz-glass-well rounded-xl border border-[#e2542c]/35 p-4 text-xs text-[#d8d2c4]">
                       <p className="font-semibold text-white">Secure Venue Checkout</p>
                       <p className="mt-1">
                         Booking charge:{' '}
-                        <span className="font-mono-num font-semibold text-[#f5c04a]">
+                        <span className="font-mono-num font-semibold text-[#e2542c]">
                           {formatMoney(selectedVenue.bookingCharge, selectedVenue.currency)}
                         </span>
                         . Your event date locks immediately upon payment confirmation.
@@ -812,7 +811,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                       className={`rounded-xl border p-3 transition-colors ${
                         bookingFeedback?.type === 'error' && !termsAccepted
                           ? 'border-red-400/60 bg-red-500/10'
-                          : 'border-white/10 bg-[#0a0b1e]/45'
+                          : 'border-white/10 bg-[#0e1110]/45'
                       }`}
                     >
                       <label
@@ -830,9 +829,9 @@ export const BookerView: React.FC<BookerViewProps> = ({
                               setBookingFeedback(null);
                             }
                           }}
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/30 bg-[#0a0b1e] accent-[#f5c04a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c04a]"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/30 bg-[#0e1110] accent-[#e2542c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2542c]"
                         />
-                        <span className="text-xs text-[#e2e6f5] leading-relaxed">
+                        <span className="text-xs text-[#d8d2c4] leading-relaxed">
                           I agree to the{' '}
                           <button
                             type="button"
@@ -844,7 +843,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                                 if (bookingFeedback?.type === 'error') setBookingFeedback(null);
                               });
                             }}
-                            className="text-[#f5c04a] hover:underline font-medium"
+                            className="text-[#e2542c] hover:underline font-medium"
                           >
                             Venuza Terms & Conditions
                           </button>{' '}
@@ -856,7 +855,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                     <button
                       type="submit"
                       disabled={submittingBooking}
-                      className="w-full min-h-[48px] rounded-xl bg-[#f5c04a] px-5 py-3 text-sm font-semibold text-[#0a0b1e] hover:bg-[#ffd166] disabled:opacity-60 transition-colors"
+                      className="w-full min-h-[48px] rounded-xl bg-[#e2542c] px-5 py-3 text-sm font-semibold text-[#0e1110] hover:bg-[#f06b45] disabled:opacity-60 transition-colors"
                     >
                       {submittingBooking ? 'Preparing checkout...' : 'Continue to secure payment'}
                     </button>
@@ -873,61 +872,54 @@ export const BookerView: React.FC<BookerViewProps> = ({
   // ============================================================================
   // BOOKER HOMEPAGE: COUNTRY -> REGION -> CITY + SEARCH & FILTERS
   // ============================================================================
-  return (
-    <section className="mx-auto max-w-7xl px-4 sm:px-8 py-6 pb-24 space-y-6">
-      {/* Discovery Toolbar */}
-      <div className="rounded-2xl border border-white/10 bg-[#111827] p-4 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+return (
+    <section className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-8">
+      <div className="border-t border-[#f2ecdf]/20 pt-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#f5c04a]">
-              Verified Event Centres
+            <h1 className="font-display text-3xl sm:text-4xl">Find the centre that fits the event.</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#c9c4b6]">
+              Search by name, then filter by country, region, city, event type, capacity, budget, rating, and a
+              specific date. Every listing is verified and shows live availability before you enter payment details.
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
-              Browse by Country, Region & City
-            </h1>
           </div>
-
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#0a0b1e] px-3 py-2">
-              <Globe className="h-4 w-4 text-[#f5c04a]" />
-              <label htmlFor="visitor-currency" className="sr-only">
-                Display Currency
-              </label>
+            <label className="flex items-center gap-2 border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 py-2 text-sm">
+              <Globe className="h-4 w-4 text-[#e2542c]" />
+              <span className="sr-only">Display currency</span>
               <select
                 id="visitor-currency"
                 value={visitorCurrency}
                 onChange={(e) => setVisitorCurrency(e.target.value as CurrencyCode)}
-                className="bg-transparent text-xs font-semibold text-white focus:outline-none"
+                className="bg-transparent text-sm font-medium text-[#f2ecdf] focus:outline-none"
               >
                 {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
-                  <option key={code} value={code} className="bg-[#0a0b1e]">
+                  <option key={code} value={code} className="bg-[#0b0f0d]">
                     {code} ({CURRENCY_META[code].symbol})
                   </option>
                 ))}
               </select>
-            </div>
-
+            </label>
             <button
               type="button"
               onClick={() => setShowMobileFilters((v) => !v)}
-              className="lg:hidden min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0a0b1e] px-4 py-2 text-xs font-semibold text-white"
+              className="lg:hidden inline-flex min-h-[42px] items-center gap-2 border border-[#f2ecdf]/15 bg-[#0b0f0d] px-4 py-2 text-sm font-medium text-[#f2ecdf]"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#f5c04a]" />
+              <SlidersHorizontal className="h-4 w-4 text-[#e2542c]" />
               <span>Filters</span>
             </button>
           </div>
         </div>
 
-        {/* Search + Cascading Location Hierarchy + Event Type */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#848ab0]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a39e90]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search hall, summit, wedding..."
-              className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] pl-10 pr-3 text-sm text-white placeholder-[#848ab0] focus:border-[#f5c04a] focus:outline-none"
+              className="w-full min-h-[44px] border border-[#f2ecdf]/15 bg-[#0b0f0d] pl-10 pr-3 text-sm text-[#f2ecdf] placeholder-[#a39e90] focus:border-[#e2542c] focus:outline-none"
             />
           </div>
 
@@ -939,7 +931,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
               setRegionFilter('All');
               setCityFilter('All');
             }}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-sm text-white focus:border-[#f5c04a] focus:outline-none"
+            className="min-h-[44px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] focus:border-[#e2542c] focus:outline-none"
           >
             <option value="All">All Countries</option>
             {countries.map((c) => (
@@ -956,7 +948,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
               setRegionFilter(e.target.value);
               setCityFilter('All');
             }}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-sm text-white focus:border-[#f5c04a] focus:outline-none"
+            className="min-h-[44px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] focus:border-[#e2542c] focus:outline-none"
           >
             <option value="All">All Regions / States</option>
             {regions.map((r) => (
@@ -970,7 +962,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             aria-label="Filter by city"
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-sm text-white focus:border-[#f5c04a] focus:outline-none"
+            className="min-h-[44px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] focus:border-[#e2542c] focus:outline-none"
           >
             <option value="All">All Cities</option>
             {cities.map((c) => (
@@ -984,7 +976,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
             aria-label="Filter by event type"
             value={eventTypeFilter}
             onChange={(e) => setEventTypeFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-sm text-white focus:border-[#f5c04a] focus:outline-none"
+            className="min-h-[44px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] focus:border-[#e2542c] focus:outline-none"
           >
             <option value="All">All Event Types</option>
             <option value="Conferences">Conferences</option>
@@ -994,18 +986,17 @@ export const BookerView: React.FC<BookerViewProps> = ({
           </select>
         </div>
 
-        {/* Secondary Capacity, Price, Rating, Date Filters */}
         <div
           className={`${
             showMobileFilters ? 'grid' : 'hidden lg:grid'
-          } grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10`}
+          } mt-3 grid-cols-1 gap-3 border-t border-[#f2ecdf]/15 pt-4 sm:grid-cols-2 lg:grid-cols-4`}
         >
           <div>
-            <label className="text-[11px] text-[#848ab0] block mb-1">Minimum Capacity</label>
+            <label className="mb-1 block text-xs text-[#a39e90]">Minimum capacity</label>
             <select
               value={minCapacity}
               onChange={(e) => setMinCapacity(Number(e.target.value))}
-              className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-xs text-white"
+              className="w-full min-h-[42px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf]"
             >
               <option value={0}>Any capacity</option>
               <option value={300}>300+ guests</option>
@@ -1016,8 +1007,8 @@ export const BookerView: React.FC<BookerViewProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] text-[#848ab0] block mb-1">
-              Max Budget ({visitorCurrency})
+            <label className="mb-1 block text-xs text-[#a39e90]">
+              Max budget ({visitorCurrency})
             </label>
             <input
               type="number"
@@ -1025,16 +1016,16 @@ export const BookerView: React.FC<BookerViewProps> = ({
               value={maxPriceConverted || ''}
               onChange={(e) => setMaxPriceConverted(Number(e.target.value || 0))}
               placeholder={`Any (${visitorCurrency})`}
-              className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-xs text-white font-mono-num"
+              className="w-full min-h-[42px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] font-mono-num"
             />
           </div>
 
           <div>
-            <label className="text-[11px] text-[#848ab0] block mb-1">Minimum Rating</label>
+            <label className="mb-1 block text-xs text-[#a39e90]">Minimum rating</label>
             <select
               value={minRating}
               onChange={(e) => setMinRating(Number(e.target.value))}
-              className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-xs text-white"
+              className="w-full min-h-[42px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf]"
             >
               <option value={0}>All ratings</option>
               <option value={4.5}>4.5+ stars</option>
@@ -1043,22 +1034,21 @@ export const BookerView: React.FC<BookerViewProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] text-[#848ab0] block mb-1">Available on Date</label>
+            <label className="mb-1 block text-xs text-[#a39e90]">Available on date</label>
             <input
               type="date"
               value={availableDateFilter}
               onChange={(e) => setAvailableDateFilter(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0b1e] px-3 text-xs text-white font-mono-num"
+              className="w-full min-h-[42px] border border-[#f2ecdf]/15 bg-[#0b0f0d] px-3 text-sm text-[#f2ecdf] font-mono-num"
             />
           </div>
         </div>
       </div>
 
-      {/* Results Grid */}
       {filteredVenues.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#111827] p-10 text-center">
-          <p className="font-display text-xl font-semibold text-white">No event centres match your filters</p>
-          <p className="mt-2 text-sm text-[#c5cae3]">
+        <div className="mt-10 border-t border-[#f2ecdf]/20 py-16 text-center">
+          <p className="font-display text-2xl">No event centres match these filters</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#c9c4b6]">
             Reset location or budget constraints to explore all verified centres.
           </p>
           <button
@@ -1074,91 +1064,85 @@ export const BookerView: React.FC<BookerViewProps> = ({
               setMinRating(0);
               setAvailableDateFilter('');
             }}
-            className="mt-4 min-h-[44px] rounded-xl bg-[#f5c04a] px-5 py-2.5 text-sm font-semibold text-[#0a0b1e]"
+            className="mt-5 inline-flex min-h-[44px] items-center justify-center bg-[#e2542c] px-5 py-2.5 text-sm font-semibold text-[#12140f] transition-colors hover:bg-[#f06b45]"
           >
-            Reset Filters
+            Reset filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="mt-10 border-t border-[#f2ecdf]/15">
           {filteredVenues.map((venue) => {
             const converted = convertCurrency(venue.bookingCharge, venue.currency, visitorCurrency);
             const venuePhotos = normalizeVenuePhotos(venue);
             return (
               <article
                 key={venue.id}
-                className="group rounded-2xl border border-white/10 bg-[#111827] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#f5c04a]/50"
+                className="group grid grid-cols-1 border-b border-[#f2ecdf]/15 md:grid-cols-12"
               >
-                <div>
+                <div className="md:col-span-5">
                   <VenueSlideshow
                     photos={venuePhotos}
                     theme={venue.visualTheme}
                     venueName={venue.name}
                     variant="card"
-                    className="h-52 w-full"
+                    className="h-56 w-full md:h-full md:min-h-[420px]"
                   />
-                  <div className="p-5">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#848ab0]">
-                      <span className="truncate">
+                </div>
+                <div className="flex flex-col justify-between border-t border-[#f2ecdf]/15 py-5 md:col-span-4 md:border-l md:border-t-0 md:pl-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="text-[#a39e90]">
                         {venue.city} · {venue.country}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-mono-num text-[#f5c04a] shrink-0">
-                        <Star className="h-3.5 w-3.5 fill-[#f5c04a]" />
+                      <span className="inline-flex items-center gap-1 font-mono-num text-[#e2542c]">
+                        <Star className="h-3.5 w-3.5 fill-[#e2542c]" />
                         {venue.rating || 'New'}
                       </span>
                     </div>
-
-                    <h2 className="font-display text-xl font-bold text-white mt-1.5 group-hover:text-[#f5c04a] transition-colors">
+                    <h2 className="font-display text-2xl transition-colors group-hover:text-[#f2ecdf]">
                       {venue.name}
                     </h2>
-
-                    <p className="mt-1 text-[11px] font-medium text-[#848ab0]">
-                      {venue.eventTypes.join(' · ')}
-                    </p>
-
-                    <p className="mt-2 text-xs text-[#c5cae3] line-clamp-2 leading-relaxed">
-                      {venue.description}
-                    </p>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5 text-xs">
-                      <span className="inline-flex items-center gap-1.5 text-[#c5cae3]">
-                        <Users className="h-3.5 w-3.5 text-[#f5c04a]" />
-                        <span className="font-mono-num">{venue.capacity.toLocaleString()}</span> cap
+                    <p className="mt-1 text-sm text-[#a39e90]">{venue.eventTypes.join(' · ')}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#c9c4b6]">{venue.description}</p>
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#f2ecdf]/10 pt-3 text-sm">
+                      <span className="inline-flex items-center gap-1.5 text-[#c9c4b6]">
+                        <Users className="h-4 w-4 text-[#e2542c]" />
+                        <span className="font-mono-num">{venue.capacity.toLocaleString()}</span> guests
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[#c5cae3]">
-                        <MapPin className="h-3.5 w-3.5 text-[#f5c04a]" />
+                      <span className="inline-flex items-center gap-1.5 text-[#c9c4b6]">
+                        <MapPin className="h-4 w-4 text-[#e2542c]" />
                         {venue.region}
                       </span>
                     </div>
                   </div>
-                </div>
-
-                <div className="px-5 pb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <span className="font-mono-num text-lg font-bold text-[#f5c04a]">
-                      {formatMoney(converted, visitorCurrency)}
-                      <span className="text-[11px] font-normal text-[#848ab0]"> / day</span>
-                    </span>
-                    {visitorCurrency !== venue.currency && (
-                      <span className="block font-mono-num text-[11px] text-[#848ab0]">
-                        {formatMoney(venue.bookingCharge, venue.currency)} listed
+                  <div className="mt-5 flex items-end justify-between gap-4 md:mt-0">
+                    <div>
+                      <span className="font-mono-num text-xl font-medium text-[#f2ecdf]">
+                        {formatMoney(converted, visitorCurrency)}
                       </span>
-                    )}
+                      <span className="text-sm text-[#a39e90]"> / day</span>
+                      {visitorCurrency !== venue.currency && (
+                        <span className="block font-mono-num text-xs text-[#a39e90]">
+                          {formatMoney(venue.bookingCharge, venue.currency)} listed
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVenueId(venue.id);
+                        setEventType(venue.eventTypes[0] || 'Conferences');
+                        setGuestCount((prev) => Math.min(Math.max(10, prev), venue.capacity));
+                        setChosenDate('');
+                        setTermsAccepted(false);
+                        setBookingFeedback(null);
+                      }}
+                      className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#e2542c] px-4 py-2 text-sm font-semibold text-[#12140f] transition-colors hover:bg-[#f06b45]"
+                    >
+                      View & Book
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedVenueId(venue.id);
-                      setEventType(venue.eventTypes[0] || 'Conferences');
-                      setGuestCount((prev) => Math.min(Math.max(10, prev), venue.capacity));
-                      setChosenDate('');
-                      setTermsAccepted(false);
-                      setBookingFeedback(null);
-                    }}
-                    className="min-h-[42px] rounded-xl bg-[#f5c04a] px-4 py-2 text-xs font-semibold text-[#0a0b1e] hover:bg-[#ffd166] transition-colors whitespace-nowrap shrink-0"
-                  >
-                    View & Book
-                  </button>
                 </div>
               </article>
             );
