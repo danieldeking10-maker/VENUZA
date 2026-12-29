@@ -27,11 +27,37 @@ import {
   verifyPaystackTransaction,
 } from './paystack.js';
 import type {
+  AccountRestriction,
   Booking,
+  BookingAgreement,
+  CompensationClaim,
+  EventCompletionConfirmation,
+  IncidentEvidence,
+  IncidentRemedy,
+  OwnerAccountStanding,
+  OwnerViolation,
+  PaymentEventRecord,
+  PaymentRecord,
+  RefundRecord,
+  RefundStatus,
   SubscriptionPlan,
   Venue,
+  VenueIncident,
+  VenueIncidentType,
   VerifiedReview,
 } from '../src/types/venuza.js';
+import {
+  CONFIRMED_ACTIVE_STATUSES,
+  LOCKING_BOOKING_STATUSES,
+  NON_CUSTODIAL_NOTICE,
+  buildDigitalReceipt,
+  createBookingAgreementRecord,
+  findComparableAlternativeVenues,
+  generateCheckinCredentials,
+  getVerificationSourceLabel,
+  hasScheduleConflict,
+  isOwnerAccountRestricted,
+} from './protection.js';
 
 interface RequestWithRawBody extends express.Request {
   rawBody?: Buffer;
@@ -72,6 +98,15 @@ function scopeDatabaseForUser(
       booking.ownerUserId === user.id ||
       ownedVenues.has(booking.venueId),
   );
+  const visibleBookingIds = new Set(bookings.map((b) => b.id));
+  const incidents = (db.incidents ?? []).filter(
+    (inc) =>
+      inc.bookerId === user.id ||
+      inc.ownerId === user.id ||
+      ownedVenues.has(inc.venueId) ||
+      visibleBookingIds.has(inc.bookingId),
+  );
+  const visibleIncidentIds = new Set(incidents.map((inc) => inc.id));
 
   return {
     venues: visibleVenues,
@@ -84,6 +119,28 @@ function scopeDatabaseForUser(
     auditLogs: [],
     subscriptions: db.subscriptions.filter(
       (subscription) => subscription.ownerId === user.id,
+    ),
+    agreements: (db.agreements ?? []).filter((a) => visibleBookingIds.has(a.bookingId)),
+    payments: (db.payments ?? []).filter((p) => visibleBookingIds.has(p.bookingId)),
+    paymentEvents: (db.paymentEvents ?? []).filter((e) => visibleBookingIds.has(e.bookingId)),
+    incidents,
+    incidentEvidence: (db.incidentEvidence ?? []).filter((ev) =>
+      visibleIncidentIds.has(ev.incidentId),
+    ),
+    refunds: (db.refunds ?? []).filter((r) => visibleBookingIds.has(r.bookingId)),
+    compensationClaims: (db.compensationClaims ?? []).filter((c) =>
+      visibleBookingIds.has(c.bookingId),
+    ),
+    ownerViolations: (db.ownerViolations ?? []).filter(
+      (v) => v.ownerId === user.id || ownedVenues.has(v.venueId),
+    ),
+    accountRestrictions: (db.accountRestrictions ?? []).filter(
+      (r) =>
+        r.ownerId === user.id ||
+        db.venues.some((v) => ownedVenues.has(v.id) && (v.ownerId === r.ownerId || v.ownerUserId === r.ownerId)),
+    ),
+    completionConfirmations: (db.completionConfirmations ?? []).filter((c) =>
+      visibleBookingIds.has(c.bookingId),
     ),
   };
 }
@@ -454,7 +511,7 @@ export function createApiApp(): express.Express {
           .filter(
             (b) =>
               b.venueId === venue.id &&
-              ['payment_pending', 'payment_uploaded', 'confirmed'].includes(b.status),
+              LOCKING_BOOKING_STATUSES.includes(b.status),
           )
           .map((b) => b.eventDate),
       );
@@ -484,7 +541,7 @@ export function createApiApp(): express.Express {
     res.json(venue);
   }));
 
-  // Booker creates a booking with Proof of Payment (Double-booking check)
+  // Booker creates a manual payment proof booking (Screenshot alone NEVER confirms booking)
   app.post('/api/bookings', requireRole('booker'), asyncRoute(async (req, res) => {
     const db = await loadDatabase();
     const body = req.body;
@@ -493,7 +550,29 @@ export function createApiApp(): express.Express {
       res.status(404).json({ error: 'Selected venue not found.' });
       return;
     }
+    if (venue.status !== 'approved') {
+      res.status(400).json({ error: 'This venue is not currently open for bookings.' });
+      return;
+    }
+
+    const standingCheck = isOwnerAccountRestricted(db, venue.ownerUserId || venue.ownerId, venue);
+    if (standingCheck.restricted) {
+      res.status(403).json({
+        error: `New bookings for ${venue.name} are temporarily paused during an active protection investigation.`,
+      });
+      return;
+    }
+
+    if (!body.agreementAccepted) {
+      res.status(400).json({
+        error: 'You must accept the Digital Booking Agreement before submitting payment details.',
+      });
+      return;
+    }
+
     const eventDate = String(body.eventDate || '').trim();
+    const eventStartTime = String(body.eventStartTime || '09:00').trim();
+    const eventEndTime = String(body.eventEndTime || '22:00').trim();
     if (!eventDate || !body.paymentReference || !body.proofImage) {
       res.status(400).json({ error: 'Event date, payment reference, and proof of payment image are required.' });
       return;
@@ -503,26 +582,25 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    if (venue.bookedDates.includes(eventDate)) {
-      res.status(409).json({ error: 'This date is already booked or locked on the venue calendar.' });
-      return;
-    }
-    const existingPending = db.bookings.some(
-      (b) =>
-        b.venueId === venue.id &&
-        b.eventDate === eventDate &&
-        (b.status === 'payment_uploaded' || b.status === 'confirmed'),
+    const conflict = hasScheduleConflict(
+      db,
+      venue,
+      eventDate,
+      eventStartTime,
+      eventEndTime,
+      venue.setupBufferHours ?? 2,
+      venue.cleanupBufferHours ?? 2,
     );
-    if (existingPending) {
-      res.status(409).json({
-        error: 'Another booker has already uploaded payment proof for this date and is awaiting confirmation.',
-      });
+    if (conflict.conflict) {
+      res.status(409).json({ error: conflict.reason || 'This venue schedule is already reserved.' });
       return;
     }
 
     const proofPath = await uploadBookingProof(req.authUser!.id, String(body.proofImage));
+    const bookingId = `bkg-${Date.now()}`;
+    const nowIso = new Date().toISOString();
     const newBooking: Booking = {
-      id: `bkg-${Date.now()}`,
+      id: bookingId,
       venueId: venue.id,
       venueName: venue.name,
       venueCity: venue.city,
@@ -531,19 +609,54 @@ export function createApiApp(): express.Express {
       bookerId: req.authUser!.id,
       bookerUserId: req.authUser!.id,
       bookerName: req.authUser!.fullName || req.authUser!.email,
-      bookerContact: req.authUser!.phone,
+      bookerContact: String(body.bookerContact || req.authUser!.phone || req.authUser!.email),
       eventDate,
+      eventStartTime,
+      eventEndTime,
+      setupBufferHours: venue.setupBufferHours ?? 2,
+      cleanupBufferHours: venue.cleanupBufferHours ?? 2,
       eventType: String(body.eventType || 'Conferences'),
       guestCount: Number(body.guestCount || 100),
       amount: venue.bookingCharge,
+      outstandingBalance: 0,
       currency: venue.currency,
       paymentMethod: body.paymentMethod || 'mtn_momo',
       paymentReference: String(body.paymentReference).trim(),
       proofImage: proofPath,
       proofFileName: String(body.proofFileName || 'payment-proof.png'),
       status: 'payment_uploaded',
-      createdAt: new Date().toISOString(),
+      agreementId: `agr-${bookingId}`,
+      agreementAcceptedAt: nowIso,
+      createdAt: nowIso,
     };
+
+    const agreement: BookingAgreement = createBookingAgreementRecord(newBooking, venue);
+    const paymentRecord: PaymentRecord = {
+      id: `pay-${Date.now()}`,
+      bookingId: newBooking.id,
+      provider: getVerificationSourceLabel(newBooking.paymentMethod),
+      reference: newBooking.paymentReference,
+      amount: newBooking.amount,
+      currency: newBooking.currency,
+      verificationSource: 'manual_proof_pending',
+      status: 'pending',
+      createdAt: nowIso,
+    };
+    const paymentEvent: PaymentEventRecord = {
+      id: `pevt-${Date.now()}`,
+      paymentId: paymentRecord.id,
+      bookingId: newBooking.id,
+      eventType: 'PROOF_UPLOADED_PENDING_VERIFICATION',
+      payloadSummary: 'Manual payment proof uploaded. Screenshot alone does not confirm booking until independently verified.',
+      createdAt: nowIso,
+    };
+
+    db.agreements = db.agreements ?? [];
+    db.payments = db.payments ?? [];
+    db.paymentEvents = db.paymentEvents ?? [];
+    db.agreements.unshift(agreement);
+    db.payments.unshift(paymentRecord);
+    db.paymentEvents.unshift(paymentEvent);
 
     const ownerRecipient = resolveNotificationRecipientId(venue.ownerUserId || venue.ownerId);
     db.bookings.unshift(newBooking);
@@ -551,11 +664,11 @@ export function createApiApp(): express.Express {
       id: `notif-${Date.now()}`,
       targetRole: 'owner',
       ...(ownerRecipient ? { recipientUserId: ownerRecipient } : {}),
-      title: 'Payment proof awaiting confirmation',
-      message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
+      title: 'Payment proof awaiting verification',
+      message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}. Verify receipt in your account before confirming.`,
       channel: 'SMS',
       read: false,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     });
 
     try {
@@ -573,7 +686,7 @@ export function createApiApp(): express.Express {
       dispatchNotification({
         email: owner.email,
         phone: owner.phone,
-        subject: 'New payment proof awaiting confirmation',
+        subject: 'New payment proof awaiting verification',
         message: `${newBooking.bookerName} uploaded proof (${newBooking.paymentReference}) for ${venue.name} on ${newBooking.eventDate}.`,
         idempotencyKey: `booking-proof-${newBooking.id}`,
       });
@@ -581,7 +694,7 @@ export function createApiApp(): express.Express {
     res.status(201).json(newBooking);
   }));
 
-  // Owner confirms payment receipt -> locks date on venue calendar
+  // Owner verifies manual payment receipt -> locks date, issues Digital Receipt & QR/Check-In Pass
   app.post('/api/bookings/:id/confirm', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
     const db = await loadDatabase();
     const booking = db.bookings.find((b) => b.id === req.params.id);
@@ -601,22 +714,94 @@ export function createApiApp(): express.Express {
       return;
     }
 
+    const standingCheck = isOwnerAccountRestricted(db, venueOwnerId, venue);
+    if (standingCheck.restricted && !req.authUser!.roles.includes('admin')) {
+      res.status(403).json({
+        error: 'Your booking privileges are temporarily paused during an incident investigation. Please respond to the open case first.',
+      });
+      return;
+    }
+
+    const otherConflict = db.bookings.some(
+      (other) =>
+        other.id !== booking.id &&
+        other.venueId === venue.id &&
+        other.eventDate === booking.eventDate &&
+        CONFIRMED_ACTIVE_STATUSES.includes(other.status),
+    );
+    if (otherConflict) {
+      res.status(409).json({
+        error: 'Cannot confirm: another confirmed booking already occupies this venue and date.',
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const creds = generateCheckinCredentials(booking.id, venue.id, booking.eventDate);
     booking.status = 'confirmed';
+    booking.checkinCode = booking.checkinCode || creds.checkinCode;
+    booking.qrToken = booking.qrToken || creds.qrToken;
+    booking.receipt = buildDigitalReceipt(
+      booking,
+      venue,
+      getVerificationSourceLabel(booking.paymentMethod),
+      booking.paymentReference,
+    );
+
     if (!venue.bookedDates.includes(booking.eventDate)) {
       venue.bookedDates.push(booking.eventDate);
       venue.bookedDates.sort();
     }
+
+    db.payments = db.payments ?? [];
+    db.paymentEvents = db.paymentEvents ?? [];
+    let payment = db.payments.find((p) => p.bookingId === booking.id);
+    if (!payment) {
+      payment = {
+        id: `pay-${Date.now()}`,
+        bookingId: booking.id,
+        provider: getVerificationSourceLabel(booking.paymentMethod),
+        reference: booking.paymentReference,
+        amount: booking.amount,
+        currency: booking.currency,
+        verificationSource: 'owner_verified_ledger',
+        status: 'verified',
+        verifiedAt: nowIso,
+        createdAt: nowIso,
+      };
+      db.payments.unshift(payment);
+    } else {
+      payment.status = 'verified';
+      payment.verificationSource = 'owner_verified_ledger';
+      payment.verifiedAt = nowIso;
+    }
+    db.paymentEvents.unshift({
+      id: `pevt-${Date.now()}`,
+      paymentId: payment.id,
+      bookingId: booking.id,
+      eventType: 'PAYMENT_VERIFIED_RECEIPT_ISSUED',
+      payloadSummary: `Verified payment ${booking.paymentReference}. Digital Receipt ${booking.receipt.receiptNumber} and Check-In Code ${booking.checkinCode} issued.`,
+      createdAt: nowIso,
+    });
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actor: req.authUser!.fullName || req.authUser!.email,
+      action: 'BOOKING_PAYMENT_CONFIRMED',
+      target: `${venue.name} (${booking.eventDate})`,
+      detail: `Confirmed payment ref ${booking.paymentReference}; date locked and QR event pass ${booking.checkinCode} issued.`,
+      createdAt: nowIso,
+    });
 
     const bookerRecipient = resolveNotificationRecipientId(booking.bookerUserId || booking.bookerId);
     db.notifications.unshift({
       id: `notif-${Date.now()}`,
       targetRole: 'booker',
       ...(bookerRecipient ? { recipientUserId: bookerRecipient } : {}),
-      title: 'Booking confirmed & date locked',
-      message: `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}.`,
+      title: 'Payment confirmed & digital receipt issued',
+      message: `${venue.name} confirmed receipt (${booking.paymentReference}) for ${booking.eventDate}. Check-In Code: ${booking.checkinCode}.`,
       channel: 'Email',
       read: false,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     });
 
     await saveDatabase(db);
@@ -624,12 +809,12 @@ export function createApiApp(): express.Express {
       safeLookupProfile(String(booking.bookerUserId || booking.bookerId)),
       safeLookupProfile(String(booking.ownerUserId || booking.ownerId)),
     ]);
-    const confirmationMessage = `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}.`;
+    const confirmationMessage = `${venue.name} confirmed receipt of payment (${booking.paymentReference}) for ${booking.eventDate}. Event Pass Code: ${booking.checkinCode}.`;
     if (booker) {
       dispatchNotification({
         email: booker.email,
         phone: booker.phone,
-        subject: 'Your Venuza booking is confirmed',
+        subject: 'Your Venuza booking & digital receipt are confirmed',
         message: confirmationMessage,
         idempotencyKey: `booking-confirmed-${booking.id}-booker`,
       });
@@ -638,7 +823,7 @@ export function createApiApp(): express.Express {
       dispatchNotification({
         email: owner.email,
         phone: owner.phone,
-        subject: 'Booking payment confirmed',
+        subject: 'Booking payment confirmed & calendar locked',
         message: confirmationMessage,
         idempotencyKey: `booking-confirmed-${booking.id}-owner`,
       });
@@ -768,16 +953,30 @@ export function createApiApp(): express.Express {
     booking.status = resolution;
     booking.resolutionNote = note || `Resolved by Admin as ${resolution}.`;
 
-    if (resolution === 'confirmed' && venue && !venue.bookedDates.includes(booking.eventDate)) {
-      venue.bookedDates.push(booking.eventDate);
-      venue.bookedDates.sort();
+    booking.status = resolution;
+    booking.resolutionNote = note || `Resolved by Admin as ${resolution}.`;
+
+    if (resolution === 'confirmed' && venue) {
+      const creds = generateCheckinCredentials(booking.id, venue.id, booking.eventDate);
+      booking.checkinCode = booking.checkinCode || creds.checkinCode;
+      booking.qrToken = booking.qrToken || creds.qrToken;
+      booking.receipt = buildDigitalReceipt(
+        booking,
+        venue,
+        getVerificationSourceLabel(booking.paymentMethod),
+        booking.paymentReference,
+      );
+      if (!venue.bookedDates.includes(booking.eventDate)) {
+        venue.bookedDates.push(booking.eventDate);
+        venue.bookedDates.sort();
+      }
     } else if (resolution === 'rejected' && venue) {
       const stillLocked = db.bookings.some(
         (other) =>
           other.id !== booking.id &&
           other.venueId === venue.id &&
           other.eventDate === booking.eventDate &&
-          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(other.status),
+          LOCKING_BOOKING_STATUSES.includes(other.status),
       );
       if (!stillLocked) {
         venue.bookedDates = venue.bookedDates.filter((d) => d !== booking.eventDate);
@@ -797,11 +996,916 @@ export function createApiApp(): express.Express {
     res.json({ booking, venue });
   }));
 
+  // Auditable amendment or cancellation for an existing booking
+  app.post('/api/bookings/:id/amend', requireRole('booker', 'owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const booking = db.bookings.find((b) => b.id === req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    const venue = db.venues.find((v) => v.id === booking.venueId);
+    if (!venue) {
+      res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const isOwner = (venue.ownerUserId || venue.ownerId) === req.authUser!.id;
+    const isBooker = (booking.bookerUserId || booking.bookerId) === req.authUser!.id;
+    if (!isAdmin && !isOwner && !isBooker) {
+      res.status(403).json({ error: 'You are not authorized to amend this booking.' });
+      return;
+    }
+
+    const action = req.body?.action === 'reschedule' ? 'reschedule' : 'cancel';
+    const reason = String(req.body?.reason || '').trim();
+    if (reason.length < 6) {
+      res.status(400).json({ error: 'Provide an auditable reason (at least 6 characters).' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const actorName = req.authUser!.fullName || req.authUser!.email;
+
+    if (action === 'reschedule') {
+      const nextDate = String(req.body?.eventDate || '').trim();
+      const nextStart = String(req.body?.eventStartTime || booking.eventStartTime || '09:00').trim();
+      const nextEnd = String(req.body?.eventEndTime || booking.eventEndTime || '22:00').trim();
+      if (!ISO_DATE_REGEX.test(nextDate)) {
+        res.status(400).json({ error: 'Provide a valid new event date (YYYY-MM-DD).' });
+        return;
+      }
+
+      const prevDate = booking.eventDate;
+      const conflict = hasScheduleConflict(
+        db,
+        venue,
+        nextDate,
+        nextStart,
+        nextEnd,
+        venue.setupBufferHours ?? 2,
+        venue.cleanupBufferHours ?? 2,
+        booking.id,
+      );
+      if (conflict.conflict) {
+        res.status(409).json({ error: conflict.reason || 'Target date conflicts with another reservation.' });
+        return;
+      }
+
+      booking.eventDate = nextDate;
+      booking.eventStartTime = nextStart;
+      booking.eventEndTime = nextEnd;
+      booking.amendedAt = nowIso;
+      booking.amendmentReason = `${actorName}: ${reason}`;
+      if (CONFIRMED_ACTIVE_STATUSES.includes(booking.status)) {
+        const creds = generateCheckinCredentials(booking.id, venue.id, nextDate);
+        booking.checkinCode = creds.checkinCode;
+        booking.qrToken = creds.qrToken;
+        booking.receipt = buildDigitalReceipt(
+          booking,
+          venue,
+          getVerificationSourceLabel(booking.paymentMethod),
+          booking.paymentReference,
+        );
+      }
+
+      const oldStillLocked = db.bookings.some(
+        (other) =>
+          other.id !== booking.id &&
+          other.venueId === venue.id &&
+          other.eventDate === prevDate &&
+          LOCKING_BOOKING_STATUSES.includes(other.status),
+      );
+      if (!oldStillLocked) {
+        venue.bookedDates = venue.bookedDates.filter((d) => d !== prevDate);
+      }
+      if (!venue.bookedDates.includes(nextDate)) {
+        venue.bookedDates.push(nextDate);
+        venue.bookedDates.sort();
+      }
+
+      db.auditLogs.unshift({
+        id: `aud-${Date.now()}`,
+        actor: actorName,
+        action: 'BOOKING_AMENDED',
+        target: `${venue.name} (${booking.id})`,
+        detail: `Rescheduled ${prevDate} -> ${nextDate} (${nextStart}-${nextEnd}). Reason: ${reason}`,
+        createdAt: nowIso,
+      });
+    } else {
+      const wasPaid = CONFIRMED_ACTIVE_STATUSES.includes(booking.status);
+      booking.status = wasPaid ? 'refund_pending' : 'cancelled';
+      booking.cancelledAt = nowIso;
+      booking.cancellationReason = `${actorName}: ${reason}`;
+
+      const stillLocked = db.bookings.some(
+        (other) =>
+          other.id !== booking.id &&
+          other.venueId === venue.id &&
+          other.eventDate === booking.eventDate &&
+          LOCKING_BOOKING_STATUSES.includes(other.status),
+      );
+      if (!stillLocked) {
+        venue.bookedDates = venue.bookedDates.filter((d) => d !== booking.eventDate);
+      }
+
+      if (wasPaid) {
+        db.refunds = db.refunds ?? [];
+        const refund: RefundRecord = {
+          id: `ref-${Date.now()}`,
+          bookingId: booking.id,
+          ownerId: venue.ownerUserId || venue.ownerId,
+          bookerId: booking.bookerUserId || booking.bookerId,
+          amount: booking.amount,
+          currency: booking.currency,
+          status: isOwner ? 'awaiting_owner_payment' : 'requested',
+          reason: `Booking cancelled (${actorName}): ${reason}. ${NON_CUSTODIAL_NOTICE}`,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        db.refunds.unshift(refund);
+      }
+
+      db.auditLogs.unshift({
+        id: `aud-${Date.now()}`,
+        actor: actorName,
+        action: 'BOOKING_CANCELLED',
+        target: `${venue.name} (${booking.eventDate})`,
+        detail: `Auditable cancellation recorded. Reason: ${reason}`,
+        createdAt: nowIso,
+      });
+    }
+
+    await saveDatabase(db);
+    res.json({ booking, venue });
+  }));
+
+  // Event-Day Check-In Verification (Separate from payment verification & event completion)
+  app.post('/api/bookings/:id/checkin', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const booking = db.bookings.find((b) => b.id === req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    const venue = db.venues.find((v) => v.id === booking.venueId);
+    if (!venue) {
+      res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const isDemoSeedOwner = !hasSupabaseServerCredentials() && venue.ownerId === 'owner-demo';
+    if (!isAdmin && (venue.ownerUserId || venue.ownerId) !== req.authUser!.id && !isDemoSeedOwner) {
+      res.status(403).json({ error: 'Only the venue owner or staff may scan this event pass.' });
+      return;
+    }
+
+    if (!['confirmed', 'event_in_progress'].includes(booking.status)) {
+      res.status(400).json({
+        error: 'Only confirmed bookings with verified payment evidence can be checked in on event day.',
+      });
+      return;
+    }
+
+    const submitted = String(req.body?.code || '').trim().toUpperCase();
+    const expectedCode = String(booking.checkinCode || '').toUpperCase();
+    const expectedToken = String(booking.qrToken || '').toUpperCase();
+    if (!submitted || (submitted !== expectedCode && submitted !== expectedToken)) {
+      res.status(400).json({
+        error: 'Verification code or QR token does not match this booking.',
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    booking.status = 'event_in_progress';
+    booking.checkedInAt = booking.checkedInAt || nowIso;
+    booking.checkedInBy = req.authUser!.fullName || req.authUser!.email;
+
+    const bookerRecipient = resolveNotificationRecipientId(booking.bookerUserId || booking.bookerId);
+    db.notifications.unshift({
+      id: `notif-${Date.now()}`,
+      targetRole: 'booker',
+      ...(bookerRecipient ? { recipientUserId: bookerRecipient } : {}),
+      title: 'Event-day venue access verified',
+      message: `${venue.name} verified your arrival pass (${booking.checkinCode}) on ${new Date(nowIso).toLocaleString()}.`,
+      channel: 'In-App',
+      read: false,
+      createdAt: nowIso,
+    });
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actor: booking.checkedInBy,
+      action: 'EVENT_DAY_CHECKIN_VERIFIED',
+      target: `${venue.name} (${booking.id})`,
+      detail: `Verified access code ${booking.checkinCode} for ${booking.eventDate}.`,
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.json({ booking });
+  }));
+
+  // Dual Event Completion Confirmation (Requires both Booker and Owner clean confirmation)
+  app.post('/api/bookings/:id/completion', requireRole('booker', 'owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const booking = db.bookings.find((b) => b.id === req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    const venue = db.venues.find((v) => v.id === booking.venueId);
+    if (!venue) {
+      res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+
+    const isBooker = (booking.bookerUserId || booking.bookerId) === req.authUser!.id;
+    const isOwner =
+      (venue.ownerUserId || venue.ownerId) === req.authUser!.id ||
+      (!hasSupabaseServerCredentials() && venue.ownerId === 'owner-demo');
+    const isAdmin = req.authUser!.roles.includes('admin');
+    if (!isBooker && !isOwner && !isAdmin) {
+      res.status(403).json({ error: 'Only the booker or centre owner may submit completion confirmation.' });
+      return;
+    }
+
+    if (!CONFIRMED_ACTIVE_STATUSES.includes(booking.status)) {
+      res.status(400).json({ error: 'Booking must be confirmed before recording event completion.' });
+      return;
+    }
+
+    const requestedRole = req.body?.role === 'owner' ? 'owner' : 'booker';
+    const actorRole: 'booker' | 'owner' =
+      requestedRole === 'owner' && (isOwner || isAdmin)
+        ? 'owner'
+        : isBooker
+          ? 'booker'
+          : 'owner';
+    const confirmedCleanly = req.body?.confirmedCleanly !== false;
+    const notes = String(req.body?.notes || '').trim();
+    const nowIso = new Date().toISOString();
+
+    db.completionConfirmations = db.completionConfirmations ?? [];
+    const existingIdx = db.completionConfirmations.findIndex(
+      (c) => c.bookingId === booking.id && c.role === actorRole,
+    );
+    const confirmation: EventCompletionConfirmation = {
+      id: existingIdx >= 0 ? db.completionConfirmations[existingIdx].id : `cmp-${Date.now()}`,
+      bookingId: booking.id,
+      role: actorRole,
+      actorId: req.authUser!.id,
+      actorName: req.authUser!.fullName || req.authUser!.email,
+      confirmedCleanly,
+      notes: notes || (confirmedCleanly ? 'Venue provided and event completed as agreed.' : 'Issue reported at completion.'),
+      submittedAt: nowIso,
+    };
+
+    if (existingIdx >= 0) db.completionConfirmations[existingIdx] = confirmation;
+    else db.completionConfirmations.unshift(confirmation);
+
+    if (actorRole === 'booker' && confirmedCleanly) {
+      booking.bookerConfirmedCompletionAt = nowIso;
+    } else if (actorRole === 'owner' && confirmedCleanly) {
+      booking.ownerConfirmedCompletionAt = nowIso;
+    }
+
+    const bookerConf = db.completionConfirmations.find(
+      (c) => c.bookingId === booking.id && c.role === 'booker',
+    );
+    const ownerConf = db.completionConfirmations.find(
+      (c) => c.bookingId === booking.id && c.role === 'owner',
+    );
+
+    if (!confirmedCleanly) {
+      booking.status = 'disputed';
+      booking.disputeReason = notes || `${actorRole} flagged an issue during completion verification.`;
+      db.notifications.unshift({
+        id: `notif-${Date.now()}`,
+        targetRole: 'admin',
+        title: 'Completion issue flagged',
+        message: `${actorRole === 'booker' ? booking.bookerName : venue.name} reported an issue on booking ${booking.id}: ${booking.disputeReason}`,
+        channel: 'In-App',
+        read: false,
+        createdAt: nowIso,
+      });
+    } else if (bookerConf?.confirmedCleanly && ownerConf?.confirmedCleanly) {
+      booking.status = 'completed';
+      db.auditLogs.unshift({
+        id: `aud-${Date.now()}`,
+        actor: 'Dual Completion Engine',
+        action: 'EVENT_COMPLETED_DUAL_VERIFIED',
+        target: `${venue.name} (${booking.id})`,
+        detail: `Both booker (${bookerConf.actorName}) and owner (${ownerConf.actorName}) confirmed successful event completion.`,
+        createdAt: nowIso,
+      });
+    } else {
+      booking.status = 'awaiting_completion_review';
+    }
+
+    await saveDatabase(db);
+    res.json({ booking, confirmation });
+  }));
+
+  // Report a Booking Problem (Venue Failure Incident + Option D Immediate Owner Restriction)
+  app.post('/api/incidents', requireRole('booker', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const bookingId = String(req.body?.bookingId || '').trim();
+    const booking = db.bookings.find((b) => b.id === bookingId);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const bookingBookerId = booking.bookerUserId || booking.bookerId;
+    if (!isAdmin && bookingBookerId !== req.authUser!.id) {
+      res.status(403).json({ error: 'You can only report an incident for your own booking.' });
+      return;
+    }
+
+    const venue = db.venues.find((v) => v.id === booking.venueId);
+    if (!venue) {
+      res.status(404).json({ error: 'Venue not found.' });
+      return;
+    }
+
+    const validTypes: VenueIncidentType[] = [
+      'venue_unavailable',
+      'owner_refused_access',
+      'double_booked',
+      'payment_dispute',
+      'unauthorized_charges',
+      'facilities_missing',
+    ];
+    const type: VenueIncidentType = validTypes.includes(req.body?.type)
+      ? req.body.type
+      : 'venue_unavailable';
+    const requestedRemedy: IncidentRemedy = ['refund', 'alternative_venue', 'both'].includes(
+      req.body?.requestedRemedy,
+    )
+      ? req.body.requestedRemedy
+      : 'both';
+    const description = String(req.body?.description || '').trim();
+    if (description.length < 15) {
+      res.status(400).json({ error: 'Please describe what happened at the venue (at least 15 characters).' });
+      return;
+    }
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const incidentId = `inc-${nowMs}`;
+    const wasConfirmedPaid = CONFIRMED_ACTIVE_STATUSES.includes(booking.status);
+    const isSevereVenueFailure = [
+      'venue_unavailable',
+      'owner_refused_access',
+      'double_booked',
+      'unauthorized_charges',
+      'facilities_missing',
+    ].includes(type);
+    const shouldAutoRestrict = wasConfirmedPaid && isSevereVenueFailure;
+
+    const alternatives = findComparableAlternativeVenues(
+      db,
+      venue,
+      booking.eventDate,
+      booking.guestCount,
+    );
+
+    const incident: VenueIncident = {
+      id: incidentId,
+      bookingId: booking.id,
+      venueId: venue.id,
+      venueName: venue.name,
+      bookerId: bookingBookerId,
+      bookerName: booking.bookerName,
+      ownerId: venue.ownerUserId || venue.ownerId,
+      ownerName: venue.ownerName,
+      type,
+      status: 'under_investigation',
+      severity: shouldAutoRestrict ? 'critical' : 'high',
+      incidentDate: String(req.body?.incidentDate || booking.eventDate),
+      description,
+      requestedRemedy,
+      documentedAdditionalExpense: Math.max(0, Number(req.body?.documentedAdditionalExpense || 0)),
+      currency: booking.currency,
+      alternativeVenueIds: alternatives.slice(0, 4).map((v) => v.id),
+      ownerAutoRestricted: shouldAutoRestrict,
+      slaAcknowledgeTarget: nowIso,
+      slaOwnerResponseTarget: new Date(nowMs + 2 * 3600 * 1000).toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    db.incidents = db.incidents ?? [];
+    db.incidentEvidence = db.incidentEvidence ?? [];
+    db.accountRestrictions = db.accountRestrictions ?? [];
+
+    db.incidents.unshift(incident);
+
+    const evidenceItems = Array.isArray(req.body?.evidenceImages) ? req.body.evidenceImages : [];
+    for (let i = 0; i < Math.min(4, evidenceItems.length); i++) {
+      const item = evidenceItems[i];
+      if (item?.imageUrl && typeof item.imageUrl === 'string') {
+        const storedUrl = item.imageUrl.startsWith('data:image/')
+          ? await uploadBookingProof(req.authUser!.id, item.imageUrl)
+          : String(item.imageUrl);
+        const ev: IncidentEvidence = {
+          id: `evi-${nowMs}-${i}`,
+          incidentId,
+          uploadedByRole: 'booker',
+          uploadedByName: req.authUser!.fullName || booking.bookerName,
+          fileName: String(item.fileName || `evidence-${i + 1}.png`),
+          imageUrl: storedUrl,
+          caption: String(item.caption || 'Booker supporting evidence'),
+          createdAt: nowIso,
+        };
+        db.incidentEvidence.unshift(ev);
+      }
+    }
+
+    booking.status = 'disputed';
+    booking.disputeReason = `Incident ${incidentId} (${type}): ${description.slice(0, 140)}`;
+
+    if (shouldAutoRestrict) {
+      const ownerKey = venue.ownerUserId || venue.ownerId;
+      for (const v of db.venues) {
+        if ((v.ownerUserId || v.ownerId) === ownerKey || v.ownerId === venue.ownerId) {
+          v.accountStanding = 'restricted';
+          v.restrictionReason = `Temporarily paused pending investigation of ${type.replace(/_/g, ' ')} on ${booking.eventDate} (${incidentId}).`;
+        }
+      }
+      const restriction: AccountRestriction = {
+        id: `rst-${nowMs}`,
+        ownerId: ownerKey,
+        ownerName: venue.ownerName,
+        standing: 'restricted',
+        reason: `Auto-restricted upon confirmed-booking failure report (${type.replace(/_/g, ' ')}) for ${venue.name}.`,
+        incidentId,
+        active: true,
+        appliedBy: 'Venuza Protection Engine (Option D)',
+        appliedAt: nowIso,
+      };
+      db.accountRestrictions.unshift(restriction);
+      db.auditLogs.unshift({
+        id: `aud-${nowMs + 1}`,
+        actor: 'Protection Engine',
+        action: 'OWNER_TEMPORARILY_RESTRICTED',
+        target: `${venue.ownerName} (${venue.name})`,
+        detail: restriction.reason,
+        createdAt: nowIso,
+      });
+    }
+
+    const ownerRecipient = resolveNotificationRecipientId(venue.ownerUserId || venue.ownerId);
+    const bookerRecipient = resolveNotificationRecipientId(bookingBookerId);
+    db.notifications.unshift(
+      {
+        id: `notif-${nowMs + 1}`,
+        targetRole: 'booker',
+        ...(bookerRecipient ? { recipientUserId: bookerRecipient } : {}),
+        title: 'Booking problem received — Investigation active',
+        message: `Case ${incidentId} opened for ${venue.name}. ${alternatives.length} comparable venue option(s) matched.`,
+        channel: 'In-App',
+        read: false,
+        createdAt: nowIso,
+      },
+      {
+        id: `notif-${nowMs + 2}`,
+        targetRole: 'owner',
+        ...(ownerRecipient ? { recipientUserId: ownerRecipient } : {}),
+        title: 'URGENT: Official Venue Failure Notice',
+        message: `A customer reported ${type.replace(/_/g, ' ')} for confirmed booking ${booking.id} (${booking.eventDate}). Respond within 2 hours.${shouldAutoRestrict ? ' New bookings are temporarily paused during investigation.' : ''}`,
+        channel: 'Email',
+        read: false,
+        createdAt: nowIso,
+      },
+      {
+        id: `notif-${nowMs + 3}`,
+        targetRole: 'admin',
+        title: 'Urgent Protection Incident Reported',
+        message: `${booking.bookerName} reported ${type.replace(/_/g, ' ')} at ${venue.name} (${booking.eventDate}).`,
+        channel: 'In-App',
+        read: false,
+        createdAt: nowIso,
+      },
+    );
+    db.auditLogs.unshift({
+      id: `aud-${nowMs}`,
+      actor: booking.bookerName,
+      action: 'INCIDENT_REPORTED',
+      target: `${venue.name} (${incidentId})`,
+      detail: `${type}: ${description.slice(0, 120)}`,
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.status(201).json({ incident, alternatives });
+  }));
+
+  // Owner submits written defense & counter-evidence for an open incident
+  app.post('/api/incidents/:id/respond', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const incident = (db.incidents ?? []).find((i) => i.id === req.params.id);
+    if (!incident) {
+      res.status(404).json({ error: 'Incident not found.' });
+      return;
+    }
+    const venue = db.venues.find((v) => v.id === incident.venueId);
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const isDemoSeedOwner = !hasSupabaseServerCredentials() && venue?.ownerId === 'owner-demo';
+    if (
+      !isAdmin &&
+      incident.ownerId !== req.authUser!.id &&
+      venue?.ownerId !== req.authUser!.id &&
+      !isDemoSeedOwner
+    ) {
+      res.status(403).json({ error: 'You can only respond to incidents involving your venues.' });
+      return;
+    }
+
+    const responseText = String(req.body?.responseText || '').trim();
+    if (responseText.length < 10) {
+      res.status(400).json({ error: 'Provide a clear written explanation (at least 10 characters).' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    incident.ownerResponse = responseText;
+    incident.ownerRespondedAt = nowIso;
+    incident.status = 'owner_responded';
+    incident.updatedAt = nowIso;
+
+    db.incidentEvidence = db.incidentEvidence ?? [];
+    const counterEvidence = Array.isArray(req.body?.evidenceImages) ? req.body.evidenceImages : [];
+    for (let i = 0; i < Math.min(4, counterEvidence.length); i++) {
+      const item = counterEvidence[i];
+      if (item?.imageUrl && typeof item.imageUrl === 'string') {
+        const storedUrl = item.imageUrl.startsWith('data:image/')
+          ? await uploadBookingProof(req.authUser!.id, item.imageUrl)
+          : String(item.imageUrl);
+        db.incidentEvidence.unshift({
+          id: `evi-${Date.now()}-${i}`,
+          incidentId: incident.id,
+          uploadedByRole: 'owner',
+          uploadedByName: req.authUser!.fullName || incident.ownerName,
+          fileName: String(item.fileName || `owner-evidence-${i + 1}.png`),
+          imageUrl: storedUrl,
+          caption: String(item.caption || 'Owner counter-evidence'),
+          createdAt: nowIso,
+        });
+      }
+    }
+
+    db.notifications.unshift({
+      id: `notif-${Date.now()}`,
+      targetRole: 'admin',
+      title: 'Owner responded to venue incident',
+      message: `${incident.ownerName} submitted response for ${incident.venueName} (${incident.id}).`,
+      channel: 'In-App',
+      read: false,
+      createdAt: nowIso,
+    });
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actor: req.authUser!.fullName || incident.ownerName,
+      action: 'OWNER_RESPONDED_TO_INCIDENT',
+      target: `${incident.venueName} (${incident.id})`,
+      detail: responseText.slice(0, 140),
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.json(incident);
+  }));
+
+  // Admin decides an incident under Option D Combined Protection Policy
+  app.post('/api/admin/incidents/:id/decide', requireRole('admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const incident = (db.incidents ?? []).find((i) => i.id === req.params.id);
+    if (!incident) {
+      res.status(404).json({ error: 'Incident not found.' });
+      return;
+    }
+    const booking = db.bookings.find((b) => b.id === incident.bookingId);
+    const venue = db.venues.find((v) => v.id === incident.venueId);
+    if (!booking || !venue) {
+      res.status(404).json({ error: 'Associated booking or venue not found.' });
+      return;
+    }
+
+    const outcome = req.body?.outcome as 'owner_liable' | 'genuine_emergency' | 'reject_complaint';
+    if (!['owner_liable', 'genuine_emergency', 'reject_complaint'].includes(outcome)) {
+      res.status(400).json({ error: 'Invalid incident decision outcome.' });
+      return;
+    }
+
+    const notes = String(req.body?.notes || '').trim();
+    const approvedReplacementCost = Math.max(
+      0,
+      Number(req.body?.approvedReplacementCost ?? incident.documentedAdditionalExpense ?? 0),
+    );
+    const agreedCompensationFee = Math.max(0, Number(req.body?.agreedCompensationFee || 0));
+    const replacementVenueId =
+      typeof req.body?.replacementVenueId === 'string' && req.body.replacementVenueId
+        ? req.body.replacementVenueId
+        : undefined;
+    const replacementVenue = replacementVenueId
+      ? db.venues.find((v) => v.id === replacementVenueId)
+      : undefined;
+    const keepOwnerRestricted = Boolean(req.body?.keepOwnerRestricted);
+    const strikePoints = Math.max(0, Number(req.body?.strikePoints ?? (outcome === 'owner_liable' ? 2 : 0)));
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    incident.adminNotes = notes;
+    incident.updatedAt = nowIso;
+    incident.resolvedAt = nowIso;
+
+    db.refunds = db.refunds ?? [];
+    db.compensationClaims = db.compensationClaims ?? [];
+    db.ownerViolations = db.ownerViolations ?? [];
+    db.accountRestrictions = db.accountRestrictions ?? [];
+
+    if (outcome === 'owner_liable' || outcome === 'genuine_emergency') {
+      incident.status = outcome === 'owner_liable' ? 'resolved_owner_liable' : 'resolved_emergency';
+      incident.adminDecision =
+        outcome === 'owner_liable'
+          ? 'Owner Liable — Full Refund + Combined Compensation Assessed'
+          : 'Genuine Emergency — Full Refund & Alternative Venue Assistance';
+
+      booking.status = 'refund_pending';
+      booking.resolutionNote = notes || incident.adminDecision;
+
+      const refundRecord: RefundRecord = {
+        id: `ref-${nowMs}`,
+        bookingId: booking.id,
+        incidentId: incident.id,
+        ownerId: incident.ownerId,
+        bookerId: incident.bookerId,
+        amount: booking.amount,
+        currency: booking.currency,
+        status: 'awaiting_owner_payment',
+        reason: `${incident.adminDecision}. ${NON_CUSTODIAL_NOTICE}`,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.refunds.unshift(refundRecord);
+
+      const totalPayable = booking.amount + approvedReplacementCost + agreedCompensationFee;
+      const claim: CompensationClaim = {
+        id: `clm-${nowMs}`,
+        incidentId: incident.id,
+        bookingId: booking.id,
+        ownerId: incident.ownerId,
+        bookerId: incident.bookerId,
+        currency: booking.currency,
+        originalAmountRefund: booking.amount,
+        documentedReplacementCost: approvedReplacementCost,
+        agreedCompensationFee,
+        totalPayableByOwner: totalPayable,
+        ...(replacementVenue ? { replacementVenueId: replacementVenue.id, replacementVenueName: replacementVenue.name } : {}),
+        status: 'awaiting_owner_payment',
+        notes:
+          notes ||
+          'Combined Option D assessment based on verified payment receipt and documented evidence.',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.compensationClaims.unshift(claim);
+
+      if (outcome === 'owner_liable') {
+        const violation: OwnerViolation = {
+          id: `vio-${nowMs}`,
+          ownerId: incident.ownerId,
+          ownerName: incident.ownerName,
+          venueId: venue.id,
+          incidentId: incident.id,
+          bookingId: booking.id,
+          violationType: incident.type,
+          severity: strikePoints >= 2 ? 'critical' : 'major',
+          strikePoints,
+          summary: notes || `Confirmed failure on paid booking ${booking.id} (${incident.type}).`,
+          createdAt: nowIso,
+        };
+        db.ownerViolations.unshift(violation);
+      }
+    } else {
+      incident.status = 'rejected';
+      incident.adminDecision = 'Claim Rejected — Evidence Retained';
+      booking.status = booking.checkedInAt ? 'event_in_progress' : 'confirmed';
+      booking.resolutionNote = notes || 'Complaint rejected following evidence review.';
+    }
+
+    // Manage owner restriction standing
+    const ownerKey = venue.ownerUserId || venue.ownerId;
+    const nextStanding: OwnerAccountStanding = keepOwnerRestricted
+      ? outcome === 'owner_liable'
+        ? 'suspended'
+        : 'restricted'
+      : 'active';
+
+    for (const r of db.accountRestrictions) {
+      if (r.active && (r.ownerId === ownerKey || r.ownerId === venue.ownerId)) {
+        if (!keepOwnerRestricted) {
+          r.active = false;
+          r.liftedAt = nowIso;
+          r.liftedBy = req.authUser!.fullName || 'Administrator';
+        } else {
+          r.standing = nextStanding;
+        }
+      }
+    }
+    for (const v of db.venues) {
+      if ((v.ownerUserId || v.ownerId) === ownerKey || v.ownerId === venue.ownerId) {
+        v.accountStanding = nextStanding;
+        v.restrictionReason = keepOwnerRestricted
+          ? notes || `Account remains ${nextStanding} following incident ${incident.id}.`
+          : undefined;
+      }
+    }
+
+    const bookerRecipient = resolveNotificationRecipientId(incident.bookerId);
+    const ownerRecipient = resolveNotificationRecipientId(incident.ownerId);
+    db.notifications.unshift(
+      {
+        id: `notif-${nowMs + 1}`,
+        targetRole: 'booker',
+        ...(bookerRecipient ? { recipientUserId: bookerRecipient } : {}),
+        title: `Incident decision: ${incident.adminDecision}`,
+        message: `${venue.name} (${incident.id}): ${notes || incident.adminDecision}`,
+        channel: 'Email',
+        read: false,
+        createdAt: nowIso,
+      },
+      {
+        id: `notif-${nowMs + 2}`,
+        targetRole: 'owner',
+        ...(ownerRecipient ? { recipientUserId: ownerRecipient } : {}),
+        title: `Case ${incident.id} adjudicated`,
+        message: `${incident.adminDecision}. Account standing: ${nextStanding.toUpperCase()}.`,
+        channel: 'Email',
+        read: false,
+        createdAt: nowIso,
+      },
+    );
+    db.auditLogs.unshift({
+      id: `aud-${nowMs}`,
+      actor: 'Administrator',
+      action: `INCIDENT_${outcome.toUpperCase()}`,
+      target: `${venue.name} (${incident.id})`,
+      detail: `${incident.adminDecision}. Restriction standing: ${nextStanding}. ${notes}`,
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.json({ incident, booking, venue });
+  }));
+
+  // Update refund status (Admin) or record owner settlement transfer notice (Owner)
+  app.post('/api/refunds/:id/status', requireRole('owner', 'admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const refund = (db.refunds ?? []).find((r) => r.id === req.params.id);
+    if (!refund) {
+      res.status(404).json({ error: 'Refund record not found.' });
+      return;
+    }
+
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const isOwner = refund.ownerId === req.authUser!.id || (!hasSupabaseServerCredentials() && refund.ownerId === 'owner-demo');
+    if (!isAdmin && !isOwner) {
+      res.status(403).json({ error: 'Not authorized to update this refund.' });
+      return;
+    }
+
+    const requestedStatus = req.body?.status as RefundStatus;
+    const allowedOwnerStatuses: RefundStatus[] = ['processing'];
+    const allowedAdminStatuses: RefundStatus[] = [
+      'requested',
+      'under_review',
+      'approved',
+      'awaiting_owner_payment',
+      'processing',
+      'completed',
+      'failed',
+      'rejected',
+    ];
+
+    if (!isAdmin && !allowedOwnerStatuses.includes(requestedStatus)) {
+      res.status(403).json({ error: 'Owners can only mark a refund transfer as processing with settlement reference.' });
+      return;
+    }
+    if (!allowedAdminStatuses.includes(requestedStatus)) {
+      res.status(400).json({ error: 'Invalid refund status.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    refund.status = requestedStatus;
+    refund.updatedAt = nowIso;
+    if (typeof req.body?.note === 'string' && req.body.note.trim()) {
+      refund.ownerSettlementNote = req.body.note.trim();
+    }
+
+    const booking = db.bookings.find((b) => b.id === refund.bookingId);
+    if (booking) {
+      if (requestedStatus === 'completed') booking.status = 'refund_completed';
+      else if (['approved', 'awaiting_owner_payment', 'processing'].includes(requestedStatus)) {
+        booking.status = 'refund_pending';
+      }
+    }
+    if (requestedStatus === 'completed' && refund.incidentId) {
+      const claim = (db.compensationClaims ?? []).find((c) => c.incidentId === refund.incidentId);
+      if (claim) {
+        claim.status = 'settled';
+        claim.updatedAt = nowIso;
+      }
+    }
+
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actor: req.authUser!.fullName || req.authUser!.email,
+      action: `REFUND_${requestedStatus.toUpperCase()}`,
+      target: `Refund ${refund.id} (${refund.bookingId})`,
+      detail: refund.ownerSettlementNote || `Refund transitioned to ${requestedStatus}.`,
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.json({ refund, booking });
+  }));
+
+  // Admin manually updates owner account restriction standing
+  app.post('/api/admin/owners/:ownerId/restriction', requireRole('admin'), asyncRoute(async (req, res) => {
+    const db = await loadDatabase();
+    const targetOwnerId = String(req.params.ownerId);
+    const standing = req.body?.standing as OwnerAccountStanding;
+    const reason = String(req.body?.reason || '').trim();
+    if (!['active', 'restricted', 'suspended'].includes(standing)) {
+      res.status(400).json({ error: 'Invalid owner standing.' });
+      return;
+    }
+    if (reason.length < 5) {
+      res.status(400).json({ error: 'Provide a clear audit reason.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const matchingVenues = db.venues.filter(
+      (v) => v.ownerUserId === targetOwnerId || v.ownerId === targetOwnerId,
+    );
+    const ownerName = matchingVenues[0]?.ownerName || targetOwnerId;
+
+    for (const v of matchingVenues) {
+      v.accountStanding = standing;
+      v.restrictionReason = standing === 'active' ? undefined : reason;
+    }
+
+    db.accountRestrictions = db.accountRestrictions ?? [];
+    for (const r of db.accountRestrictions) {
+      if (r.active && r.ownerId === targetOwnerId) {
+        r.active = false;
+        r.liftedAt = nowIso;
+        r.liftedBy = req.authUser!.fullName || 'Administrator';
+      }
+    }
+    if (standing !== 'active') {
+      db.accountRestrictions.unshift({
+        id: `rst-${Date.now()}`,
+        ownerId: targetOwnerId,
+        ownerName,
+        standing,
+        reason,
+        active: true,
+        appliedBy: req.authUser!.fullName || 'Administrator',
+        appliedAt: nowIso,
+      });
+    }
+
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actor: 'Administrator',
+      action: `OWNER_STANDING_${standing.toUpperCase()}`,
+      target: ownerName,
+      detail: reason,
+      createdAt: nowIso,
+    });
+
+    await saveDatabase(db);
+    res.json({ ok: true, ownerId: targetOwnerId, standing });
+  }));
+
   // Verified Booker submits a review
   app.post('/api/reviews', requireRole('booker'), asyncRoute(async (req, res) => {
     const db = await loadDatabase();
     const { venueId, bookingId, bookerName, rating, comment } = req.body;
-    const booking = db.bookings.find((b) => b.id === bookingId && b.venueId === venueId && b.status === 'confirmed');
+    const booking = db.bookings.find(
+      (b) =>
+        b.id === bookingId &&
+        b.venueId === venueId &&
+        CONFIRMED_ACTIVE_STATUSES.includes(b.status),
+    );
     if (!booking) {
       res.status(403).json({ error: 'Only verified bookers with a confirmed booking may submit a review.' });
       return;
@@ -889,12 +1993,18 @@ export function createApiApp(): express.Express {
   app.post('/api/payments/initialize', requireRole('booker'), asyncRoute(async (req, res) => {
     const body = req.body;
     const eventDate = typeof body?.eventDate === 'string' ? body.eventDate.trim() : '';
+    const eventStartTime = typeof body?.eventStartTime === 'string' && body.eventStartTime.trim() ? body.eventStartTime.trim() : '09:00';
+    const eventEndTime = typeof body?.eventEndTime === 'string' && body.eventEndTime.trim() ? body.eventEndTime.trim() : '22:00';
     if (!body?.venueId || !eventDate) {
       res.status(400).json({ error: 'Venue and event date are required.' });
       return;
     }
     if (!ISO_DATE_REGEX.test(eventDate)) {
       res.status(400).json({ error: 'Event date must use YYYY-MM-DD format.' });
+      return;
+    }
+    if (!body?.agreementAccepted) {
+      res.status(400).json({ error: 'You must accept the Digital Booking Agreement before initiating payment.' });
       return;
     }
     if (!req.authUser!.email) {
@@ -912,22 +2022,34 @@ export function createApiApp(): express.Express {
         res.status(404).json({ error: 'Selected venue not found.' });
         return;
       }
-      const eventDate = String(body.eventDate);
-      if (venue.bookedDates.includes(eventDate)) {
-        res.status(409).json({ error: 'This date is already booked or locked on the venue calendar.' });
+      if (venue.status !== 'approved') {
+        res.status(400).json({ error: 'This venue is not currently available for booking.' });
         return;
       }
-      const pendingConflict = db.bookings.some(
-        (b) =>
-          b.venueId === venue.id &&
-          b.eventDate === eventDate &&
-          ['payment_pending', 'payment_uploaded', 'confirmed'].includes(b.status),
-      );
-      if (pendingConflict) {
-        res.status(409).json({ error: 'This date already has an active booking or pending payment.' });
+      const standingCheck = isOwnerAccountRestricted(db, venue.ownerUserId || venue.ownerId, venue);
+      if (standingCheck.restricted) {
+        res.status(403).json({
+          error: `New bookings for ${venue.name} are temporarily paused during an active protection investigation.`,
+        });
         return;
       }
 
+      const conflict = hasScheduleConflict(
+        db,
+        venue,
+        eventDate,
+        eventStartTime,
+        eventEndTime,
+        venue.setupBufferHours ?? 2,
+        venue.cleanupBufferHours ?? 2,
+      );
+      if (conflict.conflict) {
+        res.status(409).json({ error: conflict.reason || 'This venue date is already reserved or booked.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const creds = generateCheckinCredentials(bookingId, venue.id, eventDate);
       const newBooking: Booking = {
         id: bookingId,
         venueId: venue.id,
@@ -940,17 +2062,59 @@ export function createApiApp(): express.Express {
         bookerName: req.authUser!.fullName || req.authUser!.email,
         bookerContact: String(body.bookerContact || req.authUser!.phone || req.authUser!.email),
         eventDate,
+        eventStartTime,
+        eventEndTime,
+        setupBufferHours: venue.setupBufferHours ?? 2,
+        cleanupBufferHours: venue.cleanupBufferHours ?? 2,
         eventType: String(body.eventType || 'Conferences'),
         guestCount: Math.max(1, Number(body.guestCount || 100)),
         amount: venue.bookingCharge,
+        outstandingBalance: 0,
         currency: venue.currency,
         paymentMethod: 'paystack',
         paymentReference: reference,
         proofImage: '',
         proofFileName: '',
         status: 'confirmed',
-        createdAt: new Date().toISOString(),
+        agreementId: `agr-${bookingId}`,
+        agreementAcceptedAt: nowIso,
+        checkinCode: creds.checkinCode,
+        qrToken: creds.qrToken,
+        createdAt: nowIso,
       };
+      newBooking.receipt = buildDigitalReceipt(
+        newBooking,
+        venue,
+        'Verified Payment Gateway Settlement',
+        reference,
+      );
+
+      db.agreements = db.agreements ?? [];
+      db.payments = db.payments ?? [];
+      db.paymentEvents = db.paymentEvents ?? [];
+      db.agreements.unshift(createBookingAgreementRecord(newBooking, venue));
+      const payRec: PaymentRecord = {
+        id: `pay-${Date.now()}`,
+        bookingId,
+        provider: 'Verified Checkout Provider',
+        reference,
+        providerTransactionId: reference,
+        amount: newBooking.amount,
+        currency: newBooking.currency,
+        verificationSource: 'provider_callback',
+        status: 'verified',
+        verifiedAt: nowIso,
+        createdAt: nowIso,
+      };
+      db.payments.unshift(payRec);
+      db.paymentEvents.unshift({
+        id: `pevt-${Date.now()}`,
+        paymentId: payRec.id,
+        bookingId,
+        eventType: 'PAYMENT_VERIFIED_AND_LOCKED',
+        payloadSummary: `Digital receipt ${newBooking.receipt.receiptNumber} & event pass ${creds.checkinCode} issued.`,
+        createdAt: nowIso,
+      });
 
       venue.bookedDates.push(eventDate);
       venue.bookedDates.sort();
@@ -959,11 +2123,11 @@ export function createApiApp(): express.Express {
         id: `notif-${Date.now()}`,
         targetRole: 'booker',
         recipientUserId: req.authUser!.id,
-        title: 'Booking confirmed & date locked',
-        message: `${venue.name} reserved for ${eventDate} (Ref: ${reference}).`,
+        title: 'Payment verified & digital receipt issued',
+        message: `${venue.name} reserved for ${eventDate} (Receipt: ${newBooking.receipt.receiptNumber}, Check-In: ${creds.checkinCode}).`,
         channel: 'In-App',
         read: false,
-        createdAt: new Date().toISOString(),
+        createdAt: nowIso,
       });
       await saveDatabase(db);
       res.status(201).json({
@@ -975,6 +2139,35 @@ export function createApiApp(): express.Express {
       return;
     }
 
+    const dbCheck = await loadDatabase();
+    const targetVenue = dbCheck.venues.find((v) => v.id === String(body.venueId));
+    if (targetVenue) {
+      const standingCheck = isOwnerAccountRestricted(
+        dbCheck,
+        targetVenue.ownerUserId || targetVenue.ownerId,
+        targetVenue,
+      );
+      if (standingCheck.restricted) {
+        res.status(403).json({
+          error: `New bookings for ${targetVenue.name} are temporarily paused during an active protection investigation.`,
+        });
+        return;
+      }
+      const conflict = hasScheduleConflict(
+        dbCheck,
+        targetVenue,
+        eventDate,
+        eventStartTime,
+        eventEndTime,
+        targetVenue.setupBufferHours ?? 2,
+        targetVenue.cleanupBufferHours ?? 2,
+      );
+      if (conflict.conflict) {
+        res.status(409).json({ error: conflict.reason || 'This venue schedule is already reserved.' });
+        return;
+      }
+    }
+
     const reservation = await reservePaystackBooking(
       {
         id: bookingId,
@@ -983,6 +2176,8 @@ export function createApiApp(): express.Express {
         bookerName: req.authUser!.fullName || req.authUser!.email,
         bookerContact: String(body.bookerContact || req.authUser!.phone || req.authUser!.email),
         eventDate,
+        eventStartTime,
+        eventEndTime,
         eventType: String(body.eventType || 'Conferences'),
         guestCount: Math.max(1, Number(body.guestCount || 100)),
       },

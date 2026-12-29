@@ -75,7 +75,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onExiting, onComplet
         onClick={handleSkip}
         className="absolute bottom-6 right-6 border border-[#f2ecdf]/20 px-4 py-2 text-xs font-medium text-[#c9c4b6] transition-colors hover:border-[#e2542c] hover:text-[#f2ecdf]"
       >
-        Skip
+        Skip intro
       </button>
     </motion.div>
   );

@@ -822,7 +822,7 @@ const staticFallback = (
           </button>
 
           {gateStage === 'hero' && (
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#c9c4b6]">
+            <nav aria-label="Welcome navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-[#c9c4b6]">
               <a href="#entrance-booker" className="hover:text-[#f2ecdf] transition-colors whitespace-nowrap shrink-0">
                 Bookers
               </a>

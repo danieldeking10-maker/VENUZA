@@ -25,7 +25,7 @@ export function normalizeVenuePhotos(venue: Pick<Venue, 'name' | 'images'>): Ven
         id: `${angle}-default`,
         url,
         angle,
-        caption: `${venue.name} — ${DEFAULT_CAPTIONS[angle]}`,
+        caption: `${venue.name}: ${DEFAULT_CAPTIONS[angle]}`,
       });
     }
   }

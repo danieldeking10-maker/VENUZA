@@ -49,8 +49,24 @@
   --vz-green: #a7c09a;
   --vz-amber: #e3b562;
   --vz-red: #e98b7a;
+  --bg: var(--vz-bg);
+  --surface: var(--vz-surface);
+  --surface-raised: var(--vz-surface-raised);
+  --well: var(--vz-surface-deep);
+  --line: var(--vz-line);
+  --line-strong: var(--vz-line-strong);
+  --text: var(--vz-text);
+  --text-soft: var(--vz-text-2);
+  --text-muted: var(--vz-text-3);
+  --accent: var(--vz-accent);
+  --accent-hover: var(--vz-accent-hover);
+  --accent-ink: var(--vz-accent-ink);
+  --ok: var(--vz-green);
+  --warn: var(--vz-amber);
+  --danger: var(--vz-red);
   --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-body);
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -93,7 +109,7 @@
   }
 
   .font-mono-num {
-    font-family: var(--font-mono);
+    font-family: var(--font-body);
     font-variant-numeric: tabular-nums;
   }
 

@@ -118,7 +118,7 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
         aria-label="Interactive feature demo explorer"
         className="vz-glass-panel rounded-2xl border-[#e2542c]/40 p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-[#e2542c]">
               <Compass className="h-3.5 w-3.5" />
@@ -141,7 +141,7 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
               type="button"
               disabled={resetting}
               onClick={onResetDemoData}
-              className="vz-btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
+              className="vz-btn-secondary min-h-[44px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs whitespace-nowrap shrink-0 disabled:opacity-60"
             >
               <RotateCcw className={`h-3.5 w-3.5 text-[#e2542c] ${resetting ? 'animate-spin' : ''}`} />
               <span>{resetting ? 'Resetting...' : 'Reset Demo Data'}</span>
@@ -184,14 +184,14 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
                       <span>{item.roleLabel}</span>
                     </span>
                     {isVisited && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Tried</span>
                       </span>
                     )}
                   </div>
 
-                  <h3 className="font-display text-base font-bold text-white">
+                  <h3 className="font-display text-lg font-semibold text-[var(--text)]">
                     {item.title}
                   </h3>
                   <p className="text-xs text-[#c9c4b6] leading-relaxed">{item.summary}</p>
@@ -201,7 +201,7 @@ export const DemoTourDrawer: React.FC<DemoTourDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectScenario(item.id)}
-                  className={`min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors ${
+                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-colors ${
                     isActive
                       ? 'bg-[#e2542c] text-[#0e1110] hover:bg-[#ffd269]'
                       : 'border border-white/15 bg-[#161c18] text-white hover:border-[#e2542c] hover:text-[#e2542c]'

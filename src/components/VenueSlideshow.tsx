@@ -58,7 +58,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
               id: 'fallback-interior',
               url: `preset:${theme}:interior`,
               angle: 'interior' as const,
-              caption: `${venueName} — Main Event Hall`,
+              caption: `${venueName}: Main Event Hall`,
             },
           ],
     [photos, theme, venueName],
@@ -253,7 +253,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                       e.stopPropagation();
                       goTo(idx);
                     }}
-                    className={`h-1.5 rounded-full transition-all ${
+                    className={`h-1.5 rounded-full transition-colors ${
                       idx === index
                         ? 'w-5 bg-[#e2542c]'
                         : 'w-1.5 bg-white/45 hover:bg-white/80'
@@ -354,7 +354,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   key={`lb-thumb-${p.id || idx}`}
                   type="button"
                   onClick={() => goTo(idx)}
-                  className={`h-14 w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
+                  className={`h-14 w-20 shrink-0 rounded-lg overflow-hidden border transition-colors ${
                     idx === index
                       ? 'border-[#e2542c] ring-2 ring-[#e2542c]/40'
                       : 'border-white/15 opacity-60 hover:opacity-100'
@@ -412,6 +412,10 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
             </AnimatePresence>
           </motion.div>
 
+          {/* Architectural Vignette for Crisp Contrast */}
+          <div className="absolute inset-0 bg-[#070817]/35" />
+          <div className="absolute inset-0 bg-transparent" />
+
           {/* Scroll-Reactive Deep Midnight Tint as Details Scroll Into View */}
           <motion.div
             style={{ opacity: scrollScrimOpacity }}
@@ -429,7 +433,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
           }}
           aria-roledescription={isMulti ? 'carousel' : undefined}
           aria-label={`${venueName} full-screen photography showcase`}
-          className={`relative z-10 mx-auto max-w-6xl px-4 sm:px-8 pt-5 pb-8 min-h-[calc(100svh-7.5rem)] flex flex-col justify-between focus:outline-none ${className}`}
+          className={`relative z-10 mx-auto max-w-6xl px-4 sm:px-8 pt-5 pb-8 min-h-[calc(100svh-7.5rem)] flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-1 ${className}`}
         >
           {/* Top Floating Controls Row (Icon-Only on Transparent Background) */}
           <div className="flex items-center justify-between gap-3">
@@ -500,7 +504,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                     transition={{ duration: 0.35, ease: FORMAL_EASE }}
                     className="font-display text-sm sm:text-base font-medium text-[#f5f6fb]"
                   >
-                    {activePhoto.caption || `${venueName} — ${activePhoto.angle}`}
+                    {activePhoto.caption || `${venueName}: ${activePhoto.angle}`}
                   </motion.p>
                 </AnimatePresence>
 
@@ -514,7 +518,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                           setAngleFilter(angle);
                           setIndex(0);
                         }}
-                        className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-semibold capitalize transition-colors ${
+                        className={`min-h-[44px] rounded-lg px-3 text-xs font-semibold capitalize transition-colors ${
                           angleFilter === angle
                             ? 'bg-[#e2542c] text-[#0e1110]'
                             : 'bg-[#0e1110] border border-white/15 text-[#c9c4b6] hover:border-[#e2542c]/60 hover:text-white'
@@ -537,7 +541,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                         type="button"
                         onClick={() => goTo(idx)}
                         aria-label={`Select photo ${idx + 1}: ${photo.caption || photo.angle}`}
-                        className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-all text-left ${
+                        className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-colors text-left ${
                           active
                             ? 'border-[#e2542c] ring-2 ring-[#e2542c]/35'
                             : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/35'
@@ -609,7 +613,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   setAngleFilter(angle);
                   setIndex(0);
                 }}
-                className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-semibold capitalize transition-colors ${
+                className={`min-h-[44px] rounded-lg px-3 text-xs font-semibold capitalize transition-colors ${
                   angleFilter === angle
                     ? 'bg-[#e2542c] text-[#0e1110]'
                     : 'bg-[#161c18] border border-white/10 text-[#c9c4b6] hover:border-[#e2542c]/60 hover:text-white'
@@ -737,7 +741,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                 transition={{ duration: 0.35, ease: FORMAL_EASE }}
                 className="font-display text-sm sm:text-base font-medium text-white"
               >
-                {activePhoto.caption || `${venueName} — ${activePhoto.angle}`}
+                {activePhoto.caption || `${venueName}: ${activePhoto.angle}`}
               </motion.p>
             </AnimatePresence>
 
@@ -785,7 +789,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
                   type="button"
                   onClick={() => goTo(idx)}
                   aria-label={`Select photo ${idx + 1}: ${photo.caption || photo.angle}`}
-                  className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-all text-left ${
+                  className={`group relative shrink-0 w-24 sm:w-28 rounded-xl overflow-hidden border transition-colors text-left ${
                     active
                       ? 'border-[#e2542c] ring-2 ring-[#e2542c]/30'
                       : 'border-white/10 opacity-70 hover:opacity-100 hover:border-white/30'

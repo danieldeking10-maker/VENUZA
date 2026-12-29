@@ -6,6 +6,7 @@ import {
   Compass,
   CreditCard,
   FileCheck,
+  Layers,
   LogOut,
   PlusCircle,
   ShieldAlert,
@@ -17,11 +18,15 @@ import {
 import type {
   AuthUser,
   CurrencyCode,
+  OwnerAccountStanding,
+  PaymentMethod,
+  RefundStatus,
   SubscriptionPlan,
   UserRole,
   VenueImages,
   VenuzaDatabase,
 } from './types/venuza';
+import type { ReportProblemPayload } from './components/ProtectionModals';
 import demoDatabase from '../data/venuza-db.json';
 import {
   apiFetch,
@@ -90,6 +95,11 @@ export default function App() {
   const [isTermsRoute, setIsTermsRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.location.pathname === '/terms',
   );
+  const [isNotFoundRoute, setIsNotFoundRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname;
+    return p !== '/' && p !== '/index.html' && p !== '/terms';
+  });
 
   const blockDemoMutation = () => {
     if (!user?.isDemo) return false;
@@ -515,8 +525,11 @@ export default function App() {
     venueId: string;
     bookerContact: string;
     eventDate: string;
+    eventStartTime: string;
+    eventEndTime: string;
     eventType: string;
     guestCount: number;
+    agreementAccepted: boolean;
   }) => {
     if (blockDemoMutation()) {
       return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
@@ -544,6 +557,211 @@ export default function App() {
       return { ok: false, error: 'Payment initialization did not return a checkout URL.' };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Booking failed.' };
+    }
+  };
+
+  const handleCreateManualBooking = async (payload: {
+    venueId: string;
+    bookerContact: string;
+    eventDate: string;
+    eventStartTime: string;
+    eventEndTime: string;
+    eventType: string;
+    guestCount: number;
+    paymentMethod: PaymentMethod;
+    paymentReference: string;
+    proofImage: string;
+    proofFileName: string;
+    agreementAccepted: boolean;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not submit payment proof.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not submit payment proof.' };
+    }
+  };
+
+  const handleCheckInBooking = async (bookingId: string, code: string) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/checkin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Check-in verification failed.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Check-in verification failed.' };
+    }
+  };
+
+  const handleConfirmCompletion = async (
+    bookingId: string,
+    confirmedCleanly: boolean,
+    notes: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${bookingId}/completion`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: user?.role === 'owner' ? 'owner' : 'booker',
+          confirmedCleanly,
+          notes,
+        }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not record event completion.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not record event completion.' };
+    }
+  };
+
+  const handleAmendBooking = async (payload: {
+    bookingId: string;
+    action: 'reschedule' | 'cancel';
+    reason: string;
+    eventDate?: string;
+    eventStartTime?: string;
+    eventEndTime?: string;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/bookings/${payload.bookingId}/amend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not amend booking.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not amend booking.' };
+    }
+  };
+
+  const handleReportIncident = async (payload: ReportProblemPayload) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch('/api/incidents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe<{ alternatives?: unknown[]; error?: string }>(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not report incident.') };
+      await fetchDatabase();
+      return { ok: true, alternativesCount: Array.isArray(data?.alternatives) ? data.alternatives.length : 0 };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not report incident.' };
+    }
+  };
+
+  const handleRespondIncident = async (payload: {
+    incidentId: string;
+    responseText: string;
+    evidenceImages?: Array<{ fileName: string; imageUrl: string; caption: string }>;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/incidents/${payload.incidentId}/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          responseText: payload.responseText,
+          evidenceImages: payload.evidenceImages,
+        }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not submit response.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not submit response.' };
+    }
+  };
+
+  const handleDecideIncident = async (payload: {
+    incidentId: string;
+    outcome: 'owner_liable' | 'genuine_emergency' | 'reject_complaint';
+    notes: string;
+    approvedReplacementCost?: number;
+    agreedCompensationFee?: number;
+    replacementVenueId?: string;
+    keepOwnerRestricted?: boolean;
+    strikePoints?: number;
+  }) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/incidents/${payload.incidentId}/decide`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not adjudicate incident.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not adjudicate incident.' };
+    }
+  };
+
+  const handleUpdateRefundStatus = async (
+    refundId: string,
+    status: RefundStatus,
+    note?: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/refunds/${refundId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, note }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not update refund status.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not update refund status.' };
+    }
+  };
+
+  const handleUpdateOwnerRestriction = async (
+    ownerId: string,
+    standing: OwnerAccountStanding,
+    reason: string,
+  ) => {
+    if (blockDemoMutation()) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
+    try {
+      const res = await apiFetch(`/api/admin/owners/${ownerId}/restriction`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ standing, reason }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) return { ok: false, error: extractApiError(res, data, 'Could not update owner standing.') };
+      await fetchDatabase();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Could not update owner standing.' };
     }
   };
 
@@ -754,11 +972,36 @@ export default function App() {
     );
   }
 
+  if (isNotFoundRoute) {
+    return (
+      <main className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center px-6">
+        <div className="max-w-md w-full space-y-5">
+          <h1 className="font-display text-4xl font-semibold text-[var(--text)]">
+            Page not found
+          </h1>
+          <p className="text-base text-[var(--text-soft)]">
+            The address you opened does not exist in Venuza. Return to the main directory to browse verified event centres or manage bookings.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setIsNotFoundRoute(false);
+              window.history.replaceState({}, '', '/');
+            }}
+            className="min-h-[44px] rounded-xl bg-[var(--accent)] px-6 text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] transition-colors"
+          >
+            Back to Venuza
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (!user && loadingAuth && !showSplash) {
     return (
-      <div className="min-h-screen bg-[#0e1110] flex flex-col items-center justify-center gap-3 text-slate-300">
-        <div className="h-8 w-8 rounded-full border-2 border-[#e2542c]/30 border-t-[#e2542c] animate-spin" />
-        <p className="text-sm font-medium text-[#c9c4b6]">Restoring Venuza session…</p>
+      <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center justify-center gap-3 text-[var(--text-soft)]">
+        <p className="text-sm font-semibold text-[var(--text)]">Restoring your Venuza session</p>
+        <p className="text-xs text-[var(--text-muted)]">Checking account verification.</p>
       </div>
     );
   }
@@ -844,6 +1087,8 @@ export default function App() {
             <img
               src="/venuza-favicon.jpg"
               alt=""
+              width={36}
+              height={36}
               aria-hidden="true"
               className="h-9 w-9 rounded border border-white/15 object-cover"
             />
@@ -851,13 +1096,14 @@ export default function App() {
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-sm font-medium">
             {activeRole === 'booker' && (
               <>
                 <button
                   type="button"
+                  aria-current={bookerTab === 'explore' ? 'page' : undefined}
                   onClick={() => setBookerTab('explore')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'explore'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -867,8 +1113,9 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={bookerTab === 'bookings' ? 'page' : undefined}
                   onClick={() => setBookerTab('bookings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     bookerTab === 'bookings'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -883,8 +1130,9 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'centres' ? 'page' : undefined}
                   onClick={() => setOwnerTab('centres')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'centres'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -894,8 +1142,9 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'calendar' ? 'page' : undefined}
                   onClick={() => setOwnerTab('calendar')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'calendar'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -905,25 +1154,39 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={ownerTab === 'bookings' ? 'page' : undefined}
                   onClick={() => setOwnerTab('bookings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     ownerTab === 'bookings'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
                   }`}
                 >
-                  Payment Proofs
+                  Proofs &amp; Check-In
                 </button>
                 <button
                   type="button"
-                  onClick={() => setOwnerTab('subscription')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
-                    ownerTab === 'subscription'
-                      ? 'text-[#e2542c] underline underline-offset-8'
-                      : 'text-[#c9c4b6] hover:text-white'
+                  aria-current={ownerTab === 'incidents' ? 'page' : undefined}
+                  onClick={() => setOwnerTab('incidents')}
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
+                    ownerTab === 'incidents'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
                   }`}
                 >
-                  Plan & Billing
+                  Protection
+                </button>
+                <button
+                  type="button"
+                  aria-current={ownerTab === 'subscription' ? 'page' : undefined}
+                  onClick={() => setOwnerTab('subscription')}
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
+                    ownerTab === 'subscription'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  Plan &amp; Billing
                 </button>
               </>
             )}
@@ -932,8 +1195,9 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  aria-current={adminTab === 'approvals' ? 'page' : undefined}
                   onClick={() => setAdminTab('approvals')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'approvals'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -943,8 +1207,21 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'incidents' ? 'page' : undefined}
+                  onClick={() => setAdminTab('incidents')}
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
+                    adminTab === 'incidents'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  Incidents
+                </button>
+                <button
+                  type="button"
+                  aria-current={adminTab === 'disputes' ? 'page' : undefined}
                   onClick={() => setAdminTab('disputes')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'disputes'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -954,8 +1231,21 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'restrictions' ? 'page' : undefined}
+                  onClick={() => setAdminTab('restrictions')}
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
+                    adminTab === 'restrictions'
+                      ? 'text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-8'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  Standings
+                </button>
+                <button
+                  type="button"
+                  aria-current={adminTab === 'listings' ? 'page' : undefined}
                   onClick={() => setAdminTab('listings')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'listings'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -965,8 +1255,9 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  aria-current={adminTab === 'audit' ? 'page' : undefined}
                   onClick={() => setAdminTab('audit')}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] transition-colors whitespace-nowrap shrink-0 ${
                     adminTab === 'audit'
                       ? 'text-[#e2542c] underline underline-offset-8'
                       : 'text-[#c9c4b6] hover:text-white'
@@ -1030,6 +1321,7 @@ export default function App() {
               <button
                 key={r.id}
                 type="button"
+                aria-pressed={activeRole === r.id}
                 onClick={() => {
                   if (r.id === 'owner' && !user.roles?.includes('owner')) {
                     void handleBecomeOwner();
@@ -1037,7 +1329,7 @@ export default function App() {
                     switchRole(r.id);
                   }
                 }}
-                className={`min-h-[34px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[44px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   activeRole === r.id
                     ? 'bg-[#e2542c] text-[#0e1110]'
                     : 'text-[#c9c4b6] hover:text-white'
@@ -1120,11 +1412,11 @@ export default function App() {
             {roleNotifications.length === 0 ? (
               <p className="text-xs text-[#a39e90]">No notifications for this workspace yet.</p>
             ) : (
-              <div className="divide-y divide-white/10">
+              <div className="space-y-2">
                 {roleNotifications.slice(0, 5).map((n) => (
-                  <div key={n.id} className="py-2.5 flex items-start justify-between gap-4 text-xs">
+                  <div key={n.id} className="rounded-lg bg-[var(--well)] px-3.5 py-2.5 flex items-start justify-between gap-4 text-xs">
                     <div>
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-[var(--text)]">
                         {n.title}{' '}
                         <span className="font-normal text-[#a39e90]">· {n.channel}</span>
                       </p>
@@ -1188,7 +1480,8 @@ export default function App() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 rounded-2xl border border-white/10 bg-[#161c18] animate-pulse"
+                aria-hidden="true"
+                className="h-80 rounded-xl border border-[var(--line)] bg-[var(--surface)]"
               />
             ))}
           </div>
@@ -1209,8 +1502,15 @@ export default function App() {
             venues={db.venues}
             bookings={db.bookings}
             reviews={db.reviews}
+            incidents={db.incidents}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
             activeSubTab={bookerTab}
+            onNavigateExplore={() => setBookerTab('explore')}
             onCreateBooking={handleCreateBooking}
+            onCreateManualBooking={handleCreateManualBooking}
+            onConfirmCompletion={handleConfirmCompletion}
+            onReportIncident={handleReportIncident}
             onSubmitReview={handleSubmitReview}
             onOpenTerms={openTermsModal}
           />
@@ -1220,12 +1520,23 @@ export default function App() {
             venues={db.venues}
             bookings={db.bookings}
             subscription={ownerSubscription}
+            incidents={db.incidents}
+            incidentEvidence={db.incidentEvidence}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
+            ownerViolations={db.ownerViolations}
+            accountRestrictions={db.accountRestrictions}
             activeSubTab={ownerTab}
             onChangeSubTab={setOwnerTab}
             onCreateVenue={handleCreateVenue}
             onUpdateVenue={handleUpdateVenue}
             onConfirmBooking={handleConfirmBooking}
             onDisputeBooking={handleDisputeBooking}
+            onCheckInBooking={handleCheckInBooking}
+            onConfirmCompletion={handleConfirmCompletion}
+            onAmendBooking={handleAmendBooking}
+            onRespondIncident={handleRespondIncident}
+            onUpdateRefundStatus={handleUpdateRefundStatus}
             onUpdateSubscription={handleUpdateSubscription}
             onOpenTerms={openTermsModal}
           />
@@ -1235,9 +1546,18 @@ export default function App() {
             bookings={db.bookings}
             auditLogs={db.auditLogs}
             subscriptions={db.subscriptions}
+            incidents={db.incidents}
+            incidentEvidence={db.incidentEvidence}
+            refunds={db.refunds}
+            compensationClaims={db.compensationClaims}
+            ownerViolations={db.ownerViolations}
+            accountRestrictions={db.accountRestrictions}
             activeSubTab={adminTab}
             onReviewVenue={handleReviewVenue}
             onResolveDispute={handleResolveDispute}
+            onDecideIncident={handleDecideIncident}
+            onUpdateRefundStatus={handleUpdateRefundStatus}
+            onUpdateOwnerRestriction={handleUpdateOwnerRestriction}
           />
         )}
       </main>
@@ -1251,7 +1571,7 @@ export default function App() {
               onClick={() => openTermsModal()}
               className="text-[#c9c4b6] hover:text-[#e2542c] underline underline-offset-4 transition-colors"
             >
-              Terms & Conditions
+              Terms &amp; Conditions
             </button>
           </div>
         </div>
@@ -1263,7 +1583,7 @@ export default function App() {
         onAccept={termsModal.onAccept}
       />
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% Viewport Height) */}
+      {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0e1110]/95"
@@ -1272,6 +1592,7 @@ export default function App() {
           <div className="grid grid-cols-3 h-16 items-center">
             <button
               type="button"
+              aria-current={bookerTab === 'explore' ? 'page' : undefined}
               onClick={() => setBookerTab('explore')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
                 bookerTab === 'explore' ? 'text-[#e2542c]' : 'text-[#a39e90]'
@@ -1282,6 +1603,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={bookerTab === 'bookings' ? 'page' : undefined}
               onClick={() => setBookerTab('bookings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium ${
                 bookerTab === 'bookings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
@@ -1302,35 +1624,38 @@ export default function App() {
               className="flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium text-[#a39e90]"
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Owner Mode</span>
+              <span>Owner</span>
             </button>
           </div>
         )}
 
         {activeRole === 'owner' && (
-          <div className="grid grid-cols-4 h-16 items-center">
+          <div className="grid grid-cols-5 h-16 items-center">
             <button
               type="button"
+              aria-current={ownerTab === 'centres' ? 'page' : undefined}
               onClick={() => setOwnerTab('centres')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 ownerTab === 'centres' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Centres</span>
+              <span>Halls</span>
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'calendar' ? 'page' : undefined}
               onClick={() => setOwnerTab('calendar')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 ownerTab === 'calendar' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Calendar className="h-5 w-5 mb-0.5" />
-              <span>Calendar</span>
+              <span>Dates</span>
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'bookings' ? 'page' : undefined}
               onClick={() => setOwnerTab('bookings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 ownerTab === 'bookings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
@@ -1341,6 +1666,18 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={ownerTab === 'incidents' ? 'page' : undefined}
+              onClick={() => setOwnerTab('incidents')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                ownerTab === 'incidents' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <ShieldAlert className="h-5 w-5 mb-0.5" />
+              <span>Cases</span>
+            </button>
+            <button
+              type="button"
+              aria-current={ownerTab === 'subscription' ? 'page' : undefined}
               onClick={() => setOwnerTab('subscription')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 ownerTab === 'subscription' ? 'text-[#e2542c]' : 'text-[#a39e90]'
@@ -1353,46 +1690,72 @@ export default function App() {
         )}
 
         {activeRole === 'admin' && (
-          <div className="grid grid-cols-4 h-16 items-center">
+          <div className="grid grid-cols-6 h-16 items-center">
             <button
               type="button"
+              aria-current={adminTab === 'approvals' ? 'page' : undefined}
               onClick={() => setAdminTab('approvals')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 adminTab === 'approvals' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <ShieldCheck className="h-5 w-5 mb-0.5" />
-              <span>Approvals</span>
+              <span>OK</span>
             </button>
             <button
               type="button"
-              onClick={() => setAdminTab('disputes')}
-              className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
-                adminTab === 'disputes' ? 'text-[#e2542c]' : 'text-[#a39e90]'
+              aria-current={adminTab === 'incidents' ? 'page' : undefined}
+              onClick={() => setAdminTab('incidents')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'incidents' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <ShieldAlert className="h-5 w-5 mb-0.5" />
-              <span>Disputes</span>
+              <span>Cases</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'disputes' ? 'page' : undefined}
+              onClick={() => setAdminTab('disputes')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'disputes' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <FileCheck className="h-5 w-5 mb-0.5" />
+              <span>Claims</span>
+            </button>
+            <button
+              type="button"
+              aria-current={adminTab === 'restrictions' ? 'page' : undefined}
+              onClick={() => setAdminTab('restrictions')}
+              className={`flex flex-col items-center justify-center min-h-[44px] text-xs font-medium ${
+                adminTab === 'restrictions' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <ShieldCheck className="h-5 w-5 mb-0.5" />
+              <span>Status</span>
+            </button>
+            <button
+              type="button"
+              aria-current={adminTab === 'listings' ? 'page' : undefined}
               onClick={() => setAdminTab('listings')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 adminTab === 'listings' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <Building2 className="h-5 w-5 mb-0.5" />
-              <span>Listings</span>
+              <span>List</span>
             </button>
             <button
               type="button"
+              aria-current={adminTab === 'audit' ? 'page' : undefined}
               onClick={() => setAdminTab('audit')}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-medium ${
                 adminTab === 'audit' ? 'text-[#e2542c]' : 'text-[#a39e90]'
               }`}
             >
               <PlusCircle className="h-5 w-5 mb-0.5" />
-              <span>Audit</span>
+              <span>Log</span>
             </button>
           </div>
         )}
