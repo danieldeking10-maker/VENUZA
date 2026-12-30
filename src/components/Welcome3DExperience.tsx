@@ -125,6 +125,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [emailMethod, setEmailMethod] = useState<EmailMethod>('password');
   const [serverAuthMode, setServerAuthMode] = useState<'supabase' | 'local'>('supabase');
+  const [googleConfigured, setGoogleConfigured] = useState<boolean>(false);
   const [supabaseReady, setSupabaseReady] = useState<boolean>(() => Boolean(getSupabaseClient()));
   const [doorsPreviewOpen, setDoorsPreviewOpen] = useState<boolean>(false);
 
@@ -208,11 +209,23 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
       if (cfg && (cfg.authMode === 'local' || cfg.authMode === 'supabase')) {
         setServerAuthMode(cfg.authMode);
       }
+      setGoogleConfigured(Boolean(cfg?.googleConfigured));
       setSupabaseReady(Boolean(getSupabaseClient()));
     });
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const googleToken = params.get('google_token');
+    if (!googleToken) return;
+    setStoredLocalToken(googleToken);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('google_token');
+    window.history.replaceState({}, '', url.toString());
+    setAuthNotice('Signed in with Google.');
   }, []);
 
   const useSupabaseClient = Boolean(supabaseReady && serverAuthMode === 'supabase');
@@ -511,6 +524,22 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     setAuthError('');
     setAuthNotice('');
     setOauthFallbackUrl('');
+
+    if (googleConfigured) {
+      const promoteOwner = authMode === 'signup' && selectedRole === 'owner';
+      if (promoteOwner) {
+        window.sessionStorage.setItem('venuza-google-owner-signup', 'true');
+      } else {
+        window.sessionStorage.removeItem('venuza-google-owner-signup');
+      }
+      window.sessionStorage.setItem('venuza-google-oauth-pending', 'true');
+      const params = new URLSearchParams({
+        role: promoteOwner ? 'owner' : 'booker',
+        ownerSignup: promoteOwner ? 'true' : 'false',
+      });
+      window.location.assign(`/api/auth/google/start?${params.toString()}`);
+      return;
+    }
 
     const sbClient = getSupabaseClient() ?? (await ensureSupabaseClient());
     if (!sbClient) {

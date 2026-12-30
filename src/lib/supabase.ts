@@ -9,6 +9,8 @@ const buildKey =
 export interface PublicAuthConfig {
   authMode: 'supabase' | 'local';
   paystackConfigured: boolean;
+  googleConfigured?: boolean;
+  googleClientId?: string | null;
   supabaseUrl: string | null;
   supabasePublishableKey: string | null;
 }

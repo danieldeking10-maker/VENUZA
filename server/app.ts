@@ -295,12 +295,14 @@ export function createApiApp(): express.Express {
   app.get('/api/auth/config', (_req, res) => {
     const supabaseUrl = getSupabaseUrl() || null;
     const supabasePublishableKey = getSupabasePublishableKey() || null;
-    res.json({
-      authMode: hasAnySupabaseAuthConfig() ? 'supabase' : 'local',
-      paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
-      supabaseUrl,
-      supabasePublishableKey,
-    });
+res.json({
+    authMode: hasAnySupabaseAuthConfig() ? 'supabase' : 'local',
+    paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
+    googleConfigured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    googleClientId: process.env.GOOGLE_CLIENT_ID || null,
+    supabaseUrl,
+    supabasePublishableKey,
+  });
   });
 
   app.post('/api/auth/local-signin', (req, res) => {
@@ -354,6 +356,96 @@ export function createApiApp(): express.Express {
   </body>
 </html>`);
   });
+
+app.get('/api/auth/google/start', (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (!clientId) {
+      res.status(500).json({ error: 'Google OAuth is not configured.' });
+      return;
+    }
+    const role = req.query.role === 'owner' ? 'owner' : 'booker';
+    const ownerSignup = req.query.ownerSignup === 'true';
+    const state = Buffer.from(JSON.stringify({ role, ownerSignup })).toString('base64url');
+    const appUrl = process.env.APP_URL?.startsWith('http')
+      ? process.env.APP_URL.replace(/\/$/, '')
+      : `${req.protocol}://${req.get('host')}`;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI?.trim() || `${appUrl}/api/auth/google/callback`;
+    const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    url.searchParams.set('client_id', clientId);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('scope', 'openid email profile');
+    url.searchParams.set('state', state);
+    url.searchParams.set('prompt', 'select_account');
+    res.redirect(url.toString());
+  });
+
+  app.get('/api/auth/google/callback', asyncRoute(async (req, res) => {
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!code || !clientId || !clientSecret) {
+      res.redirect('/?auth=failed');
+      return;
+    }
+
+    const appUrl = process.env.APP_URL?.startsWith('http')
+      ? process.env.APP_URL.replace(/\/$/, '')
+      : `${req.protocol}://${req.get('host')}`;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI?.trim() || `${appUrl}/api/auth/google/callback`;
+
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenData = (await tokenResponse.json()) as { id_token?: string; error?: string };
+    if (!tokenResponse.ok || !tokenData.id_token) {
+      res.redirect('/?auth=failed');
+      return;
+    }
+
+    const verifyResponse = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(tokenData.id_token)}`,
+    );
+    const profile = (await verifyResponse.json()) as {
+      aud?: string;
+      email?: string;
+      email_verified?: string;
+      name?: string;
+    };
+    if (!verifyResponse.ok || profile.aud !== clientId || profile.email_verified !== 'true' || !profile.email) {
+      res.redirect('/?auth=failed');
+      return;
+    }
+
+    let role: 'booker' | 'owner' = 'booker';
+    let ownerSignup = false;
+    try {
+      const state = typeof req.query.state === 'string' ? req.query.state : '';
+      const parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')) as {
+        role?: string;
+        ownerSignup?: boolean;
+      };
+      role = parsed.role === 'owner' ? 'owner' : 'booker';
+      ownerSignup = Boolean(parsed.ownerSignup);
+    } catch {
+      // Ignore malformed state and use defaults.
+    }
+
+    const session = createLocalSession({
+      email: profile.email,
+      fullName: profile.name,
+      role: ownerSignup && role === 'owner' ? 'owner' : role,
+    });
+    res.redirect(`/?google_token=${encodeURIComponent(session.token)}`);
+  }));
 
   app.use('/api', requireAuth);
 
