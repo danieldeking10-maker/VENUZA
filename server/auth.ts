@@ -88,10 +88,13 @@ export function createLocalSession(input: {
       .replace(/[._-]+/g, ' ')
       .replace(/\b\w/g, (c) => c.toUpperCase());
 
+  const isAdminEmail = email === 'danielankrah1010@gmail.com';
+
   const mergedRoles = Array.from(
     new Set<UserRole>([
       ...(existing?.roles ?? ['booker']),
       ...(requestedRole === 'owner' ? (['booker', 'owner'] as UserRole[]) : (['booker'] as UserRole[])),
+      ...(isAdminEmail ? (['admin'] as UserRole[]) : []),
     ]),
   );
 
@@ -100,7 +103,7 @@ export function createLocalSession(input: {
     email,
     fullName: derivedName,
     phone: existing?.phone || '',
-    role: requestedRole === 'owner' ? 'owner' : existing?.role || 'booker',
+    role: isAdminEmail ? 'admin' : requestedRole === 'owner' ? 'owner' : existing?.role || 'booker',
     roles: mergedRoles,
   };
   localUsersById.set(userId, user);
@@ -191,6 +194,7 @@ function buildAuthUserFromSupabaseUser(authUser: {
     typeof authUser.app_metadata?.role === 'string'
       ? (authUser.app_metadata.role as UserRole)
       : null;
+const isAdminEmail = email.toLowerCase() === 'danielankrah1010@gmail.com';
   const roles: UserRole[] =
     appRoles && appRoles.length > 0
       ? appRoles
@@ -199,7 +203,10 @@ function buildAuthUserFromSupabaseUser(authUser: {
         : appRole
           ? Array.from(new Set<UserRole>(['booker', appRole]))
           : ['booker'];
-  const role: UserRole = appRole || existing?.role || roles[0] || 'booker';
+  const finalRoles = isAdminEmail
+    ? Array.from(new Set<UserRole>([...roles, 'admin']))
+    : roles;
+  const role: UserRole = isAdminEmail ? 'admin' : appRole || existing?.role || finalRoles[0] || 'booker';
   const hydrated: AuthenticatedUser = {
     id: authUser.id,
     email,
@@ -213,9 +220,8 @@ function buildAuthUserFromSupabaseUser(authUser: {
       'Venuza Member',
     phone: existing?.phone || '',
     role,
-    roles,
+roles: finalRoles,
   };
-  localUsersById.set(hydrated.id, hydrated);
   return hydrated;
 }
 
@@ -288,7 +294,7 @@ export async function activateOwnerRole(userId: string): Promise<AuthenticatedUs
               email: baseUser.email,
               full_name: baseUser.fullName,
               role: 'owner',
-              roles,
+roles,
             },
             { onConflict: 'id' },
           )
