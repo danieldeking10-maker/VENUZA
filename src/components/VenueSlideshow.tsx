@@ -279,7 +279,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`${venueName} full gallery`}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#060811] p-4 sm:p-8"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0e1110] p-4 sm:p-8"
         >
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -385,7 +385,7 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
         {/* Fixed Edge-to-Edge Full-Screen Venue Photography Stage */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#070817]"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#0e1110]"
         >
           <motion.div
             style={prefersReducedMotion ? undefined : { scale: backdropScale }}
@@ -413,13 +413,13 @@ export const VenueSlideshow: React.FC<VenueSlideshowProps> = ({
           </motion.div>
 
           {/* Architectural Vignette for Crisp Contrast */}
-          <div className="absolute inset-0 bg-[#070817]/35" />
+          <div className="absolute inset-0 bg-[#0e1110]/35" />
           <div className="absolute inset-0 bg-transparent" />
 
           {/* Scroll-Reactive Deep Midnight Tint as Details Scroll Into View */}
           <motion.div
             style={{ opacity: scrollScrimOpacity }}
-            className="absolute inset-0 bg-[#070817]"
+            className="absolute inset-0 bg-[#0e1110]"
           />
         </div>
 

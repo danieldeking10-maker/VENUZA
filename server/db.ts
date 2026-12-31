@@ -1669,7 +1669,9 @@ export async function loadDatabase(): Promise<VenuzaDatabase> {
     return await loadSupabaseDatabase(supabase);
   } catch (error) {
     if (isMissingSupabaseSchemaError(error)) {
-      console.warn('Supabase tables not migrated yet; falling back to local/seed database.');
+      if (process.env.NODE_ENV !== 'production') {
+        console.debug('Supabase tables not migrated yet; falling back to local/seed database.');
+      }
       return loadLocalDatabase();
     }
     throw error;
@@ -1686,7 +1688,9 @@ export async function saveDatabase(db: VenuzaDatabase): Promise<void> {
       if (!isMissingSupabaseSchemaError(error)) {
         throw error;
       }
-      console.warn('Supabase tables not migrated yet; writing to local/tmp fallback.');
+      if (process.env.NODE_ENV !== 'production') {
+        console.debug('Supabase tables not migrated yet; writing to local/tmp fallback.');
+      }
     }
   }
 

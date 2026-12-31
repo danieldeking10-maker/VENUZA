@@ -225,7 +225,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     const url = new URL(window.location.href);
     url.searchParams.delete('google_token');
     window.history.replaceState({}, '', url.toString());
-    setAuthNotice('Signed in with Google.');
+    window.location.replace('/');
   }, []);
 
   const useSupabaseClient = Boolean(supabaseReady && serverAuthMode === 'supabase');

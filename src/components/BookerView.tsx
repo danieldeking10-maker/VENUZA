@@ -1074,7 +1074,7 @@ export const BookerView: React.FC<BookerViewProps> = ({
                           }}
                           className={`min-h-[44px] rounded-lg font-mono-num text-xs font-medium transition-colors ${
                             isSelected
-                              ? 'bg-[#F59E0B] text-[#0B0F19] font-bold ring-2 ring-[#FBBF24]'
+                              ? 'bg-[#e2542c] text-[#0e1110] font-bold ring-2 ring-[#e2542c]'
                               : isBooked
                                 ? 'bg-red-500/20 text-red-300 border border-red-500/30 line-through cursor-not-allowed'
                                 : isPending

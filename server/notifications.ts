@@ -15,7 +15,9 @@ export async function dispatchExternalNotification(
     const apiKey = process.env.RESEND_API_KEY;
     const from = process.env.RESEND_FROM_EMAIL || 'Venuza <onboarding@resend.dev>';
     if (!apiKey || !from) {
-      console.warn('Email notification skipped: Resend credentials are not configured.');
+      if (process.env.NODE_ENV !== 'production') {
+        console.debug('Email notification skipped: Resend credentials are not configured.');
+      }
     } else {
       tasks.push(
         (async () => {
@@ -46,7 +48,9 @@ export async function dispatchExternalNotification(
     const username = process.env.AFRICASTALKING_USERNAME;
     const apiKey = process.env.AFRICASTALKING_API_KEY;
     if (!username || !apiKey) {
-      console.warn('SMS notification skipped: Africa\'s Talking credentials are not configured.');
+      if (process.env.NODE_ENV !== 'production') {
+        console.debug("SMS notification skipped: Africa's Talking credentials are not configured.");
+      }
     } else {
       tasks.push(
         (async () => {

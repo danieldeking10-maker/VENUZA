@@ -88,6 +88,8 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
           width={800}
           height={500}
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           onError={() => setImgError(true)}
           className="h-full w-full object-cover"
         />
@@ -238,7 +240,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
                 y={210 + idx * 12}
                 width="60"
                 height="110"
-                fill="#141738"
+                fill="#1a211c"
                 stroke="#ffffff"
                 strokeOpacity="0.08"
               />
@@ -252,7 +254,7 @@ export const VenueVisual: React.FC<VenueVisualProps> = ({
               strokeOpacity="0.6"
               strokeWidth="2"
             />
-            <rect x="195" y="165" width="410" height="165" fill="#0d112b" />
+            <rect x="195" y="165" width="410" height="165" fill="#0e1110" />
 
             {/* Illuminated Glass Entrance Bays */}
             {[215, 290, 365, 440, 515].map((x) => (
