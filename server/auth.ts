@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { UserRole } from '../src/types/venuza.js';
@@ -48,8 +48,19 @@ export function hasSupabaseServerCredentials(): boolean {
   return Boolean(getSupabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
-const LOCAL_TOKEN_SECRET =
-  process.env.LOCAL_AUTH_SECRET || 'venuza-local-preview-session-secret-v1';
+const EPHEMERAL_DEV_SECRET = randomBytes(32).toString('hex');
+
+function getLocalTokenSecret(): string {
+  const explicit = process.env.LOCAL_AUTH_SECRET?.trim();
+  if (explicit) return explicit;
+  const seed =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.GOOGLE_CLIENT_SECRET?.trim();
+  if (seed) {
+    return createHmac('sha256', 'venuza-session-key-derivation').update(seed).digest('hex');
+  }
+  return EPHEMERAL_DEV_SECRET;
+}
 
 const localUsersById = new Map<string, AuthenticatedUser>([
   [
@@ -66,7 +77,47 @@ const localUsersById = new Map<string, AuthenticatedUser>([
 ]);
 
 function signLocalPayload(payloadB64: string): string {
-  return createHmac('sha256', LOCAL_TOKEN_SECRET).update(payloadB64).digest('base64url');
+  return createHmac('sha256', getLocalTokenSecret()).update(payloadB64).digest('base64url');
+}
+
+export function signOAuthState(payload: { role: 'booker' | 'owner'; ownerSignup: boolean }): string {
+  const body = {
+    role: payload.role,
+    ownerSignup: payload.ownerSignup,
+    nonce: randomBytes(12).toString('hex'),
+    exp: Date.now() + 10 * 60 * 1000,
+  };
+  const bodyB64 = Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
+  const sig = signLocalPayload(`oauth:${bodyB64}`);
+  return `${bodyB64}.${sig}`;
+}
+
+export function verifyOAuthState(
+  state: string,
+): { role: 'booker' | 'owner'; ownerSignup: boolean } | null {
+  const parts = state.split('.');
+  if (parts.length !== 2) return null;
+  const [bodyB64, sig] = parts;
+  const expectedSig = signLocalPayload(`oauth:${bodyB64}`);
+  const actualBuf = Buffer.from(sig, 'utf8');
+  const expectedBuf = Buffer.from(expectedSig, 'utf8');
+  if (actualBuf.length !== expectedBuf.length || !timingSafeEqual(actualBuf, expectedBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(bodyB64, 'base64url').toString('utf8')) as {
+      role?: string;
+      ownerSignup?: boolean;
+      exp?: number;
+    };
+    if (!parsed.exp || parsed.exp < Date.now()) return null;
+    return {
+      role: parsed.role === 'owner' ? 'owner' : 'booker',
+      ownerSignup: Boolean(parsed.ownerSignup),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function createLocalSession(input: {
@@ -400,6 +451,17 @@ export const requireAuth: RequestHandler = (
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) {
     res.status(401).json({ error: 'Sign in to continue.' });
+    return;
+  }
+
+  if (token.startsWith('vzlocal.')) {
+    const localUser = verifyLocalSessionToken(token);
+    if (localUser) {
+      req.authUser = localUser;
+      next();
+      return;
+    }
+    res.status(401).json({ error: 'Your session is invalid or expired. Sign in again.' });
     return;
   }
 

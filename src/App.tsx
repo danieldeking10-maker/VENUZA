@@ -68,6 +68,9 @@ export default function App() {
       params.has('error') ||
       params.has('payment') ||
       params.has('reference') ||
+      params.has('google_token') ||
+      params.get('auth') === 'failed' ||
+      hash.includes('google_token=') ||
       hash.includes('access_token=') ||
       hash.includes('error=')
     );
@@ -310,6 +313,40 @@ export default function App() {
       const currentUrl = new URL(window.location.href);
       const searchParams = currentUrl.searchParams;
       const hashParams = new URLSearchParams(currentUrl.hash.replace(/^#/, ''));
+      const directGoogleToken = hashParams.get('google_token') || searchParams.get('google_token');
+      if (directGoogleToken) {
+        setStoredLocalToken(directGoogleToken);
+        hashParams.delete('google_token');
+        searchParams.delete('google_token');
+        const remainingHash = hashParams.toString();
+        const remainingSearch = searchParams.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${currentUrl.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${remainingHash ? `#${remainingHash}` : ''}`,
+        );
+        clearOAuthSessionFlags();
+        await restoreLocalSession();
+        if (active) setLoadingAuth(false);
+        return;
+      }
+
+      if (searchParams.get('auth') === 'failed') {
+        searchParams.delete('auth');
+        const remainingSearch = searchParams.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${currentUrl.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${currentUrl.hash}`,
+        );
+        clearOAuthSessionFlags();
+        if (active) {
+          setApiError('Google sign-in could not be completed. Please try again.');
+          setLoadingAuth(false);
+        }
+        return;
+      }
+
       const urlOAuthError =
         searchParams.get('error_description') ||
         hashParams.get('error_description') ||

@@ -19,6 +19,8 @@ import {
   hasSupabaseServerCredentials,
   requireAuth,
   requireRole,
+  signOAuthState,
+  verifyOAuthState,
 } from './auth.js';
 import { dispatchExternalNotification } from './notifications.js';
 import {
@@ -226,9 +228,35 @@ function asyncRoute(
   };
 }
 
+function resolveSafeAppUrl(req: express.Request): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured) && !configured.includes('MY_APP_URL')) {
+    return configured.replace(/\/$/, '');
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return `https://${vercelUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '')}`;
+  }
+  const rawHost = (req.get('x-forwarded-host') || req.get('host') || 'localhost:3000').split(',')[0].trim();
+  const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) ? rawHost : 'localhost:3000';
+  const proto = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
+  return `${proto}://${safeHost}`;
+}
+
 export function createApiApp(): express.Express {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (req.path.startsWith('/api/auth/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+  });
 
   // Support uploaded base64 screenshots/photos safely up to 25mb
   app.use(
@@ -345,7 +373,7 @@ res.json({
           try {
             window.opener.postMessage(payload, window.location.origin);
           } catch (err) {
-            window.opener.postMessage(payload, '*');
+            // Do not broadcast OAuth tokens to wildcard origins.
           }
           window.close();
           return;
@@ -365,10 +393,8 @@ app.get('/api/auth/google/start', (req, res) => {
     }
     const role = req.query.role === 'owner' ? 'owner' : 'booker';
     const ownerSignup = req.query.ownerSignup === 'true';
-    const state = Buffer.from(JSON.stringify({ role, ownerSignup })).toString('base64url');
-    const appUrl = process.env.APP_URL?.startsWith('http')
-      ? process.env.APP_URL.replace(/\/$/, '')
-      : `${req.protocol}://${req.get('host')}`;
+    const state = signOAuthState({ role, ownerSignup });
+    const appUrl = resolveSafeAppUrl(req);
     const redirectUri = process.env.GOOGLE_REDIRECT_URI?.trim() || `${appUrl}/api/auth/google/callback`;
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.searchParams.set('client_id', clientId);
@@ -382,16 +408,16 @@ app.get('/api/auth/google/start', (req, res) => {
 
   app.get('/api/auth/google/callback', asyncRoute(async (req, res) => {
     const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const verifiedState = verifyOAuthState(state);
     const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-    if (!code || !clientId || !clientSecret) {
+    if (!code || !verifiedState || !clientId || !clientSecret) {
       res.redirect('/?auth=failed');
       return;
     }
 
-    const appUrl = process.env.APP_URL?.startsWith('http')
-      ? process.env.APP_URL.replace(/\/$/, '')
-      : `${req.protocol}://${req.get('host')}`;
+    const appUrl = resolveSafeAppUrl(req);
     const redirectUri = process.env.GOOGLE_REDIRECT_URI?.trim() || `${appUrl}/api/auth/google/callback`;
 
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
@@ -425,26 +451,12 @@ app.get('/api/auth/google/start', (req, res) => {
       return;
     }
 
-    let role: 'booker' | 'owner' = 'booker';
-    let ownerSignup = false;
-    try {
-      const state = typeof req.query.state === 'string' ? req.query.state : '';
-      const parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')) as {
-        role?: string;
-        ownerSignup?: boolean;
-      };
-      role = parsed.role === 'owner' ? 'owner' : 'booker';
-      ownerSignup = Boolean(parsed.ownerSignup);
-    } catch {
-      // Ignore malformed state and use defaults.
-    }
-
     const session = createLocalSession({
       email: profile.email,
       fullName: profile.name,
-      role: ownerSignup && role === 'owner' ? 'owner' : role,
+      role: verifiedState.ownerSignup && verifiedState.role === 'owner' ? 'owner' : verifiedState.role,
     });
-    res.redirect(`/?google_token=${encodeURIComponent(session.token)}`);
+    res.redirect(`/#google_token=${encodeURIComponent(session.token)}`);
   }));
 
   app.use('/api', requireAuth);
@@ -2317,8 +2329,10 @@ app.get('/api/auth/google/start', (req, res) => {
       err !== null &&
       'code' in err &&
       err.code === '23505';
+    const isProduction =
+      process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
     const safeDetail =
-      err instanceof Error && err.message
+      !isProduction && err instanceof Error && err.message
         ? err.message
         : 'Request failed while accessing Venuza data.';
     res

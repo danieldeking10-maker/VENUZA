@@ -217,16 +217,7 @@ export const Welcome3DExperience: React.FC<Welcome3DExperienceProps> = ({
     };
   }, []);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const googleToken = params.get('google_token');
-    if (!googleToken) return;
-    setStoredLocalToken(googleToken);
-    const url = new URL(window.location.href);
-    url.searchParams.delete('google_token');
-    window.history.replaceState({}, '', url.toString());
-    window.location.replace('/');
-  }, []);
+
 
   const useSupabaseClient = Boolean(supabaseReady && serverAuthMode === 'supabase');
 
